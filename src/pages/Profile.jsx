@@ -1,9 +1,10 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { ACCENT_PALETTES, AVATAR_PRESETS } from '../constants';
 import { Avatar3D } from '../components/Avatar3D';
+import { ManualSessionModal } from '../components/ManualSessionModal';
 import { 
   RefreshCw, ChevronRight, ChevronDown, LogOut, Save, Check,
-  Database, Edit2, Sun, Moon, Sparkles, CreditCard, Ticket, X 
+  Database, Edit2, Sun, Moon, Sparkles, CreditCard, Ticket, X, Plus 
 } from 'lucide-react';
 
 const getCurrentTariffStartDate = (pricing, type) => {
@@ -41,7 +42,7 @@ const getCurrentTariffStartDate = (pricing, type) => {
 };
 
 export function Profile({
-  handleScan, userName, userEmail, userAvatar, themeMode, toggleDarkMode,
+  handleScan, userToken, onSessionAdded, userName, userEmail, userAvatar, themeMode, toggleDarkMode,
   accentPalette, updateAccentPalette, prideAccentEnabled, updatePrideAccentEnabled,
   ratingScale, pricing, spreadsheetId, updateUserName, updateAvatar,
   updateRatingScale, updatePricing, triggerCloudSave, onEditSpreadsheet, onLogout,
@@ -51,6 +52,7 @@ export function Profile({
   const [isDirty, setIsDirty] = useState(false);
   const [showSheetModal, setShowSheetModal] = useState(false);
   const [showAvatarModal, setShowAvatarModal] = useState(false);
+  const [showManualSession, setShowManualSession] = useState(false);
   const [tempSheetId, setTempSheetId] = useState(spreadsheetId);
   const [syncStatus, setSyncStatus] = useState('idle');
   const [priceEffectiveDates, setPriceEffectiveDates] = useState(() => {
@@ -313,6 +315,18 @@ export function Profile({
         </div>
       )}
 
+      {showManualSession && (
+        <ManualSessionModal
+          token={userToken}
+          spreadsheetId={spreadsheetId}
+          onClose={() => setShowManualSession(false)}
+          onSaved={() => {
+            setShowManualSession(false);
+            onSessionAdded?.();
+          }}
+        />
+      )}
+
       {/* 
         Remplacement du header par un Spacer intelligent (pt) 
         qui pousse le contenu sous le AppHeader général flottant 
@@ -538,6 +552,15 @@ export function Profile({
             </summary>
             <div className="border-t border-[var(--theme-border)]">
           <div className="divide-y divide-[var(--theme-border)]">
+            <Row
+              icon={Plus}
+              label="Ajouter une séance"
+              sublabel="Saisie manuelle · recherche TMDB"
+              ariaLabel="Ajouter une séance manuellement"
+              onClick={() => setShowManualSession(true)}
+            >
+              <ChevronRight size={16} className="opacity-30" />
+            </Row>
             <Row 
               icon={Database} 
               label="Google Sheet" 

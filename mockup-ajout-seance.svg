@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="1900" viewBox="0 0 900 1900">
+  <defs>
+    <linearGradient id="wash" x2="1" y2="1"><stop stop-color="#201d17"/><stop offset=".5" stop-color="#12110e"/><stop offset="1" stop-color="#090909"/></linearGradient>
+    <linearGradient id="poster" x2=".7" y2="1"><stop stop-color="#d1a05d"/><stop offset=".3" stop-color="#74523a"/><stop offset="1" stop-color="#141319"/></linearGradient>
+    <linearGradient id="gold"><stop stop-color="#dbc477"/><stop offset="1" stop-color="#ad8d37"/></linearGradient>
+    <filter id="soft"><feGaussianBlur stdDeviation="55"/></filter>
+  </defs>
+  <rect width="900" height="1900" fill="url(#wash)"/>
+  <ellipse cx="780" cy="190" rx="170" ry="200" fill="#8c6d32" opacity=".12" filter="url(#soft)"/>
+  <text x="72" y="94" fill="#c8a84b" font-family="Arial,sans-serif" font-size="14" font-weight="700" letter-spacing="4">CARNET DE SÉANCES  /  AJOUT MANUEL</text>
+  <text x="70" y="170" fill="#f0ead6" font-family="Georgia,serif" font-size="58" font-style="italic">Une séance de plus.</text>
+  <text x="74" y="210" fill="#aaa28e" font-family="Arial,sans-serif" font-size="17">Retrouve le film, puis complète les détails de ta sortie.</text>
+  <path d="M72 242H828" stroke="#c8a84b" stroke-opacity=".35"/>
+
+  <text x="74" y="292" fill="#c8a84b" font-family="Arial,sans-serif" font-size="13" font-weight="700" letter-spacing="3">01  /  LE FILM</text>
+  <text x="74" y="337" fill="#9b9587" font-family="Arial,sans-serif" font-size="12" font-weight="700" letter-spacing="2">RECHERCHER UN TITRE</text>
+  <path d="M74 383H826" stroke="#f0ead6" stroke-opacity=".48" stroke-width="1.5"/>
+  <circle cx="89" cy="368" r="8" fill="none" stroke="#c8a84b" stroke-width="1.7"/><path d="m95 374 7 7" stroke="#c8a84b" stroke-width="1.7"/>
+  <text x="119" y="374" fill="#f0ead6" font-family="Georgia,serif" font-size="25">Dune : Deuxième partie</text>
+  <text x="690" y="372" fill="#c8a84b" font-family="Arial,sans-serif" font-size="12" font-weight="700" letter-spacing="1">CHERCHER ↗</text>
+
+  <rect x="74" y="418" width="148" height="216" rx="5" fill="url(#poster)"/>
+  <circle cx="152" cy="482" r="31" fill="#e2bd7b" opacity=".84"/><path d="M92 610q52-104 120 0" fill="#20171a" opacity=".9"/><path d="M100 616h96" stroke="#e5c994" stroke-width="2" opacity=".65"/>
+  <text x="250" y="461" fill="#f0ead6" font-family="Georgia,serif" font-size="30" font-style="italic">Dune : Deuxième partie</text>
+  <text x="251" y="496" fill="#a59d8d" font-family="Arial,sans-serif" font-size="16">2024  ·  Science-fiction</text>
+  <text x="251" y="539" fill="#c8a84b" font-family="Arial,sans-serif" font-size="12" font-weight="700" letter-spacing="2">TMDB  693134</text>
+  <text x="251" y="584" fill="#b8b09e" font-family="Arial,sans-serif" font-size="14">Affiche trouvée · appuie pour remplacer</text>
+  <path d="M74 669H826" stroke="#f0ead6" stroke-opacity=".16"/>
+
+  <text x="74" y="718" fill="#c8a84b" font-family="Arial,sans-serif" font-size="13" font-weight="700" letter-spacing="3">02  /  LA SÉANCE</text>
+  <text x="74" y="765" fill="#9b9587" font-family="Arial,sans-serif" font-size="12" font-weight="700" letter-spacing="2">JOUR SÉANCE</text>
+  <text x="466" y="765" fill="#9b9587" font-family="Arial,sans-serif" font-size="12" font-weight="700" letter-spacing="2">HEURE</text>
+  <text x="74" y="805" fill="#f0ead6" font-family="Georgia,serif" font-size="24">18 novembre 2026</text><path d="M74 819H425" stroke="#f0ead6" stroke-opacity=".35"/>
+  <text x="466" y="805" fill="#f0ead6" font-family="Georgia,serif" font-size="24">20:30</text><path d="M466 819H826" stroke="#f0ead6" stroke-opacity=".35"/>
+  <text x="74" y="864" fill="#9b9587" font-family="Arial,sans-serif" font-size="12" font-weight="700" letter-spacing="2">DURÉE</text>
+  <text x="466" y="864" fill="#9b9587" font-family="Arial,sans-serif" font-size="12" font-weight="700" letter-spacing="2">LANGUE</text>
+  <text x="74" y="904" fill="#f0ead6" font-family="Georgia,serif" font-size="24">2h 46</text><path d="M74 918H425" stroke="#f0ead6" stroke-opacity=".35"/>
+  <text x="466" y="904" fill="#f0ead6" font-family="Georgia,serif" font-size="24">VF  ⌄</text><path d="M466 918H826" stroke="#f0ead6" stroke-opacity=".35"/>
+  <text x="74" y="963" fill="#9b9587" font-family="Arial,sans-serif" font-size="12" font-weight="700" letter-spacing="2">SALLE</text>
+  <text x="466" y="963" fill="#9b9587" font-family="Arial,sans-serif" font-size="12" font-weight="700" letter-spacing="2">PLACE</text>
+  <text x="74" y="1003" fill="#f0ead6" font-family="Georgia,serif" font-size="23">Pathé Beaugrenelle · IMAX</text><path d="M74 1017H425" stroke="#f0ead6" stroke-opacity=".35"/>
+  <text x="466" y="1003" fill="#f0ead6" font-family="Georgia,serif" font-size="23">H 12</text><path d="M466 1017H826" stroke="#f0ead6" stroke-opacity=".35"/>
+
+  <text x="74" y="1074" fill="#c8a84b" font-family="Arial,sans-serif" font-size="13" font-weight="700" letter-spacing="3">03  /  TON REGARD</text>
+  <text x="74" y="1121" fill="#9b9587" font-family="Arial,sans-serif" font-size="12" font-weight="700" letter-spacing="2">NOTE</text>
+  <text x="466" y="1121" fill="#9b9587" font-family="Arial,sans-serif" font-size="12" font-weight="700" letter-spacing="2">GENRE</text>
+  <text x="74" y="1168" fill="#e5c75d" font-family="Georgia,serif" font-size="37">★★★★◐</text><text x="250" y="1165" fill="#b8b09e" font-family="Arial,sans-serif" font-size="14">4,5 / 5</text><path d="M74 1183H425" stroke="#f0ead6" stroke-opacity=".35"/>
+  <text x="466" y="1165" fill="#f0ead6" font-family="Georgia,serif" font-size="23">Science-fiction  ⌄</text><path d="M466 1183H826" stroke="#f0ead6" stroke-opacity=".35"/>
+  <text x="74" y="1231" fill="#9b9587" font-family="Arial,sans-serif" font-size="12" font-weight="700" letter-spacing="2">EXTRAS · DÉPENSE</text>
+  <text x="74" y="1274" fill="#f0ead6" font-family="Georgia,serif" font-size="24">12,50 €</text><path d="M74 1288H425" stroke="#f0ead6" stroke-opacity=".35"/>
+  <text x="466" y="1231" fill="#9b9587" font-family="Arial,sans-serif" font-size="12" font-weight="700" letter-spacing="2">PETITS REPÈRES</text>
+  <rect x="466" y="1244" width="150" height="42" rx="21" fill="#c8a84b" fill-opacity=".14" stroke="#c8a84b" stroke-opacity=".55"/><path d="M488 1265c-8-10-19 2 0 13 19-11 8-23 0-13z" fill="#c8a84b"/><text x="508" y="1271" fill="#e4d7a6" font-family="Arial,sans-serif" font-size="13" font-weight="700">Coup de cœur</text>
+  <rect x="630" y="1244" width="136" height="42" rx="21" fill="#f0ead6" fill-opacity=".05" stroke="#f0ead6" stroke-opacity=".22"/><circle cx="651" cy="1265" r="8" fill="none" stroke="#b8b09e"/><text x="667" y="1271" fill="#b8b09e" font-family="Arial,sans-serif" font-size="13">Capucines</text>
+  <text x="74" y="1350" fill="#9b9587" font-family="Arial,sans-serif" font-size="12" font-weight="700" letter-spacing="2">COMMENT</text>
+  <text x="74" y="1392" fill="#c8c0ae" font-family="Georgia,serif" font-size="22" font-style="italic">Un mot sur cette séance…</text><path d="M74 1410H826" stroke="#f0ead6" stroke-opacity=".35"/>
+  <path d="M74 1462H826" stroke="#c8a84b" stroke-opacity=".35"/>
+  <text x="74" y="1507" fill="#a49c8d" font-family="Arial,sans-serif" font-size="14">Affiche et identifiant TMDB associés automatiquement après la recherche.</text>
+  <rect x="74" y="1550" width="752" height="76" rx="38" fill="url(#gold)"/><text x="450" y="1598" text-anchor="middle" fill="#17140d" font-family="Arial,sans-serif" font-size="15" font-weight="800" letter-spacing="3">AJOUTER À MON HISTORIQUE</text>
+  <text x="450" y="1670" text-anchor="middle" fill="#827b6d" font-family="Arial,sans-serif" font-size="14">Enregistrement dans ta base de séances</text>
+</svg>

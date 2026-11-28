@@ -346,6 +346,10 @@ const safeTab = activeTab === 'studio' && !isOwner ? 'home' : activeTab;
             userEmail={userEmail}
             userToken={userToken}
             spreadsheetId={spreadsheetId}
+            onSessionAdded={() => {
+              invalidate();
+              void loadHistory();
+            }}
             handleScan={handleScan}
             scrollY={scrollY}
             onHeaderRight={handleSetHeaderRight}
