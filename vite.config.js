@@ -12,6 +12,16 @@ export default defineConfig({
       // Usage : fetch('/tmdb-proxy?url=https://image.tmdb.org/...')
       '/tmdb-proxy': {
         target: 'https://image.tmdb.org',
+        router: (request) => {
+          try {
+            const targetUrl = new URL(new URL(request.url, 'http://localhost').searchParams.get('url'));
+            if (targetUrl.hostname === 'image.tmdb.org' || targetUrl.hostname === 'images.tmdb.org') return targetUrl.origin;
+            if (targetUrl.hostname.endsWith('.public.blob.vercel-storage.com')) return targetUrl.origin;
+          } catch {
+            // La réécriture ci-dessous garde le comportement TMDB par défaut.
+          }
+          return 'https://image.tmdb.org';
+        },
         changeOrigin: true,
         rewrite: (path) => {
           // Extrait l'URL cible du paramètre ?url=

@@ -4,6 +4,7 @@ import { SmartPoster } from '../components/SmartPoster';
 import { SlidersHorizontal, X, Ticket } from 'lucide-react';
 import { ImaxTag } from '../components/ImaxTag';
 import { DataStateNotice } from '../components/DataStateNotice';
+import { PosterUploadDialog } from '../components/PosterUploadDialog';
 
 /* ── Custom assets ─────────────────────────────────────────────────── */
 
@@ -44,7 +45,7 @@ const parseHistoryDate = (value) => {
 
 /* ── Cards ─────────────────────────────────────────────────────────── */
 
-function FeatureCard({ film, onClick, isHero = false }) {
+function FeatureCard({ film, onClick, onAddPoster, isHero = false }) {
   const noteDisplay = film.note ? String(film.note).replace(',', '.') : null;
 
   if (isHero) {
@@ -67,6 +68,7 @@ function FeatureCard({ film, onClick, isHero = false }) {
         <SmartPoster
           afficheInitiale={film.affiche}
           titre={film.titre}
+          onMissingPosterClick={onAddPoster}
           className="absolute inset-0 w-full h-full object-cover object-top transition-transform duration-1000 group-hover:scale-105"
         />
         <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-transparent to-transparent" style={{ height: '40%' }} />
@@ -120,6 +122,7 @@ function FeatureCard({ film, onClick, isHero = false }) {
       <SmartPoster
         afficheInitiale={film.affiche}
         titre={film.titre}
+        onMissingPosterClick={onAddPoster}
         className="absolute inset-0 w-full h-full object-cover transition-transform duration-1000 group-hover:scale-110"
       />
       <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/40 to-transparent to-60%" />
@@ -157,7 +160,7 @@ function FeatureCard({ film, onClick, isHero = false }) {
   );
 }
 
-function StandardRow({ film, onClick, showSeparator }) {
+function StandardRow({ film, onClick, onAddPoster, showSeparator }) {
   const noteDisplay = film.note ? String(film.note).replace(',', '.') : null;
   return (
     <div className="group">
@@ -170,7 +173,7 @@ function StandardRow({ film, onClick, showSeparator }) {
         className="grid grid-cols-[auto_1fr_auto] items-center gap-5 py-5 px-2 pr-4 cursor-pointer active:bg-white/5 rounded-2xl transition-colors"
       >
         <div className="relative w-16 rounded-xl overflow-hidden bg-[var(--theme-surface)] border border-[var(--theme-border)]" style={{ height: '88px' }}>
-          <SmartPoster afficheInitiale={film.affiche} titre={film.titre} className="w-full h-full object-cover" />
+          <SmartPoster afficheInitiale={film.affiche} titre={film.titre} className="w-full h-full object-cover" onMissingPosterClick={onAddPoster} />
         </div>
         <div className="min-w-0">
           <span className="text-[9px] font-black text-[var(--theme-text)] opacity-30 tracking-widest block mb-1">
@@ -719,7 +722,11 @@ export function History({
   scrollY = 0,
   onHeaderTitle,
   onHeaderRight,
+  token,
+  spreadsheetId,
+  onPosterSaved,
 }) {
+  const [posterFilm, setPosterFilm] = useState(null);
   const [activeTypes, setActiveTypes] = useState(new Set());
   const [activeYears, setActiveYears] = useState(new Set());
   const [activeGenres, setActiveGenres] = useState(new Set());
@@ -982,16 +989,17 @@ export function History({
                   const isHighlighted = parseFloat(String(film.note).replace(',', '.')) >= 4.5 || film.coupDeCoeur;
                   const isHero        = isFirstMonth && idx === 0;
                   if (isHero) {
-                    return <FeatureCard key={idx} film={film} onClick={() => setSelectedFilm(film)} isHero />;
+                    return <FeatureCard key={idx} film={film} onClick={() => setSelectedFilm(film)} onAddPoster={() => setPosterFilm(film)} isHero />;
                   }
                   return (
                     <div key={idx} className="px-5">
                       {isHighlighted ? (
-                        <FeatureCard film={film} onClick={() => setSelectedFilm(film)} />
+                        <FeatureCard film={film} onClick={() => setSelectedFilm(film)} onAddPoster={() => setPosterFilm(film)} />
                       ) : (
                         <StandardRow
                           film={film}
                           onClick={() => setSelectedFilm(film)}
+                          onAddPoster={() => setPosterFilm(film)}
                           showSeparator={
                             !!films[idx + 1] &&
                             !(parseFloat(String(films[idx + 1].note).replace(',', '.')) >= 4.5 || films[idx + 1].coupDeCoeur)
@@ -1025,6 +1033,16 @@ export function History({
         totalActive={totalActiveFilters}
         onReset={() => { setActiveTypes(new Set()); setActiveYears(new Set()); setActiveGenres(new Set()); }}
       />
+
+      {posterFilm && (
+        <PosterUploadDialog
+          film={posterFilm}
+          token={token}
+          spreadsheetId={spreadsheetId}
+          onClose={() => setPosterFilm(null)}
+          onSaved={onPosterSaved}
+        />
+      )}
     </div>
   );
 }

@@ -143,6 +143,7 @@ function App() {
 
   const {
     historyData,
+    setHistoryData,
     historyStatus,
     historyError,
     isLoadingHistory,
@@ -327,6 +328,9 @@ const safeTab = activeTab === 'studio' && !isOwner ? 'home' : activeTab;
         {activeTab === 'history' && (
           <History
             historyData={historyData}
+            token={userToken}
+            spreadsheetId={spreadsheetId}
+            onPosterSaved={(film, affiche) => setHistoryData((current) => current.map((item) => item.sheetRow === film.sheetRow ? { ...item, affiche } : item))}
             historyStatus={historyStatus}
             historyError={historyError}
             isLoadingHistory={isLoadingHistory}

@@ -22,7 +22,7 @@ export default async function handler(req, res) {
 
   const isAllowed = allowedDomains.some((domain) =>
     parsedUrl.hostname === domain || parsedUrl.hostname.endsWith('.' + domain)
-  );
+  ) || parsedUrl.hostname.endsWith('.public.blob.vercel-storage.com');
 
   if (!isAllowed) {
     return res.status(403).json({ error: `Domaine non autorisé : ${parsedUrl.hostname}` });

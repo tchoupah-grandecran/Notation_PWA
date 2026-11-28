@@ -774,8 +774,10 @@ export const getFullHistory = async (token, spreadsheetId) => {
     const lignes = data.values.slice(1);
 
     // On transforme les lignes brutes du tableau en jolis objets Javascript
-    const historique = lignes.map((row) => {
+    const historique = lignes.map((row, index) => {
       return {
+        // Ligne physique de la séance dans DB (en-tête en ligne 1).
+        sheetRow: index + 2,
         numero: row[0] || "",
         titre: row[1] || "Film inconnu",
         date: row[2] || "",
@@ -804,6 +806,22 @@ export const getFullHistory = async (token, spreadsheetId) => {
     console.error("Erreur lors de la récupération de l'historique :", error);
     throw error;
   }
+};
+
+export const updatePosterInSheet = async (token, spreadsheetId, sheetRow, afficheUrl) => {
+  if (!token || !spreadsheetId || !Number.isInteger(Number(sheetRow)) || Number(sheetRow) < 2) {
+    throw new Error('Cette séance ne peut pas être mise à jour dans le tableur.');
+  }
+  const range = `DB!O${Number(sheetRow)}`;
+  const response = await fetch(
+    `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values/${encodeURIComponent(range)}?valueInputOption=RAW`,
+    {
+      method: 'PUT',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ values: [[afficheUrl]] }),
+    },
+  );
+  await readGoogleApiResponse(response, 'Impossible d’enregistrer l’affiche dans le tableur.');
 };
 
 // Fonction pour récupérer l'affiche d'un ancien film

@@ -1,6 +1,7 @@
 import { createElement, useState, useEffect, useRef, useId } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { saveFilmToSheet, getProchainNumeroSeance, searchMovieByTitle } from '../api';
+import { uploadPosterFile } from '../posterUpload';
 
 // ─── ICONES SVG (COMPLETS) ───────────────────────────────────────────────────
 const CalendarIcon = () => (
@@ -141,6 +142,7 @@ function NotationForm({ initialFilm, token, spreadsheetId, ratingScale = 5, onSa
   const starsRef = useRef(null);
 
   const [customPoster, setCustomPoster] = useState(null);
+  const [posterUploading, setPosterUploading] = useState(false);
   const posterInputRef = useRef(null);
   const [tmdbOverride, setTmdbOverride] = useState(null);
   const [isSearchingPoster, setIsSearchingPoster] = useState(false);
@@ -282,14 +284,20 @@ const handleTitleEditConfirm = () => {
   };
 
   // ─── HANDLERS POSTER ──────────────────────────────────────────────────────
-  const handlePosterChange = (e) => {
+  const handlePosterChange = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (ev) => setCustomPoster(ev.target.result);
-    reader.readAsDataURL(file);
-    // Reset input pour permettre de re-sélectionner le même fichier
+    setPosterUploading(true);
+    setSaveError('');
     e.target.value = '';
+    try {
+      const url = await uploadPosterFile(file);
+      setCustomPoster(url);
+    } catch (error) {
+      setSaveError(error?.message || 'Impossible de téléverser cette affiche. Réessaie.');
+    } finally {
+      setPosterUploading(false);
+    }
   };
 
   // ─── HANDLERS RATING ─────────────────────────────────────────────────────
@@ -339,7 +347,7 @@ const handleTitleEditConfirm = () => {
 
   // ─── SAVE ─────────────────────────────────────────────────────────────────
 const handleSave = async () => {
-  if (loading || saved) return;
+  if (loading || saved || posterUploading) return;
   if (isEditingTitle) handleTitleEditConfirm(); // l'utilisateur clique "Noter" sans valider le titre
 
   if (rating <= 0) {
@@ -429,7 +437,7 @@ const handleSave = async () => {
       <input
         ref={posterInputRef}
         type="file"
-        accept="image/*"
+        accept="image/jpeg,image/png,image/webp"
         className="hidden"
         onChange={handlePosterChange}
       />
@@ -601,7 +609,7 @@ const handleSave = async () => {
               className="absolute top-3 right-3 min-h-11 flex items-center gap-[5px] px-3 rounded-full bg-black/30 backdrop-blur-md border border-white/20 text-white/90 text-[11px] font-medium active:scale-95 transition-all"
             >
               <ImageIcon />
-              {customPoster ? 'Changer' : 'Affiche'}
+              {posterUploading ? 'Envoi…' : customPoster ? 'Changer' : 'Affiche'}
             </button>
 
             {/* Titre éditable */}
@@ -846,7 +854,7 @@ const handleSave = async () => {
           <div className="mt-5 w-full flex justify-center">
             <motion.button
               type="button"
-              disabled={loading || saved}
+              disabled={loading || saved || posterUploading}
               aria-live="polite"
               onClick={handleSave}
               className="w-full max-w-[280px] py-[14px] rounded-[42px] flex justify-center items-center font-outfit shadow-lg transition-all"
