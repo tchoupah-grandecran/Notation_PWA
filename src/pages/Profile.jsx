@@ -41,6 +41,27 @@ const getCurrentTariffStartDate = (pricing, type) => {
   return matchingEvents.at(-1)?.date || '';
 };
 
+const ProfileRow = ({ icon: Icon, label, sublabel, children, onClick, ariaLabel, disabled = false, compact = false }) => {
+  const content = (
+    <>
+      <div className={`flex min-w-0 items-center ${compact ? 'gap-3' : 'gap-4'}`}>
+        {Icon && <Icon size={compact ? 18 : 20} className="flex-shrink-0 opacity-40" />}
+        <div className="flex min-w-0 flex-col text-left">
+          <span className={`font-outfit font-bold text-[var(--theme-text)] ${compact ? 'text-[13px]' : 'text-[14px]'}`}>{label}</span>
+          {sublabel && <span className={`truncate font-outfit leading-tight opacity-40 ${compact ? 'text-[10px]' : 'text-[11px]'}`}>{sublabel}</span>}
+        </div>
+      </div>
+      <div className={`${compact ? 'ml-2' : 'ml-4'} flex-shrink-0`}>{children}</div>
+    </>
+  );
+  const className = `flex w-full items-center justify-between text-left transition-colors ${compact ? 'min-h-[82px] px-4 py-2' : 'min-h-[56px] px-5 py-3'} ${onClick ? 'active:bg-[var(--theme-text)]/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--theme-accent)] disabled:opacity-50' : ''}`;
+  return onClick ? (
+    <button type="button" onClick={onClick} disabled={disabled} aria-label={ariaLabel} className={className}>{content}</button>
+  ) : (
+    <div className={className}>{content}</div>
+  );
+};
+
 export function Profile({
   handleScan, userToken, onSessionAdded, userName, userEmail, userAvatar, themeMode, toggleDarkMode,
   accentPalette, updateAccentPalette, prideAccentEnabled, updatePrideAccentEnabled,
@@ -212,29 +233,6 @@ export function Profile({
     return () => onHeaderRight(null);
   }, [handleSave, isDirty, saveStatus, onHeaderRight]);
 
-  const Row = ({ icon: Icon, label, sublabel, children, onClick, ariaLabel, disabled = false, compact = false }) => {
-    const content = (
-      <>
-        <div className={`flex min-w-0 items-center ${compact ? 'gap-3' : 'gap-4'}`}>
-          {Icon && <Icon size={compact ? 18 : 20} className="flex-shrink-0 opacity-40" />}
-          <div className="flex min-w-0 flex-col text-left">
-            <span className={`font-outfit font-bold text-[var(--theme-text)] ${compact ? 'text-[13px]' : 'text-[14px]'}`}>{label}</span>
-            {sublabel && <span className={`truncate font-outfit leading-tight opacity-40 ${compact ? 'text-[10px]' : 'text-[11px]'}`}>{sublabel}</span>}
-          </div>
-        </div>
-        <div className={`${compact ? 'ml-2' : 'ml-4'} flex-shrink-0`}>{children}</div>
-      </>
-    );
-    const className = `flex w-full items-center justify-between text-left transition-colors ${compact ? 'min-h-[82px] px-4 py-2' : 'min-h-[56px] px-5 py-3'} ${onClick ? 'active:bg-[var(--theme-text)]/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--theme-accent)] disabled:opacity-50' : ''}`;
-    return onClick ? (
-      <button type="button" onClick={onClick} disabled={disabled} aria-label={ariaLabel} className={className}>
-        {content}
-      </button>
-    ) : (
-      <div className={className}>{content}</div>
-    );
-  };
-
   return (
     <div className="min-h-screen bg-[var(--theme-bg)] font-outfit pb-12 relative">
       
@@ -387,7 +385,7 @@ export function Profile({
               </span>
             </summary>
             <div className="pb-3">
-            <Row label="Thème">
+            <ProfileRow label="Thème">
               <div role="group" aria-label="Choisir le thème" className="flex items-center gap-1 rounded-full border border-[var(--theme-border)] bg-[var(--theme-bg)] p-0.5">
                 <button type="button" aria-label="Thème clair" aria-pressed={themeMode === 'light'} onClick={() => handleChange(toggleDarkMode, 'light')} className={`flex h-9 w-9 items-center justify-center rounded-full border-2 border-transparent transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-accent)] ${themeMode === 'light' ? 'text-[var(--theme-action-ink)]' : 'opacity-50'}`} style={themeMode === 'light' ? { background: 'linear-gradient(var(--theme-action-bg), var(--theme-action-bg)) padding-box, var(--theme-accent-gradient) border-box' } : undefined}>
                   <Sun size={14} />
@@ -399,7 +397,7 @@ export function Profile({
                   <Sparkles size={10} /> Auto
                 </button>
               </div>
-            </Row>
+            </ProfileRow>
             <div className="py-4">
               <div className="mb-2 flex items-baseline justify-between gap-3">
                 <p className="font-outfit text-[12px] font-semibold text-[var(--theme-text)]">Couleur d’accent</p>
@@ -476,7 +474,7 @@ export function Profile({
               </span>
             </summary>
             <div className="border-t border-[var(--theme-border)] pb-2">
-            <Row label="Échelle de score">
+            <ProfileRow label="Échelle de score">
               <button
                 type="button"
                 aria-label={`Échelle actuelle sur ${ratingScale}. Passer à ${ratingScale === 5 ? 10 : 5}.`}
@@ -497,7 +495,7 @@ export function Profile({
                   <span>/10</span>
                 </div>
               </button>
-            </Row>
+            </ProfileRow>
             </div>
           </details>
         </section>
@@ -514,7 +512,7 @@ export function Profile({
             </summary>
             <div className="border-t border-[var(--theme-border)]">
           <div className="divide-y divide-[var(--theme-border)]">
-            <Row compact icon={CreditCard} label="Cinepass" sublabel="Abonnement mensuel">
+            <ProfileRow compact icon={CreditCard} label="Cinepass" sublabel="Abonnement mensuel">
               <div className="flex w-[132px] flex-col items-end gap-0.5">
                 <div className="flex h-8 items-center gap-1">
                   <label htmlFor="cinepass-price" className="sr-only">Mensualité Cinepass en euros</label>
@@ -526,8 +524,8 @@ export function Profile({
                   <input id="subscription-effective-date" type="date" value={priceEffectiveDates.subscription} onChange={(e) => handlePriceEffectiveDateChange('subscription', e.target.value)} aria-label="Date du premier prélèvement au nouveau tarif d’abonnement" className="h-7 min-w-0 w-[104px] rounded-md bg-transparent px-0 font-outfit text-[9px] text-[var(--theme-text)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-accent)]" />
                 </div>
               </div>
-            </Row>
-            <Row compact icon={Ticket} label="Ticket" sublabel="Prix moyen hors-forfait">
+            </ProfileRow>
+            <ProfileRow compact icon={Ticket} label="Ticket" sublabel="Prix moyen hors-forfait">
               <div className="flex w-[132px] flex-col items-end gap-0.5">
                 <div className="flex h-8 items-center gap-1">
                   <label htmlFor="ticket-price" className="sr-only">Prix moyen d’un ticket en euros</label>
@@ -539,7 +537,7 @@ export function Profile({
                   <input id="ticket-effective-date" type="date" value={priceEffectiveDates.ticket} onChange={(e) => handlePriceEffectiveDateChange('ticket', e.target.value)} aria-label="Date d’effet du prix du ticket" className="h-7 min-w-0 w-[104px] rounded-md bg-transparent px-0 font-outfit text-[9px] text-[var(--theme-text)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-accent)]" />
                 </div>
               </div>
-            </Row>
+            </ProfileRow>
           </div>
             </div>
           </details>
@@ -553,7 +551,7 @@ export function Profile({
             </summary>
             <div className="border-t border-[var(--theme-border)]">
           <div className="divide-y divide-[var(--theme-border)]">
-            <Row
+            <ProfileRow
               icon={Plus}
               label="Ajouter une séance"
               sublabel="Saisie manuelle · recherche TMDB"
@@ -561,8 +559,8 @@ export function Profile({
               onClick={() => setShowManualSession(true)}
             >
               <ChevronRight size={16} className="opacity-30" />
-            </Row>
-            <Row 
+            </ProfileRow>
+            <ProfileRow 
               icon={Database} 
               label="Google Sheet" 
               sublabel={spreadsheetId}
@@ -570,9 +568,9 @@ export function Profile({
               onClick={() => { setTempSheetId(spreadsheetId); setShowSheetModal(true); }}
             >
               <ChevronRight size={16} className="opacity-20" />
-            </Row>
+            </ProfileRow>
             
-            <Row 
+            <ProfileRow 
               icon={RefreshCw} 
               label="Synchronisation" 
               sublabel={syncStatus === 'syncing' ? 'Mise à jour en cours…' : syncStatus === 'success' ? 'Données synchronisées' : syncStatus === 'error' ? 'Échec — réessayer' : 'Forcer la mise à jour'}
@@ -583,7 +581,7 @@ export function Profile({
               <div className={`${syncStatus === 'syncing' ? 'animate-spin text-[var(--theme-accent)]' : syncStatus === 'success' ? 'text-emerald-500' : syncStatus === 'error' ? 'text-red-500' : 'opacity-30'}`}>
                 {syncStatus === 'success' ? <Check size={16} /> : syncStatus === 'error' ? <X size={16} /> : <RefreshCw size={16} />}
               </div>
-            </Row>
+            </ProfileRow>
           </div>
             </div>
           </details>
