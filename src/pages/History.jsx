@@ -4,7 +4,9 @@ import { SmartPoster } from '../components/SmartPoster';
 import { SlidersHorizontal, X, Ticket } from 'lucide-react';
 import { ImaxTag } from '../components/ImaxTag';
 import { DataStateNotice } from '../components/DataStateNotice';
-import { PosterUploadDialog } from '../components/PosterUploadDialog';
+import { LoaderCircle } from 'lucide-react';
+import { uploadPosterFile } from '../posterUpload';
+import { updatePosterInSheet } from '../api';
 
 /* ── Custom assets ─────────────────────────────────────────────────── */
 
@@ -45,7 +47,7 @@ const parseHistoryDate = (value) => {
 
 /* ── Cards ─────────────────────────────────────────────────────────── */
 
-function FeatureCard({ film, onClick, onAddPoster, isHero = false }) {
+function FeatureCard({ film, onClick, onAddPoster, isUploadingPoster, isHero = false }) {
   const noteDisplay = film.note ? String(film.note).replace(',', '.') : null;
 
   if (isHero) {
@@ -69,6 +71,7 @@ function FeatureCard({ film, onClick, onAddPoster, isHero = false }) {
           afficheInitiale={film.affiche}
           titre={film.titre}
           onMissingPosterClick={onAddPoster}
+          isUploadingPoster={isUploadingPoster}
           className="absolute inset-0 w-full h-full object-cover object-top transition-transform duration-1000 group-hover:scale-105"
         />
         <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-transparent to-transparent" style={{ height: '40%' }} />
@@ -123,6 +126,7 @@ function FeatureCard({ film, onClick, onAddPoster, isHero = false }) {
         afficheInitiale={film.affiche}
         titre={film.titre}
         onMissingPosterClick={onAddPoster}
+        isUploadingPoster={isUploadingPoster}
         className="absolute inset-0 w-full h-full object-cover transition-transform duration-1000 group-hover:scale-110"
       />
       <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/40 to-transparent to-60%" />
@@ -160,7 +164,7 @@ function FeatureCard({ film, onClick, onAddPoster, isHero = false }) {
   );
 }
 
-function StandardRow({ film, onClick, onAddPoster, showSeparator }) {
+function StandardRow({ film, onClick, onAddPoster, isUploadingPoster, showSeparator }) {
   const noteDisplay = film.note ? String(film.note).replace(',', '.') : null;
   return (
     <div className="group">
@@ -173,7 +177,7 @@ function StandardRow({ film, onClick, onAddPoster, showSeparator }) {
         className="grid grid-cols-[auto_1fr_auto] items-center gap-5 py-5 px-2 pr-4 cursor-pointer active:bg-white/5 rounded-2xl transition-colors"
       >
         <div className="relative w-16 rounded-xl overflow-hidden bg-[var(--theme-surface)] border border-[var(--theme-border)]" style={{ height: '88px' }}>
-          <SmartPoster afficheInitiale={film.affiche} titre={film.titre} className="w-full h-full object-cover" onMissingPosterClick={onAddPoster} />
+          <SmartPoster afficheInitiale={film.affiche} titre={film.titre} className="w-full h-full object-cover" onMissingPosterClick={onAddPoster} isUploadingPoster={isUploadingPoster} />
         </div>
         <div className="min-w-0">
           <span className="text-[9px] font-black text-[var(--theme-text)] opacity-30 tracking-widest block mb-1">
@@ -726,13 +730,42 @@ export function History({
   spreadsheetId,
   onPosterSaved,
 }) {
-  const [posterFilm, setPosterFilm] = useState(null);
+  const posterInputRef = useRef(null);
+  const posterFilmRef = useRef(null);
+  const [uploadingPosterRow, setUploadingPosterRow] = useState(null);
+  const [posterUploadError, setPosterUploadError] = useState('');
   const [activeTypes, setActiveTypes] = useState(new Set());
   const [activeYears, setActiveYears] = useState(new Set());
   const [activeGenres, setActiveGenres] = useState(new Set());
   const [searchQuery,  setSearchQuery]  = useState('');
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isFilterOpen, setIsFilterOpen] = useState(false);
+
+  const openPosterPicker = (film) => {
+    if (uploadingPosterRow !== null) return;
+    posterFilmRef.current = film;
+    setPosterUploadError('');
+    posterInputRef.current?.click();
+  };
+
+  const handlePosterFile = async (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    const film = posterFilmRef.current;
+    if (!file || !film) return;
+    setUploadingPosterRow(film.sheetRow);
+    setPosterUploadError('');
+    try {
+      const url = await uploadPosterFile(file);
+      await updatePosterInSheet(token, spreadsheetId, film.sheetRow, url);
+      onPosterSaved?.(film, url);
+    } catch (error) {
+      setPosterUploadError(error?.message || 'Impossible d’ajouter cette affiche. Réessaie.');
+    } finally {
+      setUploadingPosterRow(null);
+      posterFilmRef.current = null;
+    }
+  };
 
   const toggleType = useCallback((id) => {
     setActiveTypes(prev => {
@@ -989,17 +1022,18 @@ export function History({
                   const isHighlighted = parseFloat(String(film.note).replace(',', '.')) >= 4.5 || film.coupDeCoeur;
                   const isHero        = isFirstMonth && idx === 0;
                   if (isHero) {
-                    return <FeatureCard key={idx} film={film} onClick={() => setSelectedFilm(film)} onAddPoster={() => setPosterFilm(film)} isHero />;
+                    return <FeatureCard key={idx} film={film} onClick={() => setSelectedFilm(film)} onAddPoster={() => openPosterPicker(film)} isUploadingPoster={uploadingPosterRow === film.sheetRow} isHero />;
                   }
                   return (
                     <div key={idx} className="px-5">
                       {isHighlighted ? (
-                        <FeatureCard film={film} onClick={() => setSelectedFilm(film)} onAddPoster={() => setPosterFilm(film)} />
+                        <FeatureCard film={film} onClick={() => setSelectedFilm(film)} onAddPoster={() => openPosterPicker(film)} isUploadingPoster={uploadingPosterRow === film.sheetRow} />
                       ) : (
                         <StandardRow
                           film={film}
                           onClick={() => setSelectedFilm(film)}
-                          onAddPoster={() => setPosterFilm(film)}
+                          onAddPoster={() => openPosterPicker(film)}
+                          isUploadingPoster={uploadingPosterRow === film.sheetRow}
                           showSeparator={
                             !!films[idx + 1] &&
                             !(parseFloat(String(films[idx + 1].note).replace(',', '.')) >= 4.5 || films[idx + 1].coupDeCoeur)
@@ -1034,15 +1068,9 @@ export function History({
         onReset={() => { setActiveTypes(new Set()); setActiveYears(new Set()); setActiveGenres(new Set()); }}
       />
 
-      {posterFilm && (
-        <PosterUploadDialog
-          film={posterFilm}
-          token={token}
-          spreadsheetId={spreadsheetId}
-          onClose={() => setPosterFilm(null)}
-          onSaved={onPosterSaved}
-        />
-      )}
+      <input ref={posterInputRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={handlePosterFile} />
+      {uploadingPosterRow !== null && <div role="status" className="fixed bottom-5 left-1/2 z-[180] flex -translate-x-1/2 items-center gap-2 rounded-full bg-black/75 px-4 py-2.5 font-outfit text-xs text-white shadow-xl"><LoaderCircle size={15} className="animate-spin"/> Téléversement de l’affiche…</div>}
+      {posterUploadError && <div role="alert" className="fixed bottom-5 left-1/2 z-[180] -translate-x-1/2 rounded-2xl bg-red-950/90 px-4 py-3 font-outfit text-xs text-white shadow-xl">{posterUploadError}</div>}
     </div>
   );
 }

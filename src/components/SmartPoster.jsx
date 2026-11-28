@@ -1,12 +1,14 @@
 import { useState, useEffect } from 'react';
+import { LoaderCircle, Plus } from 'lucide-react';
 import { getMissingPosterFromTMDB } from '../api';
 
 /**
  * Affiche une affiche de film.
  * Si l'URL fournie est invalide, tente de la récupérer sur TMDB via le titre.
  */
-export function SmartPoster({ afficheInitiale, titre, className = 'w-20 h-full', objectFit = 'cover', onMissingPosterClick }) {
+export function SmartPoster({ afficheInitiale, titre, className = 'w-20 h-full', objectFit = 'cover', onMissingPosterClick, isUploadingPoster = false }) {
   const [posterUrl, setPosterUrl] = useState(null);
+  const hasMissingPosterAction = Boolean(onMissingPosterClick);
 
   useEffect(() => {
     const hasValidUrl =
@@ -14,12 +16,14 @@ export function SmartPoster({ afficheInitiale, titre, className = 'w-20 h-full',
 
     if (hasValidUrl) {
       setPosterUrl(afficheInitiale);
+    } else if (hasMissingPosterAction) {
+      setPosterUrl(null);
     } else if (titre) {
       getMissingPosterFromTMDB(titre).then((url) => {
         if (url) setPosterUrl(url);
       });
     }
-  }, [afficheInitiale, titre]);
+  }, [afficheInitiale, titre, hasMissingPosterAction]);
 
   return (
     <div className={`${className} bg-white/10 flex-shrink-0 relative overflow-hidden`}>
@@ -30,7 +34,7 @@ export function SmartPoster({ afficheInitiale, titre, className = 'w-20 h-full',
           className="w-full h-full animate-in fade-in duration-500"
           style={{ objectFit }}
         />
-      ) : (
+      ) : onMissingPosterClick ? null : (
         <div className="w-full h-full flex items-center justify-center text-2xl opacity-50">
           🎬
         </div>
@@ -39,11 +43,14 @@ export function SmartPoster({ afficheInitiale, titre, className = 'w-20 h-full',
         <button
           type="button"
           onClick={(event) => { event.stopPropagation(); onMissingPosterClick(); }}
+          disabled={isUploadingPoster}
           aria-label={`Ajouter une affiche pour ${titre || 'ce film'}`}
           title="Ajouter une affiche"
-          className="absolute bottom-3 right-3 z-20 flex min-h-11 items-center gap-2 rounded-full border border-white/25 bg-black/65 px-3 text-[11px] font-semibold text-white shadow-lg backdrop-blur-md transition hover:bg-black/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-accent)]"
+          className="absolute inset-0 z-20 flex items-center justify-center bg-[var(--theme-surface)] text-[var(--theme-text-secondary)] opacity-50 transition hover:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--theme-accent)] disabled:cursor-wait"
         >
-          <span aria-hidden="true">＋</span><span>Ajouter une affiche</span>
+          <span className="flex h-12 w-12 items-center justify-center rounded-full border border-current bg-[var(--theme-bg)] shadow-lg">
+            {isUploadingPoster ? <LoaderCircle size={21} className="animate-spin"/> : <Plus size={25} strokeWidth={1.8}/>}
+          </span>
         </button>
       )}
     </div>
