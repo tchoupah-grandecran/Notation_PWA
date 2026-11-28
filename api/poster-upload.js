@@ -12,6 +12,17 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: 'Méthode non autorisée.' });
   }
 
+  if (req.body?.type === 'blob.generate-client-token') {
+    if (!getRequestOrigin(req)) {
+      return res.status(403).json({ error: 'Origine de requête non autorisée.' });
+    }
+    if (!process.env.BLOB_READ_WRITE_TOKEN) {
+      return res.status(503).json({
+        error: 'Le stockage d’images Vercel Blob n’est pas configuré. Crée un stockage Blob public et ajoute son jeton BLOB_READ_WRITE_TOKEN au projet.',
+      });
+    }
+  }
+
   try {
     const result = await handleUpload({
       body: req.body,
