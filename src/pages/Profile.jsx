@@ -319,6 +319,7 @@ export function Profile({
         <ManualSessionModal
           token={userToken}
           spreadsheetId={spreadsheetId}
+          ratingScale={ratingScale}
           onClose={() => setShowManualSession(false)}
           onSaved={() => {
             setShowManualSession(false);

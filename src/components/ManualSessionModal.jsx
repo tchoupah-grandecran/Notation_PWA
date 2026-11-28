@@ -19,21 +19,53 @@ const Field = ({ label, children, className = '' }) => (
   </label>
 );
 
-const inputClass = 'min-h-10 w-full border-0 border-b border-[var(--theme-border)] bg-transparent px-0 py-1 font-galinoy text-[18px] text-[var(--theme-text)] outline-none transition-colors placeholder:font-outfit placeholder:text-[13px] placeholder:font-normal placeholder:text-[var(--theme-text-secondary)] focus:border-[var(--theme-accent)]';
+const inputClass = 'min-h-10 w-full border-0 border-b border-[var(--theme-border)] bg-transparent px-0 py-1 font-outfit text-[14px] text-[var(--theme-text)] outline-none transition-colors placeholder:text-[13px] placeholder:font-normal placeholder:text-[var(--theme-text-secondary)] focus:border-[var(--theme-accent)]';
 
-export function ManualSessionModal({ token, spreadsheetId, onClose, onSaved }) {
+const Star = ({ fill, size = 30 }) => {
+  const filledWidth = `${Math.max(0, Math.min(1, fill)) * 100}%`;
+  const path = 'M12 2l2.9 6 6.6 1-4.8 4.7 1.1 6.6L12 17.2l-5.8 3.1 1.1-6.6L2.5 9l6.6-1z';
+  return <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" className="shrink-0"><path d={path} fill="var(--theme-border)" /><path d={path} fill="var(--theme-accent)" style={{ clipPath: `inset(0 ${100 - (parseFloat(filledWidth) || 0)}% 0 0)` }} /></svg>;
+};
+
+export function ManualSessionModal({ token, spreadsheetId, ratingScale = 5, onClose, onSaved }) {
   const [draft, setDraft] = useState({
     titre: '', date: todayForInput(), heure: '', duree: '', langue: 'FRA', salle: '', siege: '',
-    note: '', coupDeCoeur: false, genre: '', depense: '', capucine: false, commentaire: '', affiche: '', tmdbId: '',
+    note: 0, coupDeCoeur: false, genre: '', depense: '', capucine: false, commentaire: '', affiche: '', tmdbId: '',
   });
   const [searching, setSearching] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [saved, setSaved] = useState(false);
+  const [isDraggingRating, setIsDraggingRating] = useState(false);
   const titleRef = useRef(null);
+  const starsRef = useRef(null);
+  const safeRatingScale = Number(ratingScale) === 10 ? 10 : 5;
 
   const update = (key, value) => setDraft((current) => ({ ...current, [key]: value }));
+
+  const setRatingFromPointer = (event) => {
+    if (!starsRef.current) return;
+    const { left, width } = starsRef.current.getBoundingClientRect();
+    const position = Math.max(0, Math.min(width, event.clientX - left));
+    update('note', Math.round((position / width) * safeRatingScale * 2) / 2);
+  };
+
+  const handleRatingKeyDown = (event) => {
+    if (event.key === 'ArrowRight' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      update('note', Math.min(safeRatingScale, Number(draft.note) + 0.5));
+    } else if (event.key === 'ArrowLeft' || event.key === 'ArrowDown') {
+      event.preventDefault();
+      update('note', Math.max(0, Number(draft.note) - 0.5));
+    } else if (event.key === 'Home') {
+      event.preventDefault();
+      update('note', 0);
+    } else if (event.key === 'End') {
+      event.preventDefault();
+      update('note', safeRatingScale);
+    }
+  };
 
   useEffect(() => {
     titleRef.current?.focus();
@@ -92,7 +124,7 @@ export function ManualSessionModal({ token, spreadsheetId, onClose, onSaved }) {
         date: toSheetDate(draft.date),
         heure: draft.heure,
         duree: draft.duree.trim(),
-        langue: draft.langue.trim().toUpperCase(),
+        langue: (draft.langue === 'AUTRE' ? draft.customLang : draft.langue).trim().toUpperCase(),
         salle: draft.salle.trim(),
         siege: draft.siege.trim() || 'Libre',
         note: draft.note,
@@ -121,7 +153,7 @@ export function ManualSessionModal({ token, spreadsheetId, onClose, onSaved }) {
       <section role="dialog" aria-modal="true" aria-labelledby="manual-session-title" className="relative max-h-[94dvh] w-full max-w-xl overflow-y-auto rounded-t-[30px] border border-[var(--theme-border)] bg-[var(--theme-surface)] px-5 pb-[calc(env(safe-area-inset-bottom)+24px)] pt-6 shadow-2xl sm:rounded-[30px] sm:px-8 sm:pt-8">
         <button type="button" onClick={onClose} aria-label="Fermer" className="absolute right-5 top-5 flex h-11 w-11 items-center justify-center rounded-full text-[var(--theme-text-secondary)] hover:bg-[var(--theme-bg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-accent)]"><X size={18} /></button>
         <p className="font-outfit text-[9px] font-black uppercase tracking-[0.22em] text-[var(--theme-accent)]">Carnet de séances / ajout manuel</p>
-        <h2 id="manual-session-title" className="mt-3 pr-12 font-galinoy text-[34px] italic leading-none text-[var(--theme-text)]">Une séance de plus.</h2>
+        <h2 id="manual-session-title" className="mt-3 pr-12 font-outfit text-[24px] font-semibold leading-tight text-[var(--theme-text)]">Ajouter une séance</h2>
         <p className="mt-2 font-outfit text-[12px] text-[var(--theme-text-secondary)]">Retrouve le film, puis complète les détails de ta sortie.</p>
         <div className="mt-5 h-px bg-[var(--theme-accent)]/30" />
 
@@ -132,8 +164,8 @@ export function ManualSessionModal({ token, spreadsheetId, onClose, onSaved }) {
               <div className="flex items-center gap-3 border-b border-[var(--theme-border)] focus-within:border-[var(--theme-accent)]">
                 <Search size={17} className="shrink-0 text-[var(--theme-accent)]" />
                 <input ref={titleRef} className={`${inputClass} border-0`} value={draft.titre} onChange={(event) => update('titre', event.target.value)} placeholder="Rechercher un titre" autoComplete="off" />
-                <button type="button" onClick={handleSearch} disabled={searching || !draft.titre.trim()} className="min-h-11 shrink-0 font-outfit text-[9px] font-black uppercase tracking-widest text-[var(--theme-accent)] disabled:opacity-40" aria-label="Rechercher le film sur TMDB">
-                  {searching ? <LoaderCircle size={17} className="animate-spin" /> : 'TMDB ↗'}
+                <button type="button" onClick={handleSearch} disabled={searching || !draft.titre.trim()} className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-[var(--theme-accent)]/45 px-3 font-outfit text-[10px] font-bold text-[var(--theme-accent)] transition-colors hover:bg-[var(--theme-accent-muted)] disabled:opacity-40" aria-label="Rechercher le film sur TMDB">
+                  {searching ? <LoaderCircle size={14} className="animate-spin" /> : <Search size={14} />} Chercher
                 </button>
               </div>
             </Field>
@@ -144,7 +176,7 @@ export function ManualSessionModal({ token, spreadsheetId, onClose, onSaved }) {
               <div className="min-w-0">
                 <p className="font-galinoy text-[21px] italic leading-tight text-[var(--theme-text)]">{draft.titre || 'Le film apparaîtra ici'}</p>
                 <p className="mt-1 font-outfit text-[11px] text-[var(--theme-text-secondary)]">{draft.genre || 'Genre à préciser'}</p>
-                {draft.tmdbId && <p className="mt-3 font-outfit text-[9px] font-black uppercase tracking-[0.16em] text-[var(--theme-accent)]">TMDB · {draft.tmdbId}</p>}
+                {draft.tmdbId && <p className="mt-2 font-outfit text-[9px] text-[var(--theme-text-secondary)] opacity-55">TMDB {draft.tmdbId}</p>}
                 {notice && <p role="status" className="mt-2 font-outfit text-[10px] text-[var(--theme-text-secondary)]">{notice}</p>}
               </div>
             </div>
@@ -156,7 +188,8 @@ export function ManualSessionModal({ token, spreadsheetId, onClose, onSaved }) {
               <Field label="Jour séance"><input className={inputClass} type="date" value={draft.date} onChange={(event) => update('date', event.target.value)} /></Field>
               <Field label="Heure séance"><input className={inputClass} type="time" value={draft.heure} onChange={(event) => update('heure', event.target.value)} /></Field>
               <Field label="Durée"><input className={inputClass} value={draft.duree} onChange={(event) => update('duree', event.target.value)} placeholder="2h46" /></Field>
-              <Field label="Langue"><select className={`${inputClass} appearance-none`} value={draft.langue} onChange={(event) => update('langue', event.target.value)}><option value="FRA">FRA · VF</option><option value="ENG">ENG</option><option value="VOST">VOST</option><option value="GER">GER</option><option value="CHI">CHI</option><option value="ITA">ITA</option><option value="">Autre / non précisée</option></select></Field>
+              <Field label="Langue"><select className={`${inputClass} appearance-none`} value={['FRA', 'ENG', 'GER', 'CHI', 'ITA', 'JPN', 'ESP', ''].includes(draft.langue) ? draft.langue : 'AUTRE'} onChange={(event) => update('langue', event.target.value)}><option value="FRA">Français · FRA</option><option value="ENG">Anglais · ENG</option><option value="GER">Allemand · GER</option><option value="CHI">Chinois · CHI</option><option value="ITA">Italien · ITA</option><option value="JPN">Japonais · JPN</option><option value="ESP">Espagnol · ESP</option><option value="AUTRE">Autre langue…</option><option value="">Non précisée</option></select></Field>
+              {draft.langue === 'AUTRE' && <Field label="Trigramme de langue" className="col-span-2"><input className={`${inputClass} uppercase`} maxLength={3} value={draft.customLang || ''} onChange={(event) => setDraft((current) => ({ ...current, customLang: event.target.value.toUpperCase() }))} placeholder="Ex. KOR" /></Field>}
               <Field label="Salle"><input className={inputClass} value={draft.salle} onChange={(event) => update('salle', event.target.value)} placeholder="Cinéma · salle" /></Field>
               <Field label="Place"><input className={inputClass} value={draft.siege} onChange={(event) => update('siege', event.target.value)} placeholder="H 12 · libre par défaut" /></Field>
             </div>
@@ -165,21 +198,19 @@ export function ManualSessionModal({ token, spreadsheetId, onClose, onSaved }) {
           <div className="mt-6">
             <p className="mb-4 font-outfit text-[10px] font-black uppercase tracking-[0.2em] text-[var(--theme-accent)]">03 / Ton regard</p>
             <div className="grid grid-cols-2 gap-x-6 gap-y-4">
-              <Field label="Note · sur 5">
-                <div className="flex h-10 items-center gap-0.5" role="group" aria-label="Choisir une note sur 5">
-                  {[1, 2, 3, 4, 5].map((star) => <button key={star} type="button" onClick={() => update('note', Number(draft.note) === star ? star - 0.5 : star)} aria-label={`${star} sur 5`} className={`min-h-11 px-0.5 text-[24px] leading-none transition-colors ${Number(draft.note) >= star ? 'text-[var(--theme-accent)]' : Number(draft.note) >= star - 0.5 ? 'text-[var(--theme-accent)]/60' : 'text-[var(--theme-border)]'}`}>★</button>)}
-                  <span className="ml-2 font-outfit text-[11px] text-[var(--theme-text-secondary)]">{draft.note || '—'} / 5</span>
+              <div className="col-span-2 flex justify-center py-1">
+                <div ref={starsRef} className="relative flex w-full items-center justify-center gap-[5px] touch-none" aria-label="Note du film">
+                  {[...Array(safeRatingScale)].map((_, index) => <Star key={index} fill={Math.max(0, Math.min(1, Number(draft.note) - index))} size={safeRatingScale > 5 ? 24 : 32} />)}
+                  <div role="slider" tabIndex={0} aria-label="Note du film" aria-valuemin={0} aria-valuemax={safeRatingScale} aria-valuenow={Number(draft.note)} aria-valuetext={draft.note ? `${draft.note} sur ${safeRatingScale}` : 'Aucune note'} onPointerDown={(event) => { setIsDraggingRating(true); setRatingFromPointer(event); event.currentTarget.setPointerCapture(event.pointerId); }} onPointerMove={(event) => { if (isDraggingRating) setRatingFromPointer(event); }} onPointerUp={(event) => { setIsDraggingRating(false); if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId); }} onPointerCancel={() => setIsDraggingRating(false)} onKeyDown={handleRatingKeyDown} className="absolute inset-0 z-10 cursor-pointer rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-accent)]" />
                 </div>
-              </Field>
+              </div>
               <Field label="Genre"><input className={inputClass} value={draft.genre} onChange={(event) => update('genre', event.target.value)} placeholder="Ex. Drame" /></Field>
               <Field label="Extras · dépense"><div className="flex items-center gap-2"><input className={inputClass} inputMode="decimal" value={draft.depense} onChange={(event) => update('depense', event.target.value)} placeholder="0,00" /><span className="font-outfit text-[12px] text-[var(--theme-text-secondary)]">€</span></div></Field>
-              <div className="flex flex-col justify-end gap-2 pb-1">
-                <button type="button" aria-pressed={draft.coupDeCoeur} onClick={() => update('coupDeCoeur', !draft.coupDeCoeur)} className={`flex min-h-10 items-center gap-2 font-outfit text-[11px] transition-colors ${draft.coupDeCoeur ? 'text-rose-400' : 'text-[var(--theme-text-secondary)]'}`}><Heart size={16} fill={draft.coupDeCoeur ? 'currentColor' : 'none'} /> Coup de cœur</button>
-                <button type="button" aria-pressed={draft.capucine} onClick={() => update('capucine', !draft.capucine)} className={`flex min-h-10 items-center gap-2 font-outfit text-[11px] transition-colors ${draft.capucine ? 'text-[var(--theme-accent)]' : 'text-[var(--theme-text-secondary)]'}`}><span className={`grid h-4 w-4 place-items-center rounded-full border ${draft.capucine ? 'border-[var(--theme-accent)] bg-[var(--theme-accent)] text-[var(--theme-bg)]' : 'border-current'}`}>{draft.capucine && <Check size={10} />}</span> Capucines</button>
+              <div className="col-span-2 flex gap-3">
+                <button type="button" aria-pressed={draft.coupDeCoeur} onClick={() => update('coupDeCoeur', !draft.coupDeCoeur)} className={`flex min-h-11 flex-1 items-center justify-center gap-2 rounded-full border font-outfit text-[11px] transition-colors ${draft.coupDeCoeur ? 'border-rose-500/50 bg-rose-500/10 text-rose-400' : 'border-[var(--theme-border)] text-[var(--theme-text-secondary)]'}`}><Heart size={17} fill={draft.coupDeCoeur ? 'currentColor' : 'none'} /> Coup de cœur</button>
+                <button type="button" aria-pressed={draft.capucine} onClick={() => update('capucine', !draft.capucine)} className={`flex min-h-11 flex-1 items-center justify-center gap-2 rounded-full border font-outfit text-[11px] transition-colors ${draft.capucine ? 'border-[var(--theme-accent)]/50 bg-[var(--theme-accent-muted)] text-[var(--theme-accent)]' : 'border-[var(--theme-border)] text-[var(--theme-text-secondary)]'}`}><img src="https://i.imgur.com/lg1bkrO.png" className={`h-[22px] w-[22px] rounded-full object-cover ${draft.capucine ? 'opacity-100' : 'opacity-45 grayscale'}`} alt="" /> Capucines</button>
               </div>
-              <Field label="Comment" className="col-span-2"><textarea className="min-h-[66px] w-full resize-y border-0 border-b border-[var(--theme-border)] bg-transparent px-0 py-2 font-galinoy text-[17px] italic text-[var(--theme-text)] outline-none placeholder:font-outfit placeholder:text-[12px] placeholder:not-italic placeholder:text-[var(--theme-text-secondary)] focus:border-[var(--theme-accent)]" value={draft.commentaire} onChange={(event) => update('commentaire', event.target.value)} placeholder="Ton avis à chaud…" /></Field>
-              <Field label="Affiche · URL" className="col-span-2"><input className={`${inputClass} font-outfit text-[12px]`} value={draft.affiche} onChange={(event) => update('affiche', event.target.value)} placeholder="Renseignée automatiquement par TMDB" /></Field>
-              <Field label="TMDB ID" className="col-span-2"><input className={`${inputClass} font-outfit text-[12px]`} inputMode="numeric" value={draft.tmdbId} onChange={(event) => update('tmdbId', event.target.value)} placeholder="Renseigné automatiquement par TMDB" /></Field>
+              <Field label="Comment" className="col-span-2"><textarea className="min-h-[66px] w-full resize-y border-0 border-b border-[var(--theme-border)] bg-transparent px-0 py-2 font-outfit text-[13px] text-[var(--theme-text)] outline-none placeholder:text-[var(--theme-text-secondary)] focus:border-[var(--theme-accent)]" value={draft.commentaire} onChange={(event) => update('commentaire', event.target.value)} placeholder="Ton avis à chaud…" /></Field>
             </div>
           </div>
 
