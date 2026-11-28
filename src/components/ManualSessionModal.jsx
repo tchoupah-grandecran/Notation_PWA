@@ -41,6 +41,10 @@ export function ManualSessionModal({ token, spreadsheetId, ratingScale = 5, onCl
   const titleRef = useRef(null);
   const starsRef = useRef(null);
   const safeRatingScale = Number(ratingScale) === 10 ? 10 : 5;
+  const closeRef = useRef(onClose);
+  const savingRef = useRef(saving);
+  closeRef.current = onClose;
+  savingRef.current = saving;
 
   const update = (key, value) => setDraft((current) => ({ ...current, [key]: value }));
 
@@ -70,11 +74,11 @@ export function ManualSessionModal({ token, spreadsheetId, ratingScale = 5, onCl
   useEffect(() => {
     titleRef.current?.focus();
     const onKeyDown = (event) => {
-      if (event.key === 'Escape' && !saving) onClose();
+      if (event.key === 'Escape' && !savingRef.current) closeRef.current();
     };
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
-  }, [onClose, saving]);
+  }, []);
 
   const handleSearch = async () => {
     const title = draft.titre.trim();
@@ -160,22 +164,19 @@ export function ManualSessionModal({ token, spreadsheetId, ratingScale = 5, onCl
         <form onSubmit={handleSave}>
           <div className="mt-5">
             <p className="mb-4 font-outfit text-[10px] font-black uppercase tracking-[0.2em] text-[var(--theme-accent)]">01 / Le film</p>
-            <Field label="Titre">
-              <div className="flex items-center gap-3 border-b border-[var(--theme-border)] focus-within:border-[var(--theme-accent)]">
-                <Search size={17} className="shrink-0 text-[var(--theme-accent)]" />
-                <input ref={titleRef} className={`${inputClass} border-0`} value={draft.titre} onChange={(event) => update('titre', event.target.value)} placeholder="Rechercher un titre" autoComplete="off" />
-                <button type="button" onClick={handleSearch} disabled={searching || !draft.titre.trim()} className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-[var(--theme-accent)]/45 px-3 font-outfit text-[10px] font-bold text-[var(--theme-accent)] transition-colors hover:bg-[var(--theme-accent-muted)] disabled:opacity-40" aria-label="Rechercher le film sur TMDB">
-                  {searching ? <LoaderCircle size={14} className="animate-spin" /> : <Search size={14} />} Chercher
-                </button>
-              </div>
-            </Field>
+            <div className="flex min-h-12 items-center gap-2 rounded-full border border-[var(--theme-border)] bg-[var(--theme-bg)] py-1 pl-4 pr-1 transition-colors focus-within:border-[var(--theme-accent)]">
+              <input ref={titleRef} className="min-h-10 min-w-0 flex-1 bg-transparent font-outfit text-[14px] text-[var(--theme-text)] outline-none placeholder:text-[var(--theme-text-secondary)]" value={draft.titre} onChange={(event) => update('titre', event.target.value)} placeholder="Rechercher un film" autoComplete="off" aria-label="Rechercher un film" onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); handleSearch(); } }} />
+              <button type="button" onClick={handleSearch} disabled={searching || !draft.titre.trim()} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[var(--theme-accent)] transition-colors hover:bg-[var(--theme-accent-muted)] disabled:opacity-40" aria-label="Rechercher le film sur TMDB">
+                {searching ? <LoaderCircle size={17} className="animate-spin" /> : <Search size={17} />}
+              </button>
+            </div>
             <div className="mt-4 flex min-h-[112px] items-center gap-4 border-b border-[var(--theme-border)]/70 pb-4">
               <div className="flex h-[112px] w-[76px] shrink-0 items-center justify-center overflow-hidden bg-[var(--theme-bg)] text-[var(--theme-text-secondary)]">
                 {draft.affiche ? <img src={draft.affiche} alt={`Affiche de ${draft.titre}`} className="h-full w-full object-cover" /> : <ImagePlus size={22} className="opacity-40" />}
               </div>
               <div className="min-w-0">
-                <p className="font-galinoy text-[21px] italic leading-tight text-[var(--theme-text)]">{draft.titre || 'Le film apparaîtra ici'}</p>
-                <p className="mt-1 font-outfit text-[11px] text-[var(--theme-text-secondary)]">{draft.genre || 'Genre à préciser'}</p>
+                <p className="font-galinoy text-[21px] italic leading-tight text-[var(--theme-text)]">{draft.titre || 'Film'}</p>
+                <p className="mt-1 font-outfit text-[11px] text-[var(--theme-text-secondary)]">{draft.genre || 'Genre'}</p>
                 {draft.tmdbId && <p className="mt-2 font-outfit text-[9px] text-[var(--theme-text-secondary)] opacity-55">TMDB {draft.tmdbId}</p>}
                 {notice && <p role="status" className="mt-2 font-outfit text-[10px] text-[var(--theme-text-secondary)]">{notice}</p>}
               </div>
@@ -188,10 +189,10 @@ export function ManualSessionModal({ token, spreadsheetId, ratingScale = 5, onCl
               <Field label="Jour séance"><input className={inputClass} type="date" value={draft.date} onChange={(event) => update('date', event.target.value)} /></Field>
               <Field label="Heure séance"><input className={inputClass} type="time" value={draft.heure} onChange={(event) => update('heure', event.target.value)} /></Field>
               <Field label="Durée"><input className={inputClass} value={draft.duree} onChange={(event) => update('duree', event.target.value)} placeholder="2h46" /></Field>
-              <Field label="Langue"><select className={`${inputClass} appearance-none`} value={['FRA', 'ENG', 'GER', 'CHI', 'ITA', 'JPN', 'ESP', ''].includes(draft.langue) ? draft.langue : 'AUTRE'} onChange={(event) => update('langue', event.target.value)}><option value="FRA">Français · FRA</option><option value="ENG">Anglais · ENG</option><option value="GER">Allemand · GER</option><option value="CHI">Chinois · CHI</option><option value="ITA">Italien · ITA</option><option value="JPN">Japonais · JPN</option><option value="ESP">Espagnol · ESP</option><option value="AUTRE">Autre langue…</option><option value="">Non précisée</option></select></Field>
+              <Field label="Langue"><select className={`${inputClass} appearance-none`} value={['FRA', 'ENG', 'GER', 'CHI', 'ITA', 'JPN', 'ESP', ''].includes(draft.langue) ? draft.langue : 'AUTRE'} onChange={(event) => update('langue', event.target.value)}><option value="FRA">Français · FRA</option><option value="ENG">Anglais · ENG</option><option value="GER">Allemand · GER</option><option value="CHI">Chinois · CHI</option><option value="ITA">Italien · ITA</option><option value="JPN">Japonais · JPN</option><option value="ESP">Espagnol · ESP</option><option value="AUTRE">Autre langue</option><option value="">Non précisée</option></select></Field>
               {draft.langue === 'AUTRE' && <Field label="Trigramme de langue" className="col-span-2"><input className={`${inputClass} uppercase`} maxLength={3} value={draft.customLang || ''} onChange={(event) => setDraft((current) => ({ ...current, customLang: event.target.value.toUpperCase() }))} placeholder="Ex. KOR" /></Field>}
-              <Field label="Salle"><input className={inputClass} value={draft.salle} onChange={(event) => update('salle', event.target.value)} placeholder="Cinéma · salle" /></Field>
-              <Field label="Place"><input className={inputClass} value={draft.siege} onChange={(event) => update('siege', event.target.value)} placeholder="H 12 · libre par défaut" /></Field>
+              <Field label="Salle"><input className={inputClass} value={draft.salle} onChange={(event) => update('salle', event.target.value)} placeholder="Salle" /></Field>
+              <Field label="Place"><input className={inputClass} value={draft.siege} onChange={(event) => update('siege', event.target.value)} placeholder="H12 (Libre si vide)" /></Field>
             </div>
           </div>
 
