@@ -47,7 +47,7 @@ function DetailRow({ icon, label, value }) {
   );
 }
 
-function CloseButton({ onClose }) {
+function CloseButton({ onClose, isDetails }) {
   return (
     <button
       type="button"
@@ -56,7 +56,8 @@ function CloseButton({ onClose }) {
         onClose?.();
       }}
       aria-label="Fermer la fiche du film"
-      className="absolute right-3 top-3 z-20 flex h-10 w-10 items-center justify-center rounded-full bg-[#f7f3e9] text-[#27232b] shadow-lg transition hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-accent)]"
+      className="film-card-close absolute right-3 top-3 z-20 flex h-10 w-10 items-center justify-center rounded-full bg-[#f7f3e9] text-[#27232b] shadow-lg transition hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-accent)]"
+      style={{ right: isDetails ? 'calc(100% - 52px)' : 12 }}
     >
       <X size={17} aria-hidden="true" />
     </button>
@@ -293,8 +294,11 @@ export function FilmDetailModal({ film, onClose, ratingScale = 5, token, spreads
             -webkit-backface-visibility: hidden;
             backface-visibility: hidden;
           }
+          .film-card-close {
+            transition: right 680ms cubic-bezier(.2,.72,.18,1), background-color 150ms ease;
+          }
           @media (prefers-reduced-motion: reduce) {
-            .film-card-inner { transition: none; }
+            .film-card-inner, .film-card-close { transition: none; }
           }
         `}</style>
 
@@ -314,11 +318,19 @@ export function FilmDetailModal({ film, onClose, ratingScale = 5, token, spreads
             aria-hidden={showDetails}
             inert={showDetails}
             className="film-card-face absolute inset-0 flex cursor-pointer flex-col overflow-hidden bg-[var(--theme-bg)]"
-            style={{ borderTopLeftRadius: 24, borderTopRightRadius: 24 }}
+            style={{
+              borderTopLeftRadius: 24,
+              borderTopRightRadius: 24,
+              clipPath: 'inset(0 round 24px 24px 0 0)',
+            }}
           >
             <div
               className="relative min-h-0 w-full flex-1 overflow-hidden"
-              style={{ borderTopLeftRadius: 24, borderTopRightRadius: 24 }}
+              style={{
+                borderTopLeftRadius: 24,
+                borderTopRightRadius: 24,
+                clipPath: 'inset(0 round 24px 24px 0 0)',
+              }}
             >
               <SmartPoster
                 afficheInitiale={film.affiche}
@@ -391,12 +403,15 @@ export function FilmDetailModal({ film, onClose, ratingScale = 5, token, spreads
               transform: 'rotateY(180deg)',
               borderTopLeftRadius: 24,
               borderTopRightRadius: 24,
+              clipPath: 'inset(0 round 24px 24px 0 0)',
             }}
           >
-            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-5 pt-14 scrollbar-hide sm:px-8">
-              <p className="mb-2 font-outfit text-[9px] font-bold uppercase tracking-[0.2em] text-[var(--theme-accent)]">
-                Le souvenir de la séance
-              </p>
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-5 pt-3 scrollbar-hide sm:px-8">
+              <div className="mb-2 flex min-h-10 items-center pr-14">
+                <p className="font-outfit text-[9px] font-bold uppercase tracking-[0.2em] text-[var(--theme-accent)]">
+                  Le souvenir de la séance
+                </p>
+              </div>
 
               <div className="mb-5 flex flex-wrap items-center gap-2">
                 {note && (
@@ -546,7 +561,7 @@ export function FilmDetailModal({ film, onClose, ratingScale = 5, token, spreads
               )}
             </div>
           </section>
-          <CloseButton onClose={onClose} />
+          <CloseButton onClose={onClose} isDetails={showDetails} />
           </div>
 
           <div className="flex h-[108px] flex-col justify-center gap-1.5 rounded-b-[1.5rem] bg-[var(--theme-bg)] px-5 py-3">
