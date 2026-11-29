@@ -47,6 +47,22 @@ function DetailRow({ icon, label, value }) {
   );
 }
 
+function CloseButton({ onClose }) {
+  return (
+    <button
+      type="button"
+      onClick={(event) => {
+        event.stopPropagation();
+        onClose?.();
+      }}
+      aria-label="Fermer la fiche du film"
+      className="absolute right-3 top-3 z-20 flex h-10 w-10 items-center justify-center rounded-full bg-[#f7f3e9] text-[#27232b] shadow-lg transition hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-accent)]"
+    >
+      <X size={17} aria-hidden="true" />
+    </button>
+  );
+}
+
 const isMarked = (value) =>
   value === true ||
   value === 1 ||
@@ -56,7 +72,7 @@ const isMarked = (value) =>
 const POSTER_INSET = 8;
 
 // Le titre peut occuper jusqu’à deux lignes ; sa taille s’adapte à sa longueur.
-const TITLE_MAX_PX = 32;
+const TITLE_MAX_PX = 28;
 const TITLE_MIN_PX = 1;
 
 // Les commandes reprennent la couleur du titre dans les deux thèmes.
@@ -69,7 +85,7 @@ export function FilmDetailModal({ film, onClose, ratingScale = 5, token, spreads
   const [tmdbSearching, setTmdbSearching] = useState(false);
   const [tmdbSavingId, setTmdbSavingId] = useState(null);
   const [tmdbError, setTmdbError] = useState('');
-  const [titleSize, setTitleSize] = useState(32);
+  const [titleSize, setTitleSize] = useState(TITLE_MAX_PX);
   const titleBoxRef = useRef(null);
   const titleRef = useRef(null);
 
@@ -282,18 +298,19 @@ export function FilmDetailModal({ film, onClose, ratingScale = 5, token, spreads
           }
         `}</style>
 
-        <div
-          className="film-card-inner relative z-0 w-full shrink-0 rounded-[1.8rem]"
-          style={{
-            height: 'calc(min(88vw, 460px) * 1.5 + 100px)',
-            transform: showDetails ? 'rotateY(180deg)' : 'rotateY(0deg)',
-          }}
-        >
+        <div className="relative z-0 w-full shrink-0 rounded-[1.5rem] shadow-[0_32px_90px_rgba(0,0,0,.6)]">
+          <div
+            className="film-card-inner relative w-full rounded-[1.8rem]"
+            style={{
+              aspectRatio: '2 / 3',
+              transform: showDetails ? 'rotateY(180deg)' : 'rotateY(0deg)',
+            }}
+          >
           {/* Recto : l’affiche devient la couverture du souvenir. */}
           <section
             aria-hidden={showDetails}
             inert={showDetails}
-            className="film-card-face absolute inset-0 flex cursor-default flex-col overflow-hidden bg-[var(--theme-bg)] shadow-[0_32px_90px_rgba(0,0,0,.6)]"
+            className="film-card-face absolute inset-0 flex cursor-default flex-col overflow-hidden bg-[var(--theme-bg)]"
             style={{ borderRadius: 24 }}
           >
             <div
@@ -306,6 +323,7 @@ export function FilmDetailModal({ film, onClose, ratingScale = 5, token, spreads
                 className="h-full w-full"
               />
               <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[22%] bg-gradient-to-t from-black/65 to-transparent" />
+              <CloseButton onClose={onClose} />
 
               {/* Calque des gélules : disparaît plus tôt au retournement. */}
               <div className="pointer-events-none absolute inset-0" style={overlayStyle}>
@@ -361,37 +379,6 @@ export function FilmDetailModal({ film, onClose, ratingScale = 5, token, spreads
               </div>
             </div>
 
-            <div className="flex h-[100px] shrink-0 flex-col justify-center gap-1.5 bg-[var(--theme-bg)] px-5 py-3">
-              <div ref={titleBoxRef} className="min-w-0">
-                <h2
-                  ref={titleRef}
-                  className="font-galinoy italic leading-none tracking-tight text-[var(--theme-text)]"
-                  style={{
-                    fontSize: `${titleSize}px`,
-                    lineHeight: 1.05,
-                    maxHeight: `${titleSize * titleMaxLines * 1.15}px`,
-                    overflow: 'hidden',
-                    whiteSpace: 'normal',
-                    wordBreak: 'normal',
-                    overflowWrap: 'normal',
-                  }}
-                >
-                  {title}
-                </h2>
-              </div>
-              <button
-                type="button"
-                onClick={(event) => {
-                  event.stopPropagation();
-                  setShowDetails(true);
-                }}
-                aria-label={`Voir les détails de ${title}`}
-                className="flex w-fit items-center gap-1.5 py-0.5 font-outfit text-[11px] font-medium text-[var(--theme-text)]/65 transition-colors hover:text-[var(--theme-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-accent)]"
-              >
-                <RotateCcw size={12} aria-hidden="true" />
-                Voir les détails
-              </button>
-            </div>
           </section>
 
           {/* Verso : le commentaire puis les détails, présentés comme un souvenir. */}
@@ -399,10 +386,11 @@ export function FilmDetailModal({ film, onClose, ratingScale = 5, token, spreads
             aria-hidden={!showDetails}
             inert={!showDetails}
             onClick={() => setShowDetails(false)}
-            className="film-card-face absolute inset-0 flex cursor-pointer flex-col overflow-hidden rounded-[1.8rem] border border-[var(--theme-border)] bg-[var(--theme-surface)] text-[var(--theme-text)] shadow-[0_32px_90px_rgba(0,0,0,.6)]"
+            className="film-card-face absolute inset-0 flex cursor-pointer flex-col overflow-hidden rounded-[1.8rem] border border-[var(--theme-border)] bg-[var(--theme-surface)] text-[var(--theme-text)]"
             style={{ transform: 'rotateY(180deg)', borderRadius: 24 }}
           >
-            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-5 pt-5 scrollbar-hide sm:px-8">
+            <CloseButton onClose={onClose} />
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-5 pt-14 scrollbar-hide sm:px-8">
               <p className="mb-2 font-outfit text-[9px] font-bold uppercase tracking-[0.2em] text-[var(--theme-accent)]">
                 Le souvenir de la séance
               </p>
@@ -555,15 +543,37 @@ export function FilmDetailModal({ film, onClose, ratingScale = 5, token, spreads
               )}
             </div>
           </section>
+          </div>
+
+          <div className="flex h-[108px] flex-col justify-center gap-1.5 rounded-b-[1.5rem] bg-[var(--theme-bg)] px-5 py-3">
+            <div ref={titleBoxRef} className="min-w-0">
+              <h2
+                ref={titleRef}
+                className="font-galinoy italic leading-none tracking-tight text-[var(--theme-text)]"
+                style={{
+                  fontSize: `${titleSize}px`,
+                  lineHeight: 1.05,
+                  maxHeight: `${titleSize * titleMaxLines * 1.15}px`,
+                  overflow: 'hidden',
+                  whiteSpace: 'normal',
+                  wordBreak: 'normal',
+                  overflowWrap: 'normal',
+                }}
+              >
+                {title}
+              </h2>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowDetails((value) => !value)}
+              aria-label={showDetails ? 'Voir l’affiche' : `Voir les détails de ${title}`}
+              className="flex w-fit items-center gap-1.5 py-0.5 font-outfit text-[11px] font-medium text-[var(--theme-text)]/65 transition-colors hover:text-[var(--theme-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-accent)]"
+            >
+              <RotateCcw size={12} aria-hidden="true" />
+              {showDetails ? 'Voir l’affiche' : 'Voir les détails'}
+            </button>
+          </div>
         </div>
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Fermer la fiche du film"
-          className="absolute right-3 top-3 z-20 flex h-10 w-10 items-center justify-center rounded-full bg-[#f7f3e9] text-[#27232b] shadow-lg transition hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-accent)]"
-        >
-          <X size={17} aria-hidden="true" />
-        </button>
       </div>
     </div>
   );
