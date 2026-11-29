@@ -17,7 +17,7 @@ const ChubbyHeart = ({ className }) => (
 );
 
 const FavoriPill = () => (
-  <div className="flex items-center gap-1.5 bg-[#E14A4A] px-3 py-1 rounded-full shadow-sm w-fit">
+  <div className="film-pill bg-[#E14A4A] font-outfit font-black uppercase text-white shadow-sm">
     <ChubbyHeart className="w-3 h-3 text-white" />
     <span className="text-[9px] font-black uppercase text-white">Coup de cœur</span>
   </div>
@@ -80,7 +80,7 @@ function FeatureCard({ film, onClick, onAddPoster, isUploadingPoster, tmdbLookup
           </div>
           <div className="flex items-center gap-2">
             {film.numero && (
-              <span className="bg-black/20 backdrop-blur-md border border-white/10 text-white/90 text-[10px] font-black px-3 py-1.5 rounded-full tracking-[0.2em]">
+              <span className="film-pill border border-white/10 bg-black/20 font-outfit font-black tracking-[0.12em] text-white/90 backdrop-blur-md">
                 #{film.numero}
               </span>
             )}
@@ -90,19 +90,19 @@ function FeatureCard({ film, onClick, onAddPoster, isUploadingPoster, tmdbLookup
         <div className="absolute bottom-0 left-0 right-0 p-8 pt-20">
           <div className="flex items-end justify-between gap-6">
             <div className="flex-1 min-w-0">
-              <div className="flex items-center gap-1.5 mb-3">
+              <div className="mb-3 flex flex-wrap items-center gap-1.5">
                 {film.genre && (
-                  <span className={`inline-block text-[10px] font-black uppercase tracking-widest px-2 py-0.5 rounded border ${GENRE_COLORS[film.genre] || 'border-white/20 text-white/60'}`}>
+                  <span className={`film-pill border font-black uppercase tracking-widest ${GENRE_COLORS[film.genre] || 'border-white/20 text-white/60'}`}>
                     {film.genre}
                   </span>
                 )}
                 <ImaxTag salle={film.salle} commentaire={film.commentaire} />
               </div>
               <h3 className="font-galinoy text-white text-2xl italic leading-[0.85]">{film.titre}</h3>
-              <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/40 mt-3 block">{film.date}</span>
+              <span className="film-pill mt-3 border border-white/15 bg-black/20 font-outfit font-semibold tracking-wide text-white/70 backdrop-blur-md">{film.date}</span>
             </div>
             {noteDisplay && (
-              <span className="font-galinoy text-2xl italic leading-none text-white flex-shrink-0">{noteDisplay}</span>
+              <span className="film-pill h-7 border border-white/20 bg-black/25 px-2.5 font-galinoy text-[17px] italic text-white">{noteDisplay}</span>
             )}
           </div>
         </div>
@@ -135,7 +135,7 @@ function FeatureCard({ film, onClick, onAddPoster, isUploadingPoster, tmdbLookup
         </div>
         <div className="flex items-center gap-2">
           {film.numero && (
-            <span className="bg-black/20 backdrop-blur-md border border-white/10 text-white/90 text-[10px] font-black px-3 py-1.5 rounded-full tracking-[0.2em]">
+            <span className="film-pill border border-white/10 bg-black/20 font-outfit font-black tracking-[0.12em] text-white/90 backdrop-blur-md">
               #{film.numero}
             </span>
           )}
@@ -145,19 +145,19 @@ function FeatureCard({ film, onClick, onAddPoster, isUploadingPoster, tmdbLookup
       <div className="absolute bottom-0 left-0 right-0 p-8 pt-20">
         <div className="flex items-end justify-between gap-6">
           <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-1.5 mb-3">
+            <div className="mb-3 flex flex-wrap items-center gap-1.5">
               {film.genre && (
-                <span className={`inline-block text-[10px] font-black uppercase tracking-widest px-2 py-0.5 rounded border ${GENRE_COLORS[film.genre] || 'border-white/20 text-white/60'}`}>
+                <span className={`film-pill border font-black uppercase tracking-widest ${GENRE_COLORS[film.genre] || 'border-white/20 text-white/60'}`}>
                   {film.genre}
                 </span>
               )}
               <ImaxTag salle={film.salle} commentaire={film.commentaire} />
             </div>
             <h3 className="font-galinoy text-white text-2xl italic leading-[0.85]">{film.titre}</h3>
-            <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/40 mt-3 block">{film.date}</span>
+            <span className="film-pill mt-3 border border-white/15 bg-black/20 font-outfit font-semibold tracking-wide text-white/70 backdrop-blur-md">{film.date}</span>
           </div>
           {noteDisplay && (
-            <span className="font-galinoy text-2xl italic leading-none text-white">{noteDisplay}</span>
+            <span className="film-pill h-7 border border-white/20 bg-black/25 px-2.5 font-galinoy text-[17px] italic text-white">{noteDisplay}</span>
           )}
         </div>
       </div>
@@ -186,19 +186,15 @@ function StandardRow({ film, onClick, onAddPoster, isUploadingPoster, tmdbLookup
             {isMarked(film.capucine) && <CapucinePill compact />}
           </div>
           <p className="font-outfit text-[15px] font-semibold leading-snug text-[var(--theme-text)]">{film.titre}</p>
-          <div className="flex items-center gap-3 mt-1.5">
-            <span className="text-[11px] font-medium text-[var(--theme-text-secondary)] opacity-60">{film.date}</span>
-            <div className="flex items-center gap-2">
-              <div className="flex items-center gap-2">
-                {film.coupDeCoeur && <ChubbyHeart className="w-3.5 h-3.5 text-[var(--theme-accent)]" />}
-                <span className="text-[11px] text-[var(--theme-text-secondary)] font-medium">{film.genre}</span>
-                <ImaxTag salle={film.salle} commentaire={film.commentaire} />
-              </div>
-            </div>
+          <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+            {film.date && <span className="film-pill film-pill-compact border border-[var(--theme-border)] bg-[var(--theme-surface)] font-outfit font-medium text-[var(--theme-text-secondary)]">{film.date}</span>}
+            {film.genre && <span title={film.genre} className="film-pill film-pill-compact max-w-28 truncate border border-[var(--theme-border)] bg-[var(--theme-surface)] font-outfit font-medium text-[var(--theme-text-secondary)]">{film.genre}</span>}
+            {film.coupDeCoeur && <span className="film-pill film-pill-compact border border-[var(--theme-border)] bg-[var(--theme-surface)] text-[var(--theme-accent)]" aria-label="Coup de cœur"><ChubbyHeart className="h-3 w-3" /></span>}
+            <ImaxTag salle={film.salle} commentaire={film.commentaire} compact />
           </div>
         </div>
         {noteDisplay && (
-          <div className="font-outfit text-[18px] font-semibold tabular-nums text-[var(--theme-accent)] pr-2">
+          <div className="film-pill border border-[var(--theme-border)] bg-[color-mix(in_srgb,var(--theme-accent)_12%,var(--theme-surface))] font-outfit text-[14px] font-semibold tabular-nums text-[var(--theme-accent)]">
             {noteDisplay}
           </div>
         )}

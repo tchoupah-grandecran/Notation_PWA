@@ -6,7 +6,7 @@ import React from 'react';
  * @param {string} commentaire - Le commentaire de la séance.
  * @returns {JSX.Element|null} - Le tag IMAX ou null.
  */
-export function ImaxTag({ salle, commentaire }) {
+export function ImaxTag({ salle, commentaire, compact = false }) {
   // Logique de détection : on cherche "IMAX" dans salle ou commentaire
   const isImax = (salle && salle.toUpperCase().includes('IMAX')) ||
                  (commentaire && commentaire.toUpperCase().includes('IMAX'));
@@ -15,7 +15,7 @@ export function ImaxTag({ salle, commentaire }) {
 
   return (
     <span
-      className="inline-flex items-center justify-center rounded-full bg-[#0072ce] px-2 py-1 text-[10px] font-black uppercase tracking-widest text-white shadow-md border border-white/10"
+      className={`film-pill border border-white/10 bg-[#0072ce] font-black uppercase tracking-widest text-white shadow-md ${compact ? 'film-pill-compact' : ''}`}
       style={{
         fontFamily: 'system-ui, sans-serif', // pour un rendu clean du gras
       }}

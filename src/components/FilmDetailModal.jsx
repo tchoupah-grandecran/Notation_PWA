@@ -356,14 +356,14 @@ export function FilmDetailModal({ film, onClose, ratingScale = 5, token, spreads
                 }}
               >
                 {film.numero && (
-                  <span className="rounded-full border border-white/25 bg-black/25 px-3 py-2 font-outfit text-[9px] font-bold uppercase tracking-[0.16em] text-white/90 backdrop-blur-md">
+                  <span className="film-pill border border-white/25 bg-black/25 font-outfit font-bold uppercase tracking-[0.12em] text-white/90 backdrop-blur-md">
                     Séance n° {film.numero}
                   </span>
                 )}
-                {isMarked(film.capucine) && <CapucinePill compact />}
+                {isMarked(film.capucine) && <CapucinePill />}
 
                 {film.date && (
-                  <span className="flex items-center gap-1.5 rounded-full border border-white/25 bg-black/25 px-3 py-2 font-outfit text-[9px] font-semibold tracking-wide text-white/90 backdrop-blur-md">
+                  <span className="film-pill border border-white/25 bg-black/25 font-outfit font-semibold tracking-wide text-white/90 backdrop-blur-md">
                     <CalendarDays size={12} aria-hidden="true" />
                     {film.date}
                   </span>
@@ -379,14 +379,14 @@ export function FilmDetailModal({ film, onClose, ratingScale = 5, token, spreads
                 }}
               >
                 {film.genre && (
-                  <span className={`rounded-full border bg-black/30 px-3 py-2 font-outfit text-[9px] font-bold uppercase tracking-[0.13em] backdrop-blur-md ${genreClass}`}>
+                  <span className={`film-pill border bg-black/30 font-outfit font-bold uppercase tracking-[0.1em] backdrop-blur-md ${genreClass}`}>
                     {film.genre}
                   </span>
                 )}
 
                 {note && (
-                  <span className="inline-flex items-baseline rounded-full border border-white/30 bg-black/30 px-3 py-2 text-white backdrop-blur-md">
-                    <span className="font-galinoy text-[1.2rem] italic leading-none">{note}</span>
+                  <span className="film-pill border border-white/30 bg-black/30 text-white backdrop-blur-md">
+                    <span className="font-galinoy text-[1rem] italic leading-none">{note}</span>
                     <span className="ml-1 font-outfit text-[9px] text-white/70">/{ratingScale}</span>
                   </span>
                 )}
@@ -394,7 +394,7 @@ export function FilmDetailModal({ film, onClose, ratingScale = 5, token, spreads
                 <ImaxTag salle={film.salle} commentaire={film.commentaire} />
 
                 {isMarked(film.coupDeCoeur) && (
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-red-200/30 bg-black/25 px-2 py-2 font-outfit text-[8px] font-semibold uppercase tracking-wide text-white/90 backdrop-blur-md">
+                  <span className="film-pill border border-red-200/30 bg-black/25 font-outfit font-semibold uppercase tracking-wide text-white/90 backdrop-blur-md">
                     <ChubbyHeart className="h-3 w-3 text-rose-300" />
                     Coup de cœur
                   </span>
@@ -418,23 +418,26 @@ export function FilmDetailModal({ film, onClose, ratingScale = 5, token, spreads
 
               <div className="mb-5 flex flex-wrap items-center gap-2">
                 {note && (
-                  <span className="inline-flex items-baseline rounded-full bg-[color-mix(in_srgb,var(--theme-accent)_14%,transparent)] px-3 py-1.5 text-[var(--theme-text)]">
-                    <span className="font-galinoy text-[1.45rem] italic leading-none">{note}</span>
+                  <span className="film-pill border border-[var(--theme-border)] bg-[color-mix(in_srgb,var(--theme-accent)_14%,transparent)] text-[var(--theme-text)]">
+                    <span className="font-galinoy text-[1rem] italic leading-none">{note}</span>
                     <span className="ml-1 font-outfit text-[9px] opacity-60">/{ratingScale}</span>
                   </span>
                 )}
 
                 {film.genre && (
-                  <span className="rounded-full border border-[var(--theme-border)] px-3 py-2 font-outfit text-[9px] font-bold uppercase tracking-[0.12em] opacity-75">
+                  <span className="film-pill border border-[var(--theme-border)] font-outfit font-bold uppercase tracking-[0.1em] opacity-75">
                     {film.genre}
                   </span>
                 )}
 
                 {isMarked(film.coupDeCoeur) && (
-                  <ChubbyHeart className="h-4 w-4 text-rose-500" />
+                  <span className="film-pill border border-rose-400/25 bg-rose-500/10 font-outfit font-semibold text-rose-500">
+                    <ChubbyHeart className="h-3 w-3" />
+                    Coup de cœur
+                  </span>
                 )}
 
-                {isMarked(film.capucine) && <CapucinePill compact />}
+                {isMarked(film.capucine) && <CapucinePill />}
               </div>
 
               {film.commentaire ? (
