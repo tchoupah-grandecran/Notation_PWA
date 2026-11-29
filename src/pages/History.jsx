@@ -2,7 +2,7 @@ import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react'
 import { GENRE_COLORS } from '../constants';
 import { SmartPoster } from '../components/SmartPoster';
 import { CapucinePill } from '../components/CapucinePill';
-import { SlidersHorizontal, X, Ticket, LoaderCircle } from 'lucide-react';
+import { SlidersHorizontal, X, Ticket, LoaderCircle, Check, Search } from 'lucide-react';
 import { ImaxTag } from '../components/ImaxTag';
 import { DataStateNotice } from '../components/DataStateNotice';
 import { uploadPosterFile } from '../posterUpload';
@@ -31,6 +31,7 @@ const normalizeSearchText = (value) => String(value ?? '')
 
 const isMarked = (value) => value === true || value === 1 || ['1', 'oui', 'true'].includes(normalizeSearchText(value));
 const parseFilmNote = (value) => parseFloat(String(value ?? '').replace(',', '.'));
+const getHistoryYear = (value) => String(value || '').match(/\b(?:19|20)\d{2}\b/)?.[0] || '';
 const parseHistoryDate = (value) => {
   if (!value) return 0;
   const [day, month, year] = String(value).split('/').map(Number);
@@ -234,66 +235,24 @@ const FILTER_DEFS = [
   },
 ];
 
-function FilterToggle({ def, active, count, onClick }) {
+function FilterTypeCard({ def, active, count, onClick }) {
   return (
     <button
       onClick={onClick}
       type="button"
       aria-pressed={active}
-      className="group relative flex items-center gap-3 w-full py-3.5 transition-all duration-200 active:scale-[0.98]"
-      style={{ WebkitTapHighlightColor: 'transparent' }}
+      className={`flex min-h-14 min-w-0 items-center gap-3 rounded-2xl border p-3 text-left transition-all active:scale-[0.98] ${active ? 'border-[var(--theme-accent)]/60 bg-[color-mix(in_srgb,var(--theme-accent)_12%,transparent)]' : 'border-white/[0.08] bg-white/[0.035] hover:bg-white/[0.06]'}`}
     >
-      {/* Left icon */}
-      <span className="flex-shrink-0 w-6 flex items-center justify-center">
+      <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${active ? 'bg-[color-mix(in_srgb,var(--theme-accent)_16%,transparent)]' : 'bg-white/[0.06]'}`}>
         {def.icon(active)}
       </span>
-
-      {/* Label */}
-      <span
-        className="flex-1 text-left font-outfit text-[14px] transition-all duration-200"
-        style={{
-          color: active ? 'rgba(255,255,255,0.92)' : 'rgba(255,255,255,0.42)',
-          fontWeight: active ? 600 : 400,
-          letterSpacing: active ? '-0.01em' : '0',
-        }}
-      >
-        {def.label}
+      <span className="min-w-0 flex-1">
+        <span className={`block font-outfit text-[12px] font-semibold ${active ? 'text-white' : 'text-white/75'}`}>{def.label}</span>
+        <span className="mt-1 block font-outfit text-[10px] text-white/35">{count} séance{count === 1 ? '' : 's'}</span>
       </span>
-
-      {/* Count badge */}
-      {count !== undefined && count > 0 && (
-        <span
-          className="text-[11px] font-medium transition-all duration-200 mr-3"
-          style={{ color: active ? 'rgba(255,255,255,0.5)' : 'rgba(255,255,255,0.18)' }}
-        >
-          {count}
-        </span>
-      )}
-
-      {/* Toggle pill */}
-      <div
-        className="flex-shrink-0 relative transition-all duration-300 ease-out"
-        style={{
-          width: '38px',
-          height: '22px',
-          borderRadius: '11px',
-          background: active
-            ? 'var(--theme-accent, rgba(255,255,255,0.9))'
-            : 'rgba(255,255,255,0.08)',
-          border: `1px solid ${active ? 'transparent' : 'rgba(255,255,255,0.1)'}`,
-        }}
-      >
-        <div
-          className="absolute top-[3px] transition-all duration-300 ease-out"
-          style={{
-            width: '14px',
-            height: '14px',
-            borderRadius: '50%',
-            background: active ? '#000' : 'rgba(255,255,255,0.3)',
-            left: active ? '21px' : '3px',
-          }}
-        />
-      </div>
+      <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${active ? 'bg-[var(--theme-accent)] text-black' : 'border border-white/15 text-transparent'}`}>
+        <Check size={12} strokeWidth={3} />
+      </span>
     </button>
   );
 }
@@ -304,32 +263,11 @@ function YearToggle({ year, active, count, onClick }) {
       onClick={onClick}
       type="button"
       aria-pressed={active}
-      className="relative flex-shrink-0 transition-all duration-200 active:scale-95"
-      style={{
-        padding: '8px 14px',
-        borderRadius: '20px',
-        background: active ? 'var(--theme-accent, rgba(255,255,255,0.9))' : 'transparent',
-        border: `1px solid ${active ? 'transparent' : 'rgba(255,255,255,0.12)'}`,
-        WebkitTapHighlightColor: 'transparent',
-      }}
+      className={`inline-flex min-h-10 w-full min-w-0 items-center justify-between gap-2 rounded-xl border px-3 transition-all active:scale-[0.98] ${active ? 'border-[var(--theme-accent)]/60 bg-[color-mix(in_srgb,var(--theme-accent)_12%,transparent)] text-white' : 'border-white/[0.08] bg-white/[0.035] text-white/65 hover:bg-white/[0.06]'}`}
     >
-      <span
-        className="font-outfit text-[13px] leading-none transition-all duration-200"
-        style={{
-          color: active ? '#000' : 'rgba(255,255,255,0.45)',
-          fontWeight: active ? 700 : 400,
-        }}
-      >
-        {year}
-      </span>
-      {count !== undefined && (
-        <span
-          className="ml-1.5 font-outfit text-[10px] transition-all duration-200"
-          style={{ color: active ? 'rgba(0,0,0,0.45)' : 'rgba(255,255,255,0.2)' }}
-        >
-          {count}
-        </span>
-      )}
+      <span className="font-outfit text-[12px] font-semibold">{year}</span>
+      <span className={`font-outfit text-[10px] ${active ? 'text-white/55' : 'text-white/30'}`}>{count}</span>
+      {active && <Check size={13} className="text-[var(--theme-accent)]" />}
     </button>
   );
 }
@@ -346,12 +284,17 @@ function FilterDrawer({
   activeGenres,
   toggleGenre,
   yearCounts,
+  genreCounts,
   typeCounts,
   totalActive,
+  resultCount,
+  totalCount,
   onReset,
 }) {
   const dragRef = useRef({ startY: 0, currentY: 0, dragging: false });
   const sheetRef = useRef(null);
+  const [genreQuery, setGenreQuery] = useState('');
+  const visibleGenres = availableGenres.filter((genre) => normalizeSearchText(genre).includes(normalizeSearchText(genreQuery)));
 
   // Les animations de sortie ne doivent jouer qu'après une première ouverture
   const hasOpenedRef = useRef(false);
@@ -389,6 +332,10 @@ function FilterDrawer({
       sheetRef.current.style.transform = 'translateY(0)';
       sheetRef.current.style.transition = '';
     }
+  }, [isOpen]);
+
+  useEffect(() => {
+    if (!isOpen) setGenreQuery('');
   }, [isOpen]);
 
   return (
@@ -436,13 +383,16 @@ function FilterDrawer({
         }`}
         style={{
           borderRadius: '28px 28px 0 0',
-          background: 'rgba(14,14,18,0.82)',
-          backdropFilter: 'blur(32px)',
+          background: 'rgba(18,18,22,0.94)',
+          backdropFilter: 'blur(36px)',
           WebkitBackdropFilter: 'blur(32px)',
-          borderTop: '1px solid rgba(255,255,255,0.07)',
-          paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 1.25rem)',
-          maxHeight: 'min(82dvh, 680px)',
-          overflowY: 'auto',
+          border: '1px solid rgba(255,255,255,0.08)',
+          borderBottom: 'none',
+          paddingBottom: 'env(safe-area-inset-bottom, 0px)',
+          maxHeight: 'min(88dvh, 760px)',
+          display: 'flex',
+          flexDirection: 'column',
+          overflow: 'hidden',
           willChange: 'transform',
           visibility: hasOpened ? 'visible' : 'hidden',
         }}
@@ -452,109 +402,115 @@ function FilterDrawer({
           <div className="w-8 h-[3px] rounded-full" style={{ background: 'rgba(255,255,255,0.12)' }} />
         </div>
 
-        {/* Header */}
-        <div className="flex items-center justify-between px-6 pt-3 pb-4">
-          <div className="flex items-baseline gap-2.5">
-            <span className="font-outfit text-[12px] font-semibold uppercase tracking-[0.16em] text-white/80">Filtres</span>
-            {totalActive > 0 && (
-              <span
-                className="font-outfit text-[11px] font-semibold transition-all duration-200"
-                style={{ color: 'var(--theme-accent, rgba(255,255,255,0.5))' }}
-              >
-                {totalActive} actif{totalActive > 1 ? 's' : ''}
-              </span>
-            )}
+        <div className="flex items-center justify-between px-5 pb-4 pt-2 sm:px-7">
+          <div>
+            <p className="font-outfit text-[10px] font-semibold uppercase tracking-[0.18em] text-white/40">Journal cinéma</p>
+            <div className="mt-1 flex items-baseline gap-2.5">
+              <h2 className="font-outfit text-[22px] font-semibold tracking-tight text-white">Filtres</h2>
+              <span className="font-outfit text-[11px] text-white/40">{totalActive ? `${totalActive} sélection${totalActive > 1 ? 's' : ''}` : 'Affinez votre journal'}</span>
+            </div>
           </div>
-          <button
-            onClick={onClose}
-            type="button"
-            aria-label="Fermer les filtres"
-            className="w-7 h-7 rounded-full flex items-center justify-center active:scale-90 transition-transform"
-            style={{ background: 'rgba(255,255,255,0.07)', color: 'rgba(255,255,255,0.4)' }}
-          >
-            <X size={13} strokeWidth={2} />
-          </button>
+          <div className="flex items-center gap-2">
+            {totalActive > 0 && (
+              <button type="button" onClick={onReset} className="rounded-full px-3 py-2 font-outfit text-[11px] font-medium text-[var(--theme-accent)] transition hover:bg-white/[0.06]">
+                Effacer
+              </button>
+            )}
+            <button
+              onClick={onClose}
+              type="button"
+              aria-label="Fermer les filtres"
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/[0.06] text-white/70 transition hover:bg-white/10 active:scale-95"
+            >
+              <X size={16} strokeWidth={2} />
+            </button>
+          </div>
         </div>
 
-        {/* Divider */}
-        <div className="mx-6 mb-2" style={{ height: '1px', background: 'rgba(255,255,255,0.05)' }} />
-
-        {/* Filter toggles */}
-        <div className="px-6 pb-2">
-          {FILTER_DEFS.map((def, i) => (
-            <React.Fragment key={def.id}>
-              <FilterToggle
-                def={def}
-                active={activeTypes.has(def.id)}
-                count={typeCounts[def.id]}
-                onClick={() => toggleType(def.id)}
-              />
-              {i < FILTER_DEFS.length - 1 && (
-                <div style={{ height: '1px', background: 'rgba(255,255,255,0.04)', marginLeft: '30px' }} />
-              )}
-            </React.Fragment>
-          ))}
-        </div>
-
-        {availableGenres.length > 0 && (
-          <>
-            <div className="mx-6 my-3" style={{ height: '1px', background: 'rgba(255,255,255,0.05)' }} />
-            <div className="px-6">
-              <p className="font-outfit text-[10px] uppercase tracking-[0.18em] mb-3" style={{ color: 'rgba(255,255,255,0.35)', fontWeight: 600 }}>Genre</p>
-              <div className="flex flex-wrap gap-2">
-                {availableGenres.map((genre) => {
-                  const active = activeGenres.has(genre);
-                  return <button key={genre} type="button" aria-pressed={active} onClick={() => toggleGenre(genre)} className="rounded-full px-3 py-2 text-[12px] font-outfit transition-colors" style={{ color: active ? '#111' : 'rgba(255,255,255,.72)', background: active ? 'var(--theme-accent)' : 'rgba(255,255,255,.07)', border: `1px solid ${active ? 'transparent' : 'rgba(255,255,255,.08)'}` }}>{genre}</button>;
-                })}
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-5 sm:px-7">
+          <section className="border-t border-white/[0.07] pt-5">
+            <div className="mb-3 flex items-end justify-between gap-3">
+              <div>
+                <h3 className="font-outfit text-[13px] font-semibold text-white/90">À la une</h3>
+                <p className="mt-1 font-outfit text-[10px] text-white/35">Sélectionnez un ou plusieurs critères</p>
               </div>
             </div>
-          </>
-        )}
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+              {FILTER_DEFS.map((def) => (
+                <FilterTypeCard
+                  key={def.id}
+                  def={def}
+                  active={activeTypes.has(def.id)}
+                  count={typeCounts[def.id] || 0}
+                  onClick={() => toggleType(def.id)}
+                />
+              ))}
+            </div>
+          </section>
 
-        {/* Divider */}
-        <div className="mx-6 my-3" style={{ height: '1px', background: 'rgba(255,255,255,0.05)' }} />
+          {availableGenres.length > 0 && (
+            <section className="mt-6 border-t border-white/[0.07] pt-5">
+              <div className="mb-3 flex items-end justify-between gap-3">
+                <div>
+                  <h3 className="font-outfit text-[13px] font-semibold text-white/90">Genre</h3>
+                  <p className="mt-1 font-outfit text-[10px] text-white/35">Plusieurs choix possibles</p>
+                </div>
+                {activeGenres.size > 0 && <span className="font-outfit text-[10px] text-[var(--theme-accent)]">{activeGenres.size} choisi{activeGenres.size > 1 ? 's' : ''}</span>}
+              </div>
+              {availableGenres.length > 8 && (
+                <label className="mb-3 flex h-10 items-center gap-2 rounded-xl border border-white/[0.08] bg-white/[0.035] px-3 text-white/40 focus-within:border-white/20">
+                  <Search size={14} />
+                  <input value={genreQuery} onChange={(event) => setGenreQuery(event.target.value)} placeholder="Rechercher un genre" className="min-w-0 flex-1 bg-transparent font-outfit text-[12px] text-white outline-none placeholder:text-white/30" />
+                </label>
+              )}
+              <div className="flex flex-wrap gap-2">
+                {visibleGenres.map((genre) => {
+                  const active = activeGenres.has(genre);
+                  return (
+                    <button
+                      key={genre}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => toggleGenre(genre)}
+                      className={`inline-flex min-h-9 items-center gap-2 rounded-xl border px-3 font-outfit text-[11px] font-medium transition active:scale-[0.98] ${active ? 'border-[var(--theme-accent)]/50 bg-[color-mix(in_srgb,var(--theme-accent)_12%,transparent)] text-white' : 'border-white/[0.08] bg-white/[0.035] text-white/65 hover:bg-white/[0.06]'}`}
+                    >
+                      <span className="max-w-[12rem] truncate">{genre}</span>
+                      <span className={`text-[9px] ${active ? 'text-white/50' : 'text-white/30'}`}>{genreCounts[genre] || 0}</span>
+                      {active && <Check size={12} className="text-[var(--theme-accent)]" />}
+                    </button>
+                  );
+                })}
+                {visibleGenres.length === 0 && <p className="py-2 font-outfit text-[11px] text-white/40">Aucun genre trouvé.</p>}
+              </div>
+            </section>
+          )}
 
-        {/* Year row */}
-        <div className="px-6">
-          <p
-            className="font-outfit text-[10px] uppercase tracking-[0.18em] mb-3"
-            style={{ color: 'rgba(255,255,255,0.2)', fontWeight: 600 }}
-          >
-            Année
-          </p>
-          <div className="flex flex-wrap gap-2">
-            {availableYears.map(y => (
-              <YearToggle
-                key={y}
-                year={y}
-                active={activeYears.has(y)}
-                count={yearCounts[y]}
-                onClick={() => toggleYear(y)}
-              />
-            ))}
-          </div>
+          <section className="mt-6 border-t border-white/[0.07] pt-5">
+            <div className="mb-3 flex items-end justify-between gap-3">
+              <div>
+                <h3 className="font-outfit text-[13px] font-semibold text-white/90">Année de séance</h3>
+                <p className="mt-1 font-outfit text-[10px] text-white/35">Plusieurs années possibles</p>
+              </div>
+              {activeYears.size > 0 && <span className="font-outfit text-[10px] text-[var(--theme-accent)]">{activeYears.size} choisie{activeYears.size > 1 ? 's' : ''}</span>}
+            </div>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {availableYears.map((year) => (
+                <YearToggle key={year} year={year} active={activeYears.has(year)} count={yearCounts[year]} onClick={() => toggleYear(year)} />
+              ))}
+            </div>
+          </section>
         </div>
 
-        {/* Reset */}
-        {totalActive > 0 && (
-          <>
-            <div className="mx-6 my-4" style={{ height: '1px', background: 'rgba(255,255,255,0.05)' }} />
-            <div className="px-6">
-              <button
-                onClick={() => { onReset(); onClose(); }}
-                className="w-full py-3 rounded-2xl font-outfit text-[12px] font-medium transition-all duration-200 active:scale-[0.98]"
-                style={{
-                  background: 'rgba(255,255,255,0.04)',
-                  border: '1px solid rgba(255,255,255,0.07)',
-                  color: 'rgba(255,255,255,0.3)',
-                  letterSpacing: '0.02em',
-                }}
-              >
-                Effacer les filtres
-              </button>
-            </div>
-          </>
-        )}
+        <div className="shrink-0 border-t border-white/[0.08] bg-[#121216]/95 px-5 pb-3 pt-3 backdrop-blur-xl sm:px-7">
+          <button
+            type="button"
+            onClick={onClose}
+            className="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[var(--theme-accent)] px-4 font-outfit text-[13px] font-semibold text-[var(--theme-action-ink)] shadow-lg transition hover:brightness-105 active:scale-[0.99]"
+          >
+            Afficher {resultCount} séance{resultCount === 1 ? '' : 's'}
+          </button>
+          <p className="mt-2 text-center font-outfit text-[10px] text-white/30">sur {totalCount} au total</p>
+        </div>
       </div>
     </>
   );
@@ -806,12 +762,21 @@ export function History({
 
   /* ── Available years ── */
   const availableYears = useMemo(() =>
-    [...new Set(historyData.map(f => f.date?.split('/')[2]).filter(Boolean))].sort((a, b) => b - a),
+    [...new Set(historyData.map(f => getHistoryYear(f.date)).filter(Boolean))].sort((a, b) => b - a),
   [historyData]);
 
   const availableGenres = useMemo(() => [...new Set(
     historyData.map(f => String(f.genre ?? '').trim()).filter(Boolean)
   )].sort((a, b) => a.localeCompare(b, 'fr')), [historyData]);
+
+  const genreCounts = useMemo(() => {
+    const counts = {};
+    historyData.forEach((film) => {
+      const genre = String(film.genre ?? '').trim();
+      if (genre) counts[genre] = (counts[genre] || 0) + 1;
+    });
+    return counts;
+  }, [historyData]);
 
   /* ── Counts (sur données non filtrées) ── */
   const typeCounts = useMemo(() => ({
@@ -823,7 +788,7 @@ export function History({
   const yearCounts = useMemo(() => {
     const counts = {};
     historyData.forEach(f => {
-      const y = f.date?.split('/')[2];
+      const y = getHistoryYear(f.date);
       if (y) counts[y] = (counts[y] || 0) + 1;
     });
     return counts;
@@ -862,7 +827,7 @@ export function History({
     // Années : OR dans la sélection des années (si aucune = tout passe)
     if (activeYears.size > 0) {
       data = data.filter(f => {
-        const y = f.date?.split('/')[2];
+        const y = getHistoryYear(f.date);
         return activeYears.has(y);
       });
     }
@@ -1122,8 +1087,11 @@ export function History({
         activeGenres={activeGenres}
         toggleGenre={toggleGenre}
         yearCounts={yearCounts}
+        genreCounts={genreCounts}
         typeCounts={typeCounts}
         totalActive={totalActiveFilters}
+        resultCount={filteredData.length}
+        totalCount={historyData.length}
         onReset={() => { setActiveTypes(new Set()); setActiveYears(new Set()); setActiveGenres(new Set()); }}
       />
 
