@@ -421,9 +421,13 @@ const parseCinemaEmail = (html, plain, meta) => {
 const pickTmdbMovieCandidate = (results, title, year) => {
   const normalize = (value) => String(value || '').trim().toLocaleLowerCase();
   const wanted = normalize(title);
-  const exact = results.filter((movie) => [movie.title, movie.original_title].some((candidate) => normalize(candidate) === wanted));
-  const byYear = year ? results.filter((movie) => movie.release_date?.startsWith(String(year))) : [];
-  const pool = exact.length ? exact : byYear.length ? byYear : results;
+  const requestedYear = String(year || '').match(/\b\d{4}\b/)?.[0] || '';
+  const yearMatches = requestedYear
+    ? results.filter((movie) => movie.release_date?.startsWith(requestedYear))
+    : results;
+  if (requestedYear && yearMatches.length === 0) return null;
+  const exact = yearMatches.filter((movie) => [movie.title, movie.original_title].some((candidate) => normalize(candidate) === wanted));
+  const pool = exact.length ? exact : yearMatches;
   return [...pool].sort((a, b) => String(b.release_date || '').localeCompare(String(a.release_date || '')))[0] || null;
 };
 
@@ -434,7 +438,9 @@ const getMovieDataFromTMDB = async (titre, annee) => {
   if (!titre || !TMDB_API_KEY) return { ...emptyResult, tmdbLookupStatus: 'unavailable' };
 
   try {
-    const res = await fetch(`https://api.themoviedb.org/3/search/movie?api_key=${TMDB_API_KEY}&query=${encodeURIComponent(titre)}&language=fr-FR`);
+    const yearParam = String(annee || '').match(/\b\d{4}\b/)?.[0];
+    const yearFilter = yearParam ? `&year=${yearParam}` : '';
+    const res = await fetch(`https://api.themoviedb.org/3/search/movie?api_key=${TMDB_API_KEY}&query=${encodeURIComponent(titre)}&language=fr-FR${yearFilter}`);
     if (!res.ok) throw new Error(`TMDB ${res.status}`);
     const json = await res.json();
     const results = Array.isArray(json.results) ? json.results : [];
@@ -475,8 +481,10 @@ export const searchMovieByTitle = async (titre, annee) => {
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), 6000);
   try {
+    const yearParam = String(annee || '').match(/\b\d{4}\b/)?.[0];
+    const yearFilter = yearParam ? `&year=${yearParam}` : '';
     const res = await fetch(
-      `https://api.themoviedb.org/3/search/movie?api_key=${key}&query=${encodeURIComponent(query)}&language=fr-FR`,
+      `https://api.themoviedb.org/3/search/movie?api_key=${key}&query=${encodeURIComponent(query)}&language=fr-FR${yearFilter}`,
       { signal: controller.signal }
     );
     if (!res.ok) throw new Error(`TMDB ${res.status}`);

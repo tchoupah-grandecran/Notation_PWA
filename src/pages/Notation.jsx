@@ -162,7 +162,7 @@ function NotationForm({ initialFilm, token, spreadsheetId, ratingScale = 5, onSa
   // 4. Récupération des données de séance
   useEffect(() => {
     // On utilise une détection adaptative de l'année pour l'API
-    const screeningYear = initialFilm?.date?.split('/')?.[2];
+    const screeningYear = String(initialFilm?.date || '').match(/\b(?:19|20)\d{2}\b/)?.[0];
     const filmYear = screeningYear || initialFilm?.annee || initialFilm?.release_date?.split('-')[0] || String(new Date().getFullYear());
     if (initialFilm && spreadsheetId) {
       let active = true;
@@ -202,7 +202,7 @@ const runTmdbSearch = (title, dateStr) => {
   searchedTitleRef.current = cleanTitle;
 
   const searchId = ++searchIdRef.current;
-  const year = String(dateStr || film.date || '').split('/')[2];
+  const year = String(dateStr || film.date || '').match(/\b(?:19|20)\d{2}\b/)?.[0];
   const pending = { affiche: null, genre: 'Cinéma', tmdbId: '', duree: null };
   setCustomPoster(null);
   tmdbOverrideRef.current = pending;

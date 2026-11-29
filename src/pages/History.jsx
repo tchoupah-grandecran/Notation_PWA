@@ -914,7 +914,7 @@ export function History({
         const batch = needsLookup.slice(index, index + 3);
         await Promise.all(batch.map(async (film) => {
           const rowKey = String(film.sheetRow);
-          const year = String(film.date || '').split('/')[2];
+          const year = String(film.date || '').match(/\b(?:19|20)\d{2}\b/)?.[0];
           try {
             const match = await searchMovieByTitle(film.titre, year);
             if (!mountedRef.current) return;
