@@ -298,9 +298,12 @@ export function FilmDetailModal({ film, onClose, ratingScale = 5, token, spreads
           }
         `}</style>
 
-        <div className="relative z-0 w-full shrink-0 rounded-[1.5rem] shadow-[0_32px_90px_rgba(0,0,0,.6)]">
+        <div
+          className="relative z-0 w-full shrink-0 cursor-pointer rounded-b-[1.5rem] shadow-[0_32px_90px_rgba(0,0,0,.6)]"
+          onClick={() => setShowDetails((value) => !value)}
+        >
           <div
-            className="film-card-inner relative w-full rounded-[1.8rem]"
+            className="film-card-inner relative w-full"
             style={{
               aspectRatio: '2 / 3',
               transform: showDetails ? 'rotateY(180deg)' : 'rotateY(0deg)',
@@ -310,8 +313,8 @@ export function FilmDetailModal({ film, onClose, ratingScale = 5, token, spreads
           <section
             aria-hidden={showDetails}
             inert={showDetails}
-            className="film-card-face absolute inset-0 flex cursor-default flex-col overflow-hidden bg-[var(--theme-bg)]"
-            style={{ borderRadius: 24 }}
+            className="film-card-face absolute inset-0 flex cursor-pointer flex-col overflow-hidden bg-[var(--theme-bg)]"
+            style={{ borderTopLeftRadius: 24, borderTopRightRadius: 24 }}
           >
             <div
               className="relative min-h-0 w-full flex-1 overflow-hidden"
@@ -323,8 +326,6 @@ export function FilmDetailModal({ film, onClose, ratingScale = 5, token, spreads
                 className="h-full w-full"
               />
               <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[22%] bg-gradient-to-t from-black/65 to-transparent" />
-              <CloseButton onClose={onClose} />
-
               {/* Calque des gélules : disparaît plus tôt au retournement. */}
               <div className="pointer-events-none absolute inset-0" style={overlayStyle}>
                 <div
@@ -385,11 +386,13 @@ export function FilmDetailModal({ film, onClose, ratingScale = 5, token, spreads
           <section
             aria-hidden={!showDetails}
             inert={!showDetails}
-            onClick={() => setShowDetails(false)}
-            className="film-card-face absolute inset-0 flex cursor-pointer flex-col overflow-hidden rounded-[1.8rem] border border-[var(--theme-border)] bg-[var(--theme-surface)] text-[var(--theme-text)]"
-            style={{ transform: 'rotateY(180deg)', borderRadius: 24 }}
+            className="film-card-face absolute inset-0 flex cursor-pointer flex-col overflow-hidden border border-[var(--theme-border)] bg-[var(--theme-surface)] text-[var(--theme-text)]"
+            style={{
+              transform: 'rotateY(180deg)',
+              borderTopLeftRadius: 24,
+              borderTopRightRadius: 24,
+            }}
           >
-            <CloseButton onClose={onClose} />
             <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-5 pt-14 scrollbar-hide sm:px-8">
               <p className="mb-2 font-outfit text-[9px] font-bold uppercase tracking-[0.2em] text-[var(--theme-accent)]">
                 Le souvenir de la séance
@@ -543,6 +546,7 @@ export function FilmDetailModal({ film, onClose, ratingScale = 5, token, spreads
               )}
             </div>
           </section>
+          <CloseButton onClose={onClose} />
           </div>
 
           <div className="flex h-[108px] flex-col justify-center gap-1.5 rounded-b-[1.5rem] bg-[var(--theme-bg)] px-5 py-3">
@@ -565,7 +569,6 @@ export function FilmDetailModal({ film, onClose, ratingScale = 5, token, spreads
             </div>
             <button
               type="button"
-              onClick={() => setShowDetails((value) => !value)}
               aria-label={showDetails ? 'Voir l’affiche' : `Voir les détails de ${title}`}
               className="flex w-fit items-center gap-1.5 py-0.5 font-outfit text-[11px] font-medium text-[var(--theme-text)]/65 transition-colors hover:text-[var(--theme-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-accent)]"
             >
