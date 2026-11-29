@@ -60,12 +60,6 @@ const TITLE_MAX_PX = 32;
 const TITLE_MIN_PX = 1;
 
 // Les commandes reprennent la couleur du titre dans les deux thèmes.
-const CONTROL_CLASSES =
-  'border border-[var(--theme-border)] bg-[color-mix(in_srgb,var(--theme-text)_6%,var(--theme-surface))] text-[var(--theme-text)] shadow-md backdrop-blur-xl transition-colors hover:bg-[color-mix(in_srgb,var(--theme-text)_10%,var(--theme-surface))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-accent)]';
-
-const DETAILS_ACTION_CLASSES =
-  'relative z-10 border-2 border-transparent text-[var(--theme-action-ink)] shadow-md transition-opacity hover:opacity-90 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--theme-bg)]';
-
 export function FilmDetailModal({ film, onClose, ratingScale = 5, token, spreadsheetId, onFilmUpdated }) {
   const [showDetails, setShowDetails] = useState(false);
   const [isTmdbEditorOpen, setIsTmdbEditorOpen] = useState(false);
@@ -267,7 +261,7 @@ export function FilmDetailModal({ film, onClose, ratingScale = 5, token, spreads
         aria-modal="true"
         aria-label={`Souvenir de séance : ${title}`}
         tabIndex={-1}
-        className="film-card-scene relative z-[1] my-auto flex shrink-0 flex-col gap-2 overflow-visible"
+        className="film-card-scene relative z-[1] my-auto flex shrink-0 flex-col overflow-visible"
         style={{
           width: 'min(88vw, 460px)',
           height: 'auto',
@@ -288,40 +282,10 @@ export function FilmDetailModal({ film, onClose, ratingScale = 5, token, spreads
           }
         `}</style>
 
-        {/* Titre unique, dimensionné selon sa longueur et la largeur disponible. */}
-        <div className="flex min-h-12 shrink-0 items-center gap-3 px-1">
-          <div ref={titleBoxRef} className="min-w-0 flex-1">
-            <h2
-              ref={titleRef}
-              className="font-galinoy italic leading-none tracking-tight text-[var(--theme-text)]"
-              style={{
-                fontSize: `${titleSize}px`,
-                lineHeight: 1.05,
-                maxHeight: `${titleSize * titleMaxLines * 1.15}px`,
-                overflow: 'hidden',
-                whiteSpace: 'normal',
-                wordBreak: 'normal',
-                overflowWrap: 'normal',
-              }}
-            >
-              {title}
-            </h2>
-          </div>
-
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Fermer la fiche du film"
-            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${CONTROL_CLASSES}`}
-          >
-            <X size={17} aria-hidden="true" />
-          </button>
-        </div>
-
         <div
           className="film-card-inner relative z-0 w-full shrink-0 rounded-[1.8rem]"
           style={{
-            aspectRatio: '2 / 3',
+            height: 'calc(min(88vw, 460px) * 1.5 + 100px)',
             transform: showDetails ? 'rotateY(180deg)' : 'rotateY(0deg)',
           }}
         >
@@ -329,74 +293,104 @@ export function FilmDetailModal({ film, onClose, ratingScale = 5, token, spreads
           <section
             aria-hidden={showDetails}
             inert={showDetails}
-            onClick={() => setShowDetails(true)}
-            className="film-card-face absolute inset-0 cursor-pointer overflow-hidden bg-[#171717] shadow-[0_32px_90px_rgba(0,0,0,.6)]"
+            className="film-card-face absolute inset-0 flex cursor-default flex-col overflow-hidden bg-[var(--theme-bg)] shadow-[0_32px_90px_rgba(0,0,0,.6)]"
             style={{ borderRadius: 24 }}
           >
             <div
-              className="absolute inset-0 overflow-hidden"
-              style={{ borderRadius: 24, clipPath: 'inset(0 round 24px)' }}
+              className="relative min-h-0 w-full flex-1 overflow-hidden"
+              style={{ borderTopLeftRadius: 24, borderTopRightRadius: 24 }}
             >
               <SmartPoster
                 afficheInitiale={film.affiche}
                 titre={title}
-                className="h-full w-full rounded-[1.5rem]"
+                className="h-full w-full"
               />
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[22%] bg-gradient-to-t from-black/65 to-transparent" />
+
+              {/* Calque des gélules : disparaît plus tôt au retournement. */}
+              <div className="pointer-events-none absolute inset-0" style={overlayStyle}>
+                <div
+                  className="absolute flex flex-wrap items-start gap-2"
+                  style={{
+                    top: POSTER_INSET,
+                    left: POSTER_INSET,
+                    right: 58,
+                  }}
+                >
+                  {film.numero && (
+                    <span className="film-pill border border-white/25 bg-black/25 font-outfit font-bold uppercase tracking-[0.12em] text-white/90 backdrop-blur-md">
+                      Séance n° {film.numero}
+                    </span>
+                  )}
+                  {isMarked(film.capucine) && <CapucinePill />}
+                  {film.date && (
+                    <span className="film-pill border border-white/25 bg-black/25 font-outfit font-semibold tracking-wide text-white/90 backdrop-blur-md">
+                      <CalendarDays size={12} aria-hidden="true" />
+                      {film.date}
+                    </span>
+                  )}
+                </div>
+
+                <div
+                  className="absolute flex flex-wrap items-center gap-2"
+                  style={{
+                    bottom: POSTER_INSET,
+                    left: POSTER_INSET,
+                    right: POSTER_INSET,
+                  }}
+                >
+                  {film.genre && (
+                    <span className={`film-pill border bg-black/30 font-outfit font-bold uppercase tracking-[0.1em] backdrop-blur-md ${genreClass}`}>
+                      {film.genre}
+                    </span>
+                  )}
+                  {note && (
+                    <span className="film-pill border border-white/30 bg-black/30 text-white backdrop-blur-md">
+                      <span className="font-galinoy text-[1rem] italic leading-none">{note}</span>
+                      <span className="ml-1 font-outfit text-[9px] text-white/70">/{ratingScale}</span>
+                    </span>
+                  )}
+                  <ImaxTag salle={film.salle} />
+                  {isMarked(film.coupDeCoeur) && (
+                    <span className="film-pill border border-red-200/30 bg-black/25 font-outfit font-semibold uppercase tracking-wide text-white/90 backdrop-blur-md">
+                      <ChubbyHeart className="h-3 w-3 text-rose-300" />
+                      Coup de cœur
+                    </span>
+                  )}
+                </div>
+              </div>
             </div>
 
-            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[22%] bg-gradient-to-t from-black/65 to-transparent" />
-
-            {/* Calque des gélules : disparaît plus tôt au retournement. */}
-            <div className="pointer-events-none absolute inset-0" style={overlayStyle}>
-              <div
-                className="absolute flex flex-wrap items-start gap-2"
-                style={{
-                  top: POSTER_INSET,
-                  left: POSTER_INSET,
-                  right: POSTER_INSET,
-                }}
-              >
-                {film.numero && (
-                  <span className="film-pill border border-white/25 bg-black/25 font-outfit font-bold uppercase tracking-[0.12em] text-white/90 backdrop-blur-md">
-                    Séance n° {film.numero}
-                  </span>
-                )}
-                {isMarked(film.capucine) && <CapucinePill />}
-                {film.date && (
-                  <span className="film-pill border border-white/25 bg-black/25 font-outfit font-semibold tracking-wide text-white/90 backdrop-blur-md">
-                    <CalendarDays size={12} aria-hidden="true" />
-                    {film.date}
-                  </span>
-                )}
+            <div className="flex h-[100px] shrink-0 flex-col justify-center gap-1.5 bg-[var(--theme-bg)] px-5 py-3">
+              <div ref={titleBoxRef} className="min-w-0">
+                <h2
+                  ref={titleRef}
+                  className="font-galinoy italic leading-none tracking-tight text-[var(--theme-text)]"
+                  style={{
+                    fontSize: `${titleSize}px`,
+                    lineHeight: 1.05,
+                    maxHeight: `${titleSize * titleMaxLines * 1.15}px`,
+                    overflow: 'hidden',
+                    whiteSpace: 'normal',
+                    wordBreak: 'normal',
+                    overflowWrap: 'normal',
+                  }}
+                >
+                  {title}
+                </h2>
               </div>
-
-              <div
-                className="absolute flex flex-wrap items-center gap-2"
-                style={{
-                  bottom: POSTER_INSET,
-                  left: POSTER_INSET,
-                  right: POSTER_INSET,
+              <button
+                type="button"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  setShowDetails(true);
                 }}
+                aria-label={`Voir les détails de ${title}`}
+                className="flex w-fit items-center gap-1.5 py-0.5 font-outfit text-[11px] font-medium text-[var(--theme-text)]/65 transition-colors hover:text-[var(--theme-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-accent)]"
               >
-                {film.genre && (
-                  <span className={`film-pill border bg-black/30 font-outfit font-bold uppercase tracking-[0.1em] backdrop-blur-md ${genreClass}`}>
-                    {film.genre}
-                  </span>
-                )}
-                {note && (
-                  <span className="film-pill border border-white/30 bg-black/30 text-white backdrop-blur-md">
-                    <span className="font-galinoy text-[1rem] italic leading-none">{note}</span>
-                    <span className="ml-1 font-outfit text-[9px] text-white/70">/{ratingScale}</span>
-                  </span>
-                )}
-                <ImaxTag salle={film.salle} />
-                {isMarked(film.coupDeCoeur) && (
-                  <span className="film-pill border border-red-200/30 bg-black/25 font-outfit font-semibold uppercase tracking-wide text-white/90 backdrop-blur-md">
-                    <ChubbyHeart className="h-3 w-3 text-rose-300" />
-                    Coup de cœur
-                  </span>
-                )}
-              </div>
+                <RotateCcw size={12} aria-hidden="true" />
+                Voir les détails
+              </button>
             </div>
           </section>
 
@@ -562,16 +556,13 @@ export function FilmDetailModal({ film, onClose, ratingScale = 5, token, spreads
             </div>
           </section>
         </div>
-
         <button
           type="button"
-          onClick={() => setShowDetails((value) => !value)}
-          aria-label={showDetails ? 'Voir l’affiche' : `Voir les détails de ${title}`}
-          className={`flex h-11 shrink-0 items-center justify-center gap-2 rounded-full font-outfit text-[11px] font-semibold ${DETAILS_ACTION_CLASSES}`}
-          style={{ background: 'linear-gradient(var(--theme-action-bg), var(--theme-action-bg)) padding-box, var(--theme-accent-gradient) border-box' }}
+          onClick={onClose}
+          aria-label="Fermer la fiche du film"
+          className="absolute right-3 top-3 z-20 flex h-10 w-10 items-center justify-center rounded-full bg-[#f7f3e9] text-[#27232b] shadow-lg transition hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-accent)]"
         >
-          <RotateCcw size={14} aria-hidden="true" />
-          {showDetails ? 'Voir l’affiche' : 'Voir les détails'}
+          <X size={17} aria-hidden="true" />
         </button>
       </div>
     </div>
