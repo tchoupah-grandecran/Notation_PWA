@@ -1,12 +1,11 @@
 import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react';
 import { GENRE_COLORS } from '../constants';
 import { SmartPoster } from '../components/SmartPoster';
-import { SlidersHorizontal, X, Ticket } from 'lucide-react';
+import { SlidersHorizontal, X, Ticket, LoaderCircle } from 'lucide-react';
 import { ImaxTag } from '../components/ImaxTag';
 import { DataStateNotice } from '../components/DataStateNotice';
-import { LoaderCircle } from 'lucide-react';
 import { uploadPosterFile } from '../posterUpload';
-import { updatePosterInSheet } from '../api';
+import { searchMovieByTitle, updatePosterInSheet, updateTmdbMetadataInSheet } from '../api';
 
 /* ── Custom assets ─────────────────────────────────────────────────── */
 
@@ -47,7 +46,7 @@ const parseHistoryDate = (value) => {
 
 /* ── Cards ─────────────────────────────────────────────────────────── */
 
-function FeatureCard({ film, onClick, onAddPoster, isUploadingPoster, isHero = false }) {
+function FeatureCard({ film, onClick, onAddPoster, isUploadingPoster, tmdbLookupStatus, isHero = false }) {
   const noteDisplay = film.note ? String(film.note).replace(',', '.') : null;
 
   if (isHero) {
@@ -72,6 +71,8 @@ function FeatureCard({ film, onClick, onAddPoster, isUploadingPoster, isHero = f
           titre={film.titre}
           onMissingPosterClick={onAddPoster}
           isUploadingPoster={isUploadingPoster}
+          disableTmdbFallback
+          tmdbLookupStatus={tmdbLookupStatus}
           className="absolute inset-0 w-full h-full object-cover object-top transition-transform duration-1000 group-hover:scale-105"
         />
         <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-transparent to-transparent" style={{ height: '40%' }} />
@@ -127,6 +128,8 @@ function FeatureCard({ film, onClick, onAddPoster, isUploadingPoster, isHero = f
         titre={film.titre}
         onMissingPosterClick={onAddPoster}
         isUploadingPoster={isUploadingPoster}
+        disableTmdbFallback
+        tmdbLookupStatus={tmdbLookupStatus}
         className="absolute inset-0 w-full h-full object-cover transition-transform duration-1000 group-hover:scale-110"
       />
       <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/40 to-transparent to-60%" />
@@ -164,7 +167,7 @@ function FeatureCard({ film, onClick, onAddPoster, isUploadingPoster, isHero = f
   );
 }
 
-function StandardRow({ film, onClick, onAddPoster, isUploadingPoster, showSeparator }) {
+function StandardRow({ film, onClick, onAddPoster, isUploadingPoster, tmdbLookupStatus, showSeparator }) {
   const noteDisplay = film.note ? String(film.note).replace(',', '.') : null;
   return (
     <div className="group">
@@ -177,7 +180,7 @@ function StandardRow({ film, onClick, onAddPoster, isUploadingPoster, showSepara
         className="grid grid-cols-[auto_1fr_auto] items-center gap-5 py-5 px-2 pr-4 cursor-pointer active:bg-white/5 rounded-2xl transition-colors"
       >
         <div className="relative w-16 rounded-xl overflow-hidden bg-[var(--theme-surface)] border border-[var(--theme-border)]" style={{ height: '88px' }}>
-          <SmartPoster afficheInitiale={film.affiche} titre={film.titre} className="w-full h-full object-cover" onMissingPosterClick={onAddPoster} isUploadingPoster={isUploadingPoster} />
+          <SmartPoster afficheInitiale={film.affiche} titre={film.titre} className="w-full h-full object-cover" onMissingPosterClick={onAddPoster} isUploadingPoster={isUploadingPoster} disableTmdbFallback tmdbLookupStatus={tmdbLookupStatus} />
         </div>
         <div className="min-w-0">
           <span className="text-[9px] font-black text-[var(--theme-text)] opacity-30 tracking-widest block mb-1">
@@ -729,17 +732,26 @@ export function History({
   token,
   spreadsheetId,
   onPosterSaved,
+  onTmdbResolved,
 }) {
   const posterInputRef = useRef(null);
   const posterFilmRef = useRef(null);
   const [uploadingPosterRow, setUploadingPosterRow] = useState(null);
   const [posterUploadError, setPosterUploadError] = useState('');
+  const [tmdbLookupStatuses, setTmdbLookupStatuses] = useState({});
+  const tmdbLookupStartedRef = useRef(new Set());
+  const mountedRef = useRef(true);
   const [activeTypes, setActiveTypes] = useState(new Set());
   const [activeYears, setActiveYears] = useState(new Set());
   const [activeGenres, setActiveGenres] = useState(new Set());
   const [searchQuery,  setSearchQuery]  = useState('');
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isFilterOpen, setIsFilterOpen] = useState(false);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => { mountedRef.current = false; };
+  }, []);
 
   const openPosterPicker = (film) => {
     if (uploadingPosterRow !== null) return;
@@ -876,6 +888,54 @@ export function History({
     });
     return Object.entries(groups);
   }, [filteredData, displayCount]);
+
+  const visibleHistoryFilms = useMemo(
+    () => groupedByMonth.flatMap(([, films]) => films),
+    [groupedByMonth],
+  );
+
+  useEffect(() => {
+    const needsLookup = visibleHistoryFilms.filter((film) => {
+      const rowKey = String(film.sheetRow || '');
+      const hasTmdbPosterWithoutId = /image\.tmdb\.org\/t\/p\//i.test(String(film.affiche || ''));
+      return rowKey && !tmdbLookupStartedRef.current.has(rowKey)
+        && !film.tmdbId && (!film.affiche || hasTmdbPosterWithoutId);
+    });
+    if (needsLookup.length === 0) return;
+
+    needsLookup.forEach((film) => {
+      const rowKey = String(film.sheetRow);
+      tmdbLookupStartedRef.current.add(rowKey);
+      setTmdbLookupStatuses((current) => ({ ...current, [rowKey]: 'searching' }));
+    });
+
+    const resolveInBatches = async () => {
+      for (let index = 0; index < needsLookup.length; index += 3) {
+        const batch = needsLookup.slice(index, index + 3);
+        await Promise.all(batch.map(async (film) => {
+          const rowKey = String(film.sheetRow);
+          const year = String(film.date || '').split('/')[2];
+          try {
+            const match = await searchMovieByTitle(film.titre, year);
+            if (!mountedRef.current) return;
+            if (match?.tmdbId) {
+              await updateTmdbMetadataInSheet(token, spreadsheetId, film.sheetRow, match);
+              if (!mountedRef.current) return;
+              onTmdbResolved?.(film, match);
+              setTmdbLookupStatuses((current) => ({ ...current, [rowKey]: match.affiche ? 'found' : 'no-poster' }));
+            } else {
+              setTmdbLookupStatuses((current) => ({ ...current, [rowKey]: 'missing' }));
+            }
+          } catch (error) {
+            console.warn(`Recherche TMDB impossible pour « ${film.titre} » :`, error);
+            tmdbLookupStartedRef.current.delete(rowKey);
+            if (mountedRef.current) setTmdbLookupStatuses((current) => ({ ...current, [rowKey]: 'error' }));
+          }
+        }));
+      }
+    };
+    void resolveInBatches();
+  }, [visibleHistoryFilms, token, spreadsheetId, onTmdbResolved]);
 
   /* ── Titre dynamique ── */
   useEffect(() => {
@@ -1021,19 +1081,24 @@ export function History({
                 {films.map((film, idx) => {
                   const isHighlighted = parseFloat(String(film.note).replace(',', '.')) >= 4.5 || film.coupDeCoeur;
                   const isHero        = isFirstMonth && idx === 0;
+                  const rowKey = String(film.sheetRow || '');
+                  const tmdbLookupStatus = tmdbLookupStatuses[rowKey] || (film.tmdbId && !film.affiche ? 'no-poster' : '');
+                  const canAddPoster = !film.affiche && tmdbLookupStatus === 'missing';
+                  const onAddPoster = canAddPoster ? () => openPosterPicker(film) : undefined;
                   if (isHero) {
-                    return <FeatureCard key={idx} film={film} onClick={() => setSelectedFilm(film)} onAddPoster={() => openPosterPicker(film)} isUploadingPoster={uploadingPosterRow === film.sheetRow} isHero />;
+                    return <FeatureCard key={idx} film={film} onClick={() => setSelectedFilm(film)} onAddPoster={onAddPoster} isUploadingPoster={uploadingPosterRow === film.sheetRow} tmdbLookupStatus={tmdbLookupStatus} isHero />;
                   }
                   return (
                     <div key={idx} className="px-5">
                       {isHighlighted ? (
-                        <FeatureCard film={film} onClick={() => setSelectedFilm(film)} onAddPoster={() => openPosterPicker(film)} isUploadingPoster={uploadingPosterRow === film.sheetRow} />
+                        <FeatureCard film={film} onClick={() => setSelectedFilm(film)} onAddPoster={onAddPoster} isUploadingPoster={uploadingPosterRow === film.sheetRow} tmdbLookupStatus={tmdbLookupStatus} />
                       ) : (
                         <StandardRow
                           film={film}
                           onClick={() => setSelectedFilm(film)}
-                          onAddPoster={() => openPosterPicker(film)}
+                          onAddPoster={onAddPoster}
                           isUploadingPoster={uploadingPosterRow === film.sheetRow}
+                          tmdbLookupStatus={tmdbLookupStatus}
                           showSeparator={
                             !!films[idx + 1] &&
                             !(parseFloat(String(films[idx + 1].note).replace(',', '.')) >= 4.5 || films[idx + 1].coupDeCoeur)

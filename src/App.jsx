@@ -225,6 +225,11 @@ function App() {
     setHeaderRight(null); 
   }, []);
   const consumeFriendInvite = useCallback(() => setFriendInviteCode(''), []);
+  const handleTmdbResolved = useCallback((film, match) => {
+    setHistoryData((current) => current.map((item) => item.sheetRow === film.sheetRow
+      ? { ...item, affiche: match.affiche || item.affiche, tmdbId: match.tmdbId || item.tmdbId }
+      : item));
+  }, []);
 
   const handleLogout = () => {
     authLogout(); setFilms([]); setNextFilm(null); setPendingCount(0); invalidate();
@@ -344,6 +349,7 @@ const safeTab = activeTab === 'studio' && !isOwner ? 'home' : activeTab;
             token={userToken}
             spreadsheetId={spreadsheetId}
             onPosterSaved={(film, affiche) => setHistoryData((current) => current.map((item) => item.sheetRow === film.sheetRow ? { ...item, affiche } : item))}
+            onTmdbResolved={handleTmdbResolved}
             historyStatus={historyStatus}
             historyError={historyError}
             isLoadingHistory={isLoadingHistory}

@@ -1,5 +1,6 @@
 import { createElement, useState, useEffect, useRef, useId } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { ImageIcon as ImagePlusIcon, LoaderCircle, Plus } from 'lucide-react';
 import { saveFilmToSheet, getProchainNumeroSeance, searchMovieByTitle } from '../api';
 import { uploadPosterFile } from '../posterUpload';
 
@@ -55,14 +56,6 @@ const PencilIcon = () => (
     <path strokeLinecap="round" strokeLinejoin="round" d="M11.5 2.5l2 2-8 8H3.5v-2l8-8zM10 4l2 2" />
   </svg>
 );
-const ImageIcon = () => (
-  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" className="w-[14px] h-[14px]">
-    <rect x="1.5" y="2.5" width="13" height="11" rx="1.5" />
-    <circle cx="5.5" cy="6" r="1.2" />
-    <path strokeLinecap="round" strokeLinejoin="round" d="M1.5 11l3.5-3.5 2.5 2.5 2-2 3.5 3.5" />
-  </svg>
-);
-
 // ─── COMPOSANT ETOILE ────────────────────────────────────────────────────────
 function Star({ fill = 0, size = 34 }) {
   const id = `star-grad-${useId().replace(/:/g, '')}`;
@@ -146,6 +139,9 @@ function NotationForm({ initialFilm, token, spreadsheetId, ratingScale = 5, onSa
   const posterInputRef = useRef(null);
   const [tmdbOverride, setTmdbOverride] = useState(null);
   const [isSearchingPoster, setIsSearchingPoster] = useState(false);
+  const [tmdbLookupStatus, setTmdbLookupStatus] = useState(
+    initialFilm.tmdbLookupStatus || (initialFilm.affiche ? 'found' : initialFilm.tmdbId ? 'no-poster' : 'unavailable'),
+  );
   const tmdbOverrideRef = useRef(null);
   const pendingSearchRef = useRef(null);
   const searchIdRef = useRef(0);
@@ -193,6 +189,7 @@ const moviePoster = tmdbOverride
     : null;
 
   const posterUrl = customPoster || tmdbPosterUrl;
+  const canAddCustomPoster = Boolean(customPoster) || (!isSearchingPoster && tmdbLookupStatus === 'missing');
   const displayTitle = editedTitle || movieTitle;
 
   const safeRatingScale = Number(ratingScale) || 5;
@@ -206,19 +203,25 @@ const runTmdbSearch = (title, dateStr) => {
 
   const searchId = ++searchIdRef.current;
   const year = String(dateStr || film.date || '').split('/')[2];
+  const pending = { affiche: null, genre: 'Cinéma', tmdbId: '', duree: null };
+  setCustomPoster(null);
+  tmdbOverrideRef.current = pending;
+  setTmdbOverride(pending);
+  setTmdbLookupStatus('searching');
   setIsSearchingPoster(true);
 
   pendingSearchRef.current = (async () => {
     try {
       const found = await searchMovieByTitle(cleanTitle, year);
       if (searchId !== searchIdRef.current) return; // résultat périmé
-      // Aucun résultat : on retire l'ancienne affiche (elle appartenait à un autre film)
-      const next = found || { affiche: null, genre: 'Cinéma', tmdbId: '', duree: null };
+      const next = found || pending;
       tmdbOverrideRef.current = next;
       setTmdbOverride(next);
+      setTmdbLookupStatus(found?.affiche ? 'found' : found?.tmdbId ? 'no-poster' : 'missing');
     } catch (err) {
-      // Erreur réseau/API : on garde les données actuelles, la sauvegarde reste possible
+      // Une panne réseau n'est pas assimilée à une absence de film TMDB.
       console.warn('Recherche TMDB indisponible :', err);
+      if (searchId === searchIdRef.current) setTmdbLookupStatus('error');
     } finally {
       if (searchId === searchIdRef.current) setIsSearchingPoster(false);
     }
@@ -601,16 +604,22 @@ const handleSave = async () => {
               </span>
             </div>
 
-            {/* Bouton changer le poster */}
-            <button
-              onClick={() => posterInputRef.current?.click()}
-              type="button"
-              aria-label={customPoster ? 'Changer l’affiche' : 'Ajouter une affiche'}
-              className="absolute top-3 right-3 min-h-11 flex items-center gap-[5px] px-3 rounded-full bg-black/30 backdrop-blur-md border border-white/20 text-white/90 text-[11px] font-medium active:scale-95 transition-all"
-            >
-              <ImageIcon />
-              {posterUploading ? 'Envoi…' : customPoster ? 'Changer' : 'Affiche'}
-            </button>
+            {isSearchingPoster && !posterUrl && (
+              <LoaderCircle size={22} className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 animate-spin text-white/65" aria-label="Recherche TMDB en cours" />
+            )}
+            {canAddCustomPoster && (
+              <button
+                onClick={() => posterInputRef.current?.click()}
+                type="button"
+                disabled={posterUploading}
+                aria-label={customPoster ? 'Changer l’affiche personnalisée' : 'Ajouter une affiche personnalisée'}
+                className={customPoster
+                  ? 'absolute top-3 right-3 min-h-11 flex items-center gap-[5px] px-3 rounded-full bg-black/30 backdrop-blur-md border border-white/20 text-white/90 text-[11px] font-medium active:scale-95 transition-all disabled:opacity-60'
+                  : 'absolute left-1/2 top-1/2 flex h-12 w-12 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-white/50 bg-black/35 text-white/60 shadow-lg backdrop-blur-sm transition hover:text-white/80 active:scale-95 disabled:opacity-70'}
+              >
+                {posterUploading ? <LoaderCircle size={20} className="animate-spin"/> : customPoster ? <><ImagePlusIcon size={14}/><span>Changer</span></> : <Plus size={25} strokeWidth={1.8}/>}
+              </button>
+            )}
 
             {/* Titre éditable */}
             <div className="absolute bottom-3 left-4 right-[100px] flex items-end gap-[6px]">

@@ -418,40 +418,50 @@ const parseCinemaEmail = (html, plain, meta) => {
   return null;
 };
 
+const pickTmdbMovieCandidate = (results, title, year) => {
+  const normalize = (value) => String(value || '').trim().toLocaleLowerCase();
+  const wanted = normalize(title);
+  const exact = results.filter((movie) => [movie.title, movie.original_title].some((candidate) => normalize(candidate) === wanted));
+  const byYear = year ? results.filter((movie) => movie.release_date?.startsWith(String(year))) : [];
+  const pool = exact.length ? exact : byYear.length ? byYear : results;
+  return [...pool].sort((a, b) => String(b.release_date || '').localeCompare(String(a.release_date || '')))[0] || null;
+};
+
 // Récupération TMDB
 const getMovieDataFromTMDB = async (titre, annee) => {
   const TMDB_API_KEY = import.meta.env.VITE_TMDB_API_KEY;
-  if (!titre || !TMDB_API_KEY) return { affiche: null, genre: "Cinéma", tmdbDuree: null };
+  const emptyResult = { affiche: null, tmdbId: '', genre: 'Cinéma', tmdbDuree: null };
+  if (!titre || !TMDB_API_KEY) return { ...emptyResult, tmdbLookupStatus: 'unavailable' };
 
   try {
     const res = await fetch(`https://api.themoviedb.org/3/search/movie?api_key=${TMDB_API_KEY}&query=${encodeURIComponent(titre)}&language=fr-FR`);
+    if (!res.ok) throw new Error(`TMDB ${res.status}`);
     const json = await res.json();
+    const results = Array.isArray(json.results) ? json.results : [];
+    const movie = pickTmdbMovieCandidate(results, titre, annee);
+    if (!movie) return { ...emptyResult, tmdbLookupStatus: 'missing' };
 
-    if (json.results && json.results.length > 0) {
-      // On cherche en priorité le film dont la date de sortie (release_date) commence par notre année de séance (ex: "2026")
-      let movie = json.results.find(m => m.release_date && m.release_date.startsWith(String(annee)));
-
-      // Sécurité : Si aucun film ne correspond à l'année exacte, on prend le premier résultat par défaut
-      if (!movie) {
-        movie = json.results[0];
-      }
-
+    let details = {};
+    try {
       const detailRes = await fetch(`https://api.themoviedb.org/3/movie/${movie.id}?api_key=${TMDB_API_KEY}&language=fr-FR`);
-      const details = await detailRes.json();
-
-      return {
-        affiche: movie.poster_path ? `https://image.tmdb.org/t/p/w500${movie.poster_path}` : null,
-        genre: details.genres?.[0]?.name || "Cinéma",
-        tmdbId: movie.id,
-        tmdbDuree: details.runtime
-          ? `${Math.floor(details.runtime / 60)}h${String(details.runtime % 60).padStart(2, '0')}`
-          : null
-      };
+      if (detailRes.ok) details = await detailRes.json();
+    } catch {
+      /* L'affiche et l'identifiant restent utilisables sans les détails. */
     }
+
+    return {
+      affiche: movie.poster_path ? `https://image.tmdb.org/t/p/w500${movie.poster_path}` : null,
+      genre: details.genres?.[0]?.name || "Cinéma",
+      tmdbId: movie.id,
+      tmdbLookupStatus: movie.poster_path ? 'found' : 'no-poster',
+      tmdbDuree: details.runtime
+        ? `${Math.floor(details.runtime / 60)}h${String(details.runtime % 60).padStart(2, '0')}`
+        : null
+    };
   } catch (e) {
     console.error("TMDB Error", e);
   }
-  return { affiche: null, genre: "Cinéma", tmdbDuree: null };
+  return { ...emptyResult, tmdbLookupStatus: 'error' };
 };
 
 // Recherche TMDB après modification manuelle du titre.
@@ -459,7 +469,8 @@ const getMovieDataFromTMDB = async (titre, annee) => {
 export const searchMovieByTitle = async (titre, annee) => {
   const key = import.meta.env.VITE_TMDB_API_KEY;
   const query = String(titre || '').trim();
-  if (!query || !key) return null;
+  if (!query) return null;
+  if (!key) throw new Error('La recherche TMDB est indisponible : clé API absente.');
 
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), 6000);
@@ -473,11 +484,8 @@ export const searchMovieByTitle = async (titre, annee) => {
     const results = Array.isArray(json.results) ? json.results : [];
     if (results.length === 0) return null;
 
-    const lower = query.toLocaleLowerCase();
-    const movie =
-      results.find((m) => [m.title, m.original_title].some((t) => String(t || '').trim().toLocaleLowerCase() === lower))
-      || results.find((m) => annee && m.release_date?.startsWith(String(annee)))
-      || results[0];
+    const movie = pickTmdbMovieCandidate(results, query, annee);
+    if (!movie) return null;
 
     let details = {};
     try {
@@ -493,6 +501,7 @@ export const searchMovieByTitle = async (titre, annee) => {
     return {
       tmdbId: movie.id,
       affiche: movie.poster_path ? `https://image.tmdb.org/t/p/w500${movie.poster_path}` : null,
+      tmdbLookupStatus: movie.poster_path ? 'found' : 'no-poster',
       genre: details.genres?.[0]?.name || 'Cinéma',
       duree: details.runtime
         ? `${Math.floor(details.runtime / 60)}h${String(details.runtime % 60).padStart(2, '0')}`
@@ -822,6 +831,25 @@ export const updatePosterInSheet = async (token, spreadsheetId, sheetRow, affich
     },
   );
   await readGoogleApiResponse(response, 'Impossible d’enregistrer l’affiche dans le tableur.');
+};
+
+export const updateTmdbMetadataInSheet = async (token, spreadsheetId, sheetRow, { affiche, tmdbId }) => {
+  if (!token || !spreadsheetId || !Number.isInteger(Number(sheetRow)) || Number(sheetRow) < 2) {
+    throw new Error('Cette séance ne peut pas être mise à jour dans le tableur.');
+  }
+  const data = [];
+  if (affiche) data.push({ range: `DB!O${Number(sheetRow)}`, values: [[affiche]] });
+  if (tmdbId) data.push({ range: `DB!P${Number(sheetRow)}`, values: [[tmdbId]] });
+  if (!data.length) return;
+  const response = await fetch(
+    `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values:batchUpdate`,
+    {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ valueInputOption: 'RAW', data }),
+    },
+  );
+  await readGoogleApiResponse(response, 'Impossible d’enregistrer les données TMDB dans le tableur.');
 };
 
 // Fonction pour récupérer l'affiche d'un ancien film

@@ -6,7 +6,7 @@ import { getMissingPosterFromTMDB } from '../api';
  * Affiche une affiche de film.
  * Si l'URL fournie est invalide, tente de la récupérer sur TMDB via le titre.
  */
-export function SmartPoster({ afficheInitiale, titre, className = 'w-20 h-full', objectFit = 'cover', onMissingPosterClick, isUploadingPoster = false }) {
+export function SmartPoster({ afficheInitiale, titre, className = 'w-20 h-full', objectFit = 'cover', onMissingPosterClick, isUploadingPoster = false, disableTmdbFallback = false, tmdbLookupStatus = '' }) {
   const [posterUrl, setPosterUrl] = useState(null);
   const hasMissingPosterAction = Boolean(onMissingPosterClick);
 
@@ -16,14 +16,14 @@ export function SmartPoster({ afficheInitiale, titre, className = 'w-20 h-full',
 
     if (hasValidUrl) {
       setPosterUrl(afficheInitiale);
-    } else if (hasMissingPosterAction) {
+    } else if (hasMissingPosterAction || disableTmdbFallback) {
       setPosterUrl(null);
     } else if (titre) {
       getMissingPosterFromTMDB(titre).then((url) => {
         if (url) setPosterUrl(url);
       });
     }
-  }, [afficheInitiale, titre, hasMissingPosterAction]);
+  }, [afficheInitiale, titre, hasMissingPosterAction, disableTmdbFallback]);
 
   return (
     <div className={`${className} bg-white/10 flex-shrink-0 relative overflow-hidden`}>
@@ -34,6 +34,8 @@ export function SmartPoster({ afficheInitiale, titre, className = 'w-20 h-full',
           className="w-full h-full animate-in fade-in duration-500"
           style={{ objectFit }}
         />
+      ) : tmdbLookupStatus === 'searching' ? (
+        <div className="flex h-full w-full items-center justify-center"><LoaderCircle size={20} className="animate-spin opacity-45" aria-label="Recherche TMDB en cours"/></div>
       ) : onMissingPosterClick ? null : (
         <div className="w-full h-full flex items-center justify-center text-2xl opacity-50">
           🎬
