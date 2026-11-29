@@ -437,6 +437,14 @@ const safeTab = activeTab === 'studio' && !isOwner ? 'home' : activeTab;
           onClose={() => setSelectedFilm(null)}
           ratingScale={prefs.ratingScale}
           isDark={prefs.isDark}
+          token={userToken}
+          spreadsheetId={spreadsheetId}
+          onFilmUpdated={(updatedFilm) => {
+            setSelectedFilm(updatedFilm);
+            setHistoryData((current) => current.map((item) => item.sheetRow === updatedFilm.sheetRow
+              ? { ...item, affiche: updatedFilm.affiche, tmdbId: updatedFilm.tmdbId }
+              : item));
+          }}
         />
       )}
 

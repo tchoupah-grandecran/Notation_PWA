@@ -11,10 +11,14 @@ import {
   Languages,
   MapPin,
   RotateCcw,
+  Search,
+  LoaderCircle,
+  Check,
   Ticket,
   Timer,
   X,
 } from 'lucide-react';
+import { searchTmdbCandidates, updateTmdbMetadataInSheet } from '../api';
 
 const ChubbyHeart = ({ className }) => (
   <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
@@ -61,8 +65,15 @@ const CONTROL_CLASSES =
 const DETAILS_ACTION_CLASSES =
   'relative z-10 border-2 border-transparent text-[var(--theme-action-ink)] shadow-md transition-opacity hover:opacity-90 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--theme-bg)]';
 
-export function FilmDetailModal({ film, onClose, ratingScale = 5 }) {
+export function FilmDetailModal({ film, onClose, ratingScale = 5, token, spreadsheetId, onFilmUpdated }) {
   const [showDetails, setShowDetails] = useState(false);
+  const [isTmdbEditorOpen, setIsTmdbEditorOpen] = useState(false);
+  const [tmdbQuery, setTmdbQuery] = useState(film?.titre || '');
+  const [tmdbYear, setTmdbYear] = useState(String(film?.date || '').match(/\b(?:19|20)\d{2}\b/)?.[0] || '');
+  const [tmdbCandidates, setTmdbCandidates] = useState([]);
+  const [tmdbSearching, setTmdbSearching] = useState(false);
+  const [tmdbSavingId, setTmdbSavingId] = useState(null);
+  const [tmdbError, setTmdbError] = useState('');
   const [titleSize, setTitleSize] = useState(32);
   const titleBoxRef = useRef(null);
   const titleRef = useRef(null);
@@ -184,6 +195,44 @@ export function FilmDetailModal({ film, onClose, ratingScale = 5 }) {
   const formattedCost = film.depense
     ? `${String(film.depense).replace('.', ',')}`
     : '';
+
+  const handleTmdbSearch = async (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    setTmdbSearching(true);
+    setTmdbError('');
+    try {
+      const candidates = await searchTmdbCandidates(tmdbQuery, tmdbYear);
+      setTmdbCandidates(candidates);
+      if (!candidates.length) setTmdbError('Aucun résultat pour cette recherche.');
+    } catch (error) {
+      setTmdbError(error?.message || 'La recherche TMDB a échoué.');
+    } finally {
+      setTmdbSearching(false);
+    }
+  };
+
+  const handleTmdbCandidateSelect = async (candidate, event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    if (!candidate.affiche || !film.sheetRow || !token || !spreadsheetId) {
+      setTmdbError('Cette fiche ne peut pas être mise à jour dans le tableur.');
+      return;
+    }
+    setTmdbSavingId(candidate.tmdbId);
+    setTmdbError('');
+    try {
+      const updatedFilm = { ...film, affiche: candidate.affiche.replace('/w342', '/w500'), tmdbId: candidate.tmdbId };
+      await updateTmdbMetadataInSheet(token, spreadsheetId, film.sheetRow, updatedFilm);
+      onFilmUpdated?.(updatedFilm);
+      setIsTmdbEditorOpen(false);
+      setTmdbCandidates([]);
+    } catch (error) {
+      setTmdbError(error?.message || 'Impossible d’enregistrer ce film dans le tableur.');
+    } finally {
+      setTmdbSavingId(null);
+    }
+  };
 
   // Les gélules disparaissent au début du retournement et réapparaissent
   // au retour, car backdrop-filter peut ignorer backface-visibility.
@@ -437,6 +486,88 @@ export function FilmDetailModal({ film, onClose, ratingScale = 5 }) {
               <DetailRow icon={Timer} label="Durée" value={film.duree} />
               <DetailRow icon={Languages} label="Langue" value={film.langue} />
               <DetailRow icon={Film} label="Genre" value={film.genre} />
+
+              {film.sheetRow && (
+                <div className="mt-6" onClick={(event) => event.stopPropagation()}>
+                  {!isTmdbEditorOpen ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setTmdbQuery(film.titre || '');
+                        setTmdbYear(String(film.date || '').match(/\b(?:19|20)\d{2}\b/)?.[0] || '');
+                        setIsTmdbEditorOpen(true);
+                        setTmdbError('');
+                      }}
+                      className="flex min-h-11 w-full items-center justify-center gap-2 rounded-full border border-[var(--theme-border)] px-4 font-outfit text-[11px] font-semibold text-[var(--theme-text)]/80 transition hover:bg-[var(--theme-text)]/5"
+                    >
+                      <Search size={14} aria-hidden="true" />
+                      Corriger le film ou l’affiche TMDB
+                    </button>
+                  ) : (
+                    <div className="rounded-2xl border border-[var(--theme-border)] bg-[var(--theme-bg)]/55 p-3">
+                      <p className="mb-3 font-outfit text-[9px] font-bold uppercase tracking-[0.16em] text-[var(--theme-text)]/50">
+                        Choisir la bonne fiche TMDB
+                      </p>
+                      <form onSubmit={handleTmdbSearch} className="space-y-2">
+                        <input
+                          value={tmdbQuery}
+                          onChange={(event) => setTmdbQuery(event.target.value)}
+                          placeholder="Titre du film"
+                          aria-label="Titre à rechercher sur TMDB"
+                          className="h-10 w-full rounded-xl border border-[var(--theme-border)] bg-[var(--theme-surface)] px-3 font-outfit text-xs text-[var(--theme-text)] outline-none focus:border-[var(--theme-accent)]"
+                        />
+                        <div className="flex gap-2">
+                          <input
+                            value={tmdbYear}
+                            onChange={(event) => setTmdbYear(event.target.value.replace(/\D/g, '').slice(0, 4))}
+                            placeholder="Année (facultative)"
+                            aria-label="Année de sortie TMDB"
+                            inputMode="numeric"
+                            className="h-10 min-w-0 flex-1 rounded-xl border border-[var(--theme-border)] bg-[var(--theme-surface)] px-3 font-outfit text-xs text-[var(--theme-text)] outline-none focus:border-[var(--theme-accent)]"
+                          />
+                          <button
+                            type="submit"
+                            disabled={tmdbSearching || !tmdbQuery.trim()}
+                            className="flex h-10 shrink-0 items-center gap-2 rounded-xl bg-[var(--theme-accent)] px-3 font-outfit text-[11px] font-semibold text-[var(--theme-action-ink)] disabled:opacity-50"
+                          >
+                            {tmdbSearching ? <LoaderCircle size={14} className="animate-spin" /> : <Search size={14} />}
+                            Rechercher
+                          </button>
+                        </div>
+                      </form>
+
+                      {tmdbError && <p role="status" className="mt-3 font-outfit text-[11px] text-rose-400">{tmdbError}</p>}
+                      {tmdbCandidates.length > 0 && (
+                        <div className="mt-3 max-h-56 space-y-2 overflow-y-auto">
+                          {tmdbCandidates.map((candidate) => (
+                            <button
+                              key={candidate.tmdbId}
+                              type="button"
+                              disabled={!candidate.affiche || tmdbSavingId !== null}
+                              onClick={(event) => handleTmdbCandidateSelect(candidate, event)}
+                              className="flex w-full items-center gap-3 rounded-xl border border-[var(--theme-border)] p-2 text-left transition hover:bg-[var(--theme-text)]/5 disabled:cursor-not-allowed disabled:opacity-45"
+                            >
+                              {candidate.affiche ? (
+                                <img src={candidate.affiche} alt="" className="h-14 w-10 shrink-0 rounded-md object-cover" />
+                              ) : (
+                                <span className="flex h-14 w-10 shrink-0 items-center justify-center rounded-md bg-[var(--theme-text)]/5"><Film size={16} /></span>
+                              )}
+                              <span className="min-w-0 flex-1">
+                                <span className="block truncate font-outfit text-xs font-semibold text-[var(--theme-text)]">{candidate.titre}</span>
+                                <span className="mt-1 block truncate font-outfit text-[10px] text-[var(--theme-text)]/50">
+                                  {[candidate.dateSortie?.slice(0, 4), candidate.titreOriginal !== candidate.titre ? candidate.titreOriginal : ''].filter(Boolean).join(' · ') || 'Année inconnue'}
+                                </span>
+                              </span>
+                              {tmdbSavingId === candidate.tmdbId ? <LoaderCircle size={15} className="animate-spin" /> : <Check size={15} className="opacity-45" />}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                      <button type="button" onClick={() => { setIsTmdbEditorOpen(false); setTmdbCandidates([]); setTmdbError(''); }} className="mt-3 w-full py-2 font-outfit text-[10px] text-[var(--theme-text)]/45">Annuler</button>
+                    </div>
+                  )}
+                </div>
+              )}
 
               {(film.salle || film.commentaire) && (
                 <div className="mt-4">

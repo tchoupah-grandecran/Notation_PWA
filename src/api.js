@@ -520,6 +520,34 @@ export const searchMovieByTitle = async (titre, annee) => {
   }
 };
 
+// Recherche multi-résultats pour permettre à l'utilisateur de corriger un mauvais rapprochement TMDB.
+export const searchTmdbCandidates = async (titre, annee) => {
+  const key = import.meta.env.VITE_TMDB_API_KEY;
+  const query = String(titre || '').trim();
+  if (!query) return [];
+  if (!key) throw new Error('La recherche TMDB est indisponible : clé API absente.');
+
+  const yearParam = String(annee || '').match(/\b\d{4}\b/)?.[0];
+  const yearFilter = yearParam ? `&year=${yearParam}` : '';
+  const res = await fetch(
+    `https://api.themoviedb.org/3/search/movie?api_key=${key}&query=${encodeURIComponent(query)}&language=fr-FR${yearFilter}`,
+  );
+  if (!res.ok) throw new Error(`TMDB ${res.status}`);
+  const json = await res.json();
+  const results = Array.isArray(json.results) ? json.results : [];
+  return results
+    .filter((movie) => !yearParam || movie.release_date?.startsWith(yearParam))
+    .sort((a, b) => String(b.release_date || '').localeCompare(String(a.release_date || '')))
+    .slice(0, 12)
+    .map((movie) => ({
+      tmdbId: movie.id,
+      titre: movie.title || movie.original_title || 'Film sans titre',
+      titreOriginal: movie.original_title || '',
+      dateSortie: movie.release_date || '',
+      affiche: movie.poster_path ? `https://image.tmdb.org/t/p/w342${movie.poster_path}` : null,
+    }));
+};
+
 // LA FONCTION PRINCIPALE EXPORTÉE
 // Règle : tout mail non lu est proposé à la notation (même si le film a déjà été noté par le passé).
 // Seule exception : un mail noté il y a moins de 3 min (Gmail n'a pas encore fini de le passer en "lu").
