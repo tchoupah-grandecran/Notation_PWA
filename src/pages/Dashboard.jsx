@@ -704,6 +704,9 @@ function CompareView({ allMetrics, onClose, setSelectedFilm }) {
 
   const reference = allMetrics[0];
   const secondary = allMetrics[1];
+  const periodCount = allMetrics.length;
+  const periodWord = periodCount === 2 ? 'Deux périodes' : `${periodCount} périodes`;
+  const storyWord = periodCount === 2 ? 'Deux histoires.' : `${periodCount} chapitres.`;
 
   const maxFilms = Math.max(
     ...allMetrics.map((m) => m.totalFilms),
@@ -1158,7 +1161,7 @@ function CompareView({ allMetrics, onClose, setSelectedFilm }) {
             <h2
               className="font-galinoy italic text-[24px] leading-none"
             >
-              Deux périodes.
+              {periodWord}.
             </h2>
           </div>
         </div>
@@ -1200,7 +1203,7 @@ function CompareView({ allMetrics, onClose, setSelectedFilm }) {
               className="font-outfit text-[11px] uppercase tracking-[.22em] mb-5"
               style={{ opacity: .45 }}
             >
-              Une histoire de cinéma
+              Ton récap cinéma · {periodCount} périodes
             </p>
 
             <h1
@@ -1211,7 +1214,7 @@ function CompareView({ allMetrics, onClose, setSelectedFilm }) {
                 letterSpacing: '-.07em',
               }}
             >
-              Deux périodes.
+              {periodWord}.
               <br />
               <span style={{ color: palette[0] }}>
                 Une même passion.
@@ -1242,7 +1245,7 @@ function CompareView({ allMetrics, onClose, setSelectedFilm }) {
                   >
                     {index === 0
                       ? 'Référence'
-                      : 'Comparaison'}
+                      : `Comparaison ${index}`}
                   </span>
 
                   <div>
@@ -1264,9 +1267,11 @@ function CompareView({ allMetrics, onClose, setSelectedFilm }) {
             <p
               className="font-outfit text-[18px] sm:text-[21px] leading-[1.35] mt-12 max-w-[600px]"
             >
-              Même passion, mais pas forcément le même rythme.
+              {periodCount === 2
+                ? 'Même passion, mais pas forcément le même rythme.'
+                : `${periodCount} périodes, ${allMetrics.reduce((sum, metric) => sum + metric.totalFilms, 0)} films au total. Voici les temps forts de ton parcours.`}
               <span style={{ color: palette[0], fontWeight: 800 }}>
-                {' '}Regardons ce qui change.
+                {' '}{periodCount === 2 ? 'Regardons ce qui change.' : 'Chaque période a son chapitre.'}
               </span>
             </p>
           </div>
@@ -1365,7 +1370,7 @@ function CompareView({ allMetrics, onClose, setSelectedFilm }) {
                     className="font-outfit text-[12px] mt-1"
                     style={{ opacity: .6 }}
                   >
-                    films entre les deux périodes
+                    films de différence avec la période de référence
                   </p>
                 </div>
 
@@ -2007,20 +2012,19 @@ function CompareView({ allMetrics, onClose, setSelectedFilm }) {
                   'clamp(4rem,14vw,9rem)',
               }}
             >
-              Deux histoires.
+              {storyWord}
             </h2>
 
             <p
               className="font-outfit text-[21px] sm:text-[28px] leading-[1.25] mt-10 max-w-[700px]"
             >
-              {reference.label} et{' '}
-              {secondary?.label || 'l’autre période'}{' '}
-              racontent deux moments différents de
-              ton parcours au cinéma.
+              {periodCount === 2
+                ? `${reference.label} et ${secondary?.label || 'l’autre période'} racontent deux moments différents de ton parcours au cinéma.`
+                : `De ${reference.label} à ${allMetrics[allMetrics.length - 1].label}, ces ${periodCount} périodes racontent les différentes étapes de ton parcours au cinéma.`}
             </p>
 
             <div
-              className="mt-12 grid grid-cols-2 gap-6"
+              className="mt-12 grid grid-cols-1 min-[420px]:grid-cols-2 lg:grid-cols-3 gap-6"
             >
               {allMetrics.map((metric, index) => (
                 <div key={metric.label}>
