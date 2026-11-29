@@ -309,7 +309,7 @@ export function FilmDetailModal({ film, onClose, ratingScale = 5, token, spreads
           <div
             className="film-card-inner relative w-full"
             style={{
-              aspectRatio: '2 / 3',
+              height: 'calc(min(88vw, 460px) * 1.5 + 108px)',
               transform: showDetails ? 'rotateY(180deg)' : 'rotateY(0deg)',
             }}
           >
@@ -318,9 +318,7 @@ export function FilmDetailModal({ film, onClose, ratingScale = 5, token, spreads
             aria-hidden={showDetails}
             inert={showDetails}
             className="film-card-face absolute inset-0 flex cursor-pointer flex-col overflow-hidden bg-[var(--theme-bg)]"
-            style={{
-              borderRadius: '24px 24px 0 0',
-            }}
+            style={{ borderRadius: 24 }}
           >
             <div
               className="relative min-h-0 w-full flex-1 overflow-hidden"
@@ -385,17 +383,43 @@ export function FilmDetailModal({ film, onClose, ratingScale = 5, token, spreads
                 </div>
               </div>
             </div>
-
+            <div className="flex h-[108px] shrink-0 flex-col justify-center gap-1.5 bg-[var(--theme-bg)] px-5 py-3">
+              <div ref={titleBoxRef} className="min-w-0">
+                <h2
+                  ref={titleRef}
+                  className="font-galinoy italic leading-none tracking-tight text-[var(--theme-text)]"
+                  style={{
+                    fontSize: `${titleSize}px`,
+                    lineHeight: 1.05,
+                    maxHeight: `${titleSize * titleMaxLines * 1.15}px`,
+                    overflow: 'hidden',
+                    whiteSpace: 'normal',
+                    wordBreak: 'normal',
+                    overflowWrap: 'normal',
+                  }}
+                >
+                  {title}
+                </h2>
+              </div>
+              <button
+                type="button"
+                aria-label={`Voir les détails de ${title}`}
+                className="flex w-fit items-center gap-1.5 py-0.5 font-outfit text-[11px] font-medium text-[var(--theme-text)]/65 transition-colors hover:text-[var(--theme-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-accent)]"
+              >
+                <RotateCcw size={12} aria-hidden="true" />
+                Voir les détails
+              </button>
+            </div>
           </section>
 
           {/* Verso : le commentaire puis les détails, présentés comme un souvenir. */}
           <section
             aria-hidden={!showDetails}
             inert={!showDetails}
-            className="film-card-face absolute inset-0 flex cursor-pointer flex-col overflow-hidden border border-[var(--theme-border)] bg-[var(--theme-surface)] text-[var(--theme-text)]"
+            className="film-card-face absolute inset-0 flex cursor-pointer flex-col overflow-hidden bg-[var(--theme-surface)] text-[var(--theme-text)]"
             style={{
               transform: 'rotateY(180deg)',
-              borderRadius: '24px 24px 0 0',
+              borderRadius: 24,
             }}
           >
             <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-5 pt-3 scrollbar-hide sm:px-8">
@@ -552,36 +576,21 @@ export function FilmDetailModal({ film, onClose, ratingScale = 5, token, spreads
                 </div>
               )}
             </div>
-          </section>
-          <CloseButton onClose={onClose} isDetails={showDetails} />
-          </div>
-
-          <div className="flex h-[108px] flex-col justify-center gap-1.5 rounded-b-[1.5rem] bg-[var(--theme-bg)] px-5 py-3">
-            <div ref={titleBoxRef} className="min-w-0">
-              <h2
-                ref={titleRef}
-                className="font-galinoy italic leading-none tracking-tight text-[var(--theme-text)]"
-                style={{
-                  fontSize: `${titleSize}px`,
-                  lineHeight: 1.05,
-                  maxHeight: `${titleSize * titleMaxLines * 1.15}px`,
-                  overflow: 'hidden',
-                  whiteSpace: 'normal',
-                  wordBreak: 'normal',
-                  overflowWrap: 'normal',
-                }}
-              >
+            <div className="flex h-16 shrink-0 items-center justify-between gap-3 bg-[var(--theme-bg)] px-4">
+              <h2 className="min-w-0 truncate font-galinoy text-[18px] italic leading-tight text-[var(--theme-text)]">
                 {title}
               </h2>
+              <button
+                type="button"
+                aria-label="Voir l’affiche"
+                className="flex shrink-0 items-center gap-1 font-outfit text-[10px] font-medium text-[var(--theme-text)]/65 transition-colors hover:text-[var(--theme-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-accent)]"
+              >
+                <RotateCcw size={11} aria-hidden="true" />
+                Voir l’affiche
+              </button>
             </div>
-            <button
-              type="button"
-              aria-label={showDetails ? 'Voir l’affiche' : `Voir les détails de ${title}`}
-              className="flex w-fit items-center gap-1.5 py-0.5 font-outfit text-[11px] font-medium text-[var(--theme-text)]/65 transition-colors hover:text-[var(--theme-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-accent)]"
-            >
-              <RotateCcw size={12} aria-hidden="true" />
-              {showDetails ? 'Voir l’affiche' : 'Voir les détails'}
-            </button>
+          </section>
+          <CloseButton onClose={onClose} isDetails={showDetails} />
           </div>
         </div>
       </div>
