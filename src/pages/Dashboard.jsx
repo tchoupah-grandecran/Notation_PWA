@@ -421,16 +421,26 @@ const computeMetrics = (periodView, periodValue, historyData, pricing) => {
 // ─────────────────────────────────────────────
 const CAPUCINES_MONTHS = [6, 7, 8, 9, 10, 11];
 const CAPUCINES_PER_MONTH = 6;
-const CAPUCINES_PER_YEAR = 36;
+const getCapucinesMonthsInYear = (year, currentYear, currentMonthIndex) => {
+  const lastMonth = year === currentYear ? currentMonthIndex + 1 : 12;
+  return CAPUCINES_MONTHS.filter((month) => month <= lastMonth).length;
+};
 
-const getCapucinesTotalForPeriod = (periodView, periodValue, availableYears) => {
-  if (periodView === 'all') return availableYears.length * CAPUCINES_PER_YEAR;
-  if (periodView === 'year') return CAPUCINES_PER_YEAR;
+const getCapucinesTotalForPeriod = (periodView, periodValue, availableYears, currentYear, currentMonthIndex) => {
+  if (periodView === 'all') {
+    return availableYears.reduce(
+      (total, year) => total + getCapucinesMonthsInYear(year, currentYear, currentMonthIndex) * CAPUCINES_PER_MONTH,
+      0,
+    );
+  }
+  if (periodView === 'year') {
+    return getCapucinesMonthsInYear(periodValue, currentYear, currentMonthIndex) * CAPUCINES_PER_MONTH;
+  }
   if (periodView === 'month') {
     const monthNum = parseInt(periodValue.split('-')[1], 10);
     return CAPUCINES_MONTHS.includes(monthNum) ? CAPUCINES_PER_MONTH : 0;
   }
-  return CAPUCINES_PER_YEAR;
+  return 0;
 };
 
 // ─────────────────────────────────────────────
@@ -2583,8 +2593,14 @@ export function Dashboard({
 
   const capucinesFilms = dashData.filter(f => f.capucine === true || f.capucine === 1 || String(f.capucine) === '1');
   const capucinesCount = capucinesFilms.length;
-  const capucinesTotalForPeriod = getCapucinesTotalForPeriod(dashView, dashView === 'month' ? activeMonth : activeYear, availableYears);
-  const isNonCapucinesMonth = dashView === 'month' && capucinesTotalForPeriod === 0;
+  const capucinesTotalForPeriod = getCapucinesTotalForPeriod(
+    dashView,
+    dashView === 'month' ? activeMonth : activeYear,
+    availableYears,
+    currentYear,
+    currentMonthIndex,
+  );
+  const shouldShowCapucinesSection = capucinesTotalForPeriod > 0;
   const capucinesPct = capucinesTotalForPeriod > 0
     ? Math.min(100, Math.round((capucinesCount / capucinesTotalForPeriod) * 100))
     : 0;
@@ -3264,12 +3280,13 @@ return (
         </>
       )}
 
-      <SectionDivider />
+      {shouldShowCapucinesSection && <>
+        <SectionDivider />
 
-      {/* ================================================================
-          09 — CAPUCINES
-      ================================================================ */}
-      <section className="relative overflow-hidden" style={{ backgroundColor: '#7E0000', color: '#FFFDF2' }}>
+        {/* ================================================================
+            09 — CAPUCINES
+        ================================================================ */}
+        <section className="relative overflow-hidden" style={{ backgroundColor: '#7E0000', color: '#FFFDF2' }}>
         <div className="px-6 pt-16 pb-14 max-w-[900px] mx-auto">
           <div className="flex items-start justify-between gap-5">
             <div>
@@ -3286,50 +3303,33 @@ return (
             </div>
           </div>
 
-          {isNonCapucinesMonth ? (
-            <div className="mt-12 max-w-[470px]">
-              <span className="font-galinoy italic text-[80px] leading-none" style={{ color: 'rgba(255,255,255,.2)' }}>
-                0
-              </span>
-              <p className="font-outfit text-[18px] leading-snug mt-2" style={{ opacity: .65 }}>
-                film de la sélection sur cette période.
-              </p>
-              <p className="font-outfit text-[12px] leading-relaxed mt-5" style={{ opacity: .4 }}>
-                La programmation Capucines se tient de juin à novembre.
-              </p>
+          <div className="mt-12">
+            <span
+              className="font-galinoy italic leading-none"
+              style={{ fontSize: 'clamp(5rem,18vw,9rem)', color: 'var(--theme-accent)' }}
+            >
+              {capucinesCount}
+            </span>
+            <span className="font-outfit text-[20px] ml-3" style={{ opacity: .7 }}>/ {capucinesTotalForPeriod}</span>
+          </div>
+
+          <p className="font-outfit text-[18px] leading-snug mt-4 max-w-[470px]">
+            film{capucinesCount > 1 ? 's' : ''} de la sélection vus
+            {dashView === 'all' ? ' au total' : ` en ${periodLabel}`}.
+          </p>
+
+          <p className="font-outfit text-[13px] leading-relaxed mt-5 max-w-[450px]" style={{ opacity: .65 }}>
+            Cela représente <strong style={{ color: '#fff' }}>{capucinesPct}%</strong> de la sélection disponible sur cette période.
+          </p>
+
+          {capucinesFilms.length > 0 && (
+            <div className="mt-10 -mx-6">
+              <StackedPosters films={capucinesFilms.slice(0, 200)} onSelectFilm={setSelectedFilm} />
             </div>
-          ) : (
-            <>
-              <div className="mt-12">
-                <span
-                  className="font-galinoy italic leading-none"
-                  style={{ fontSize: 'clamp(5rem,18vw,9rem)', color: 'var(--theme-accent)' }}
-                >
-                  {capucinesCount}
-                </span>
-                <span className="font-outfit text-[20px] ml-3" style={{ opacity: .7 }}>/ 6</span>
-              </div>
-
-              <p className="font-outfit text-[18px] leading-snug mt-4 max-w-[470px]">
-                film{capucinesCount > 1 ? 's' : ''} de la sélection vus
-                {dashView === 'all' ? ' au total' : ` en ${periodLabel}`}.
-              </p>
-
-              {capucinesTotalForPeriod > 0 && (
-                <p className="font-outfit text-[13px] leading-relaxed mt-5 max-w-[450px]" style={{ opacity: .65 }}>
-                  Cela représente <strong style={{ color: '#fff' }}>{capucinesPct}%</strong> de la sélection disponible sur cette période.
-                </p>
-              )}
-
-              {capucinesFilms.length > 0 && (
-                <div className="mt-10 -mx-6">
-                  <StackedPosters films={capucinesFilms.slice(0, 200)} onSelectFilm={setSelectedFilm} />
-                </div>
-              )}
-            </>
           )}
-        </div>
-      </section>
+          </div>
+        </section>
+      </>}
 
       {/* ================================================================
           10 — ARGENT
