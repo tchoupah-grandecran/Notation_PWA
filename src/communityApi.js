@@ -41,6 +41,9 @@ export const getMyCommunityProfile = async (profile = {}) => {
 /** Ajoute un ami via son code. → { friend, alreadyFriends } */
 export const addFriendByCode = (code) => call('add', { code });
 
+/** Vérifie le profil associé au code avant confirmation de l'ajout. */
+export const previewFriendByCode = (code) => call('preview', { code });
+
 /** Liste mes amis. → { friends: [{ friendCode, displayName, avatarUrl, since }] } */
 export const listFriends = () => call('list');
 

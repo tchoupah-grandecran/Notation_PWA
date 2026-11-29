@@ -45,6 +45,7 @@ function App() {
   const [spreadsheetIdInput, setSpreadsheetIdInput] = useState('');
   const [spreadsheetLinkError, setSpreadsheetLinkError] = useState('');
   const [activeTab,     setActiveTab]     = useState('home');
+  const [friendInviteCode, setFriendInviteCode] = useState(() => new URLSearchParams(window.location.search).get('friend') || '');
   const [scrollY,       setScrollY]       = useState(0);
   const [selectedFilm,  setSelectedFilm]  = useState(null);
   const [displayCount,  setDisplayCount]  = useState(15);
@@ -71,6 +72,17 @@ function App() {
     error: authError,
   } = useAuth();
   const didScanSessionRef = useRef(false);
+
+  useEffect(() => {
+    const inviteUrl = new URL(window.location.href);
+    if (!inviteUrl.searchParams.has('friend')) return;
+    inviteUrl.searchParams.delete('friend');
+    window.history.replaceState(window.history.state, '', `${inviteUrl.pathname}${inviteUrl.search}${inviteUrl.hash}`);
+  }, []);
+
+  useEffect(() => {
+    if (userToken && friendInviteCode) setActiveTab('community');
+  }, [userToken, friendInviteCode]);
 
   useEffect(() => {
     if (isNewAccount && spreadsheetId) setShowOnboarding(true);
@@ -212,6 +224,7 @@ function App() {
     setActiveTab(id);
     setHeaderRight(null); 
   }, []);
+  const consumeFriendInvite = useCallback(() => setFriendInviteCode(''), []);
 
   const handleLogout = () => {
     authLogout(); setFilms([]); setNextFilm(null); setPendingCount(0); invalidate();
@@ -382,6 +395,8 @@ const safeTab = activeTab === 'studio' && !isOwner ? 'home' : activeTab;
     userAvatar={prefs.userAvatar}
     historyData={historyData}
     ratingScale={prefs.ratingScale}
+    inviteCode={friendInviteCode}
+    onInviteConsumed={consumeFriendInvite}
   />
 )}
         {safeTab === 'studio' && (

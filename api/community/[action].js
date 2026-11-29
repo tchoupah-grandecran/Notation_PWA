@@ -81,6 +81,31 @@ async function add(account, body, res) {
   });
 }
 
+/* POST /api/community/preview   Body : { code }
+   Vérifie le profil du code sans créer encore de lien d'amitié. */
+async function preview(account, body, res) {
+  const sql = db();
+  const code = normalizeFriendCode(body.code);
+  if (code.length !== 8) return res.status(400).json({ error: 'Code ami invalide.' });
+
+  const rows = await sql`
+    SELECT google_sub, friend_code, display_name, avatar_url
+    FROM community_profiles WHERE friend_code = ${code}`;
+  const friend = rows[0];
+  if (!friend) return res.status(404).json({ error: 'Aucun profil ne correspond à ce code.' });
+  if (friend.google_sub === account.google_sub) {
+    return res.status(400).json({ error: 'Ceci est ton propre code.' });
+  }
+
+  const existing = await sql`
+    SELECT 1 FROM friendships
+    WHERE (user_a = LEAST(${account.google_sub}::text, ${friend.google_sub}::text)
+       AND user_b = GREATEST(${account.google_sub}::text, ${friend.google_sub}::text))
+    LIMIT 1`;
+
+  return res.status(200).json({ friend: toPublic(friend), alreadyFriends: existing.length > 0 });
+}
+
 /* POST /api/community/list */
 async function list(account, _body, res) {
   const sql = db();
@@ -444,7 +469,7 @@ async function compare(account, body, res) {
   });
 }
 
-const ACTIONS = { me, add, list, remove, activity, feed, stats, compare, react };
+const ACTIONS = { me, preview, add, list, remove, activity, feed, stats, compare, react };
 
 export default async function handler(req, res) {
   addNoStoreHeaders(res);

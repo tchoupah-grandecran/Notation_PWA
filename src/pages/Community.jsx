@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Check, Copy, Film, Share2, UserPlus, Users, X } from 'lucide-react';
+import { QRCodeSVG } from 'qrcode.react';
 import { CompareView } from '../components/CompareView';
 import { FeedGroup, FeedSkeleton } from '../components/FeedPost';
 import { buildFeedGroups, withReaction } from '../communityStats';
@@ -9,6 +10,7 @@ import {
   getFeed,
   getMyCommunityProfile,
   listFriends,
+  previewFriendByCode,
   reactToActivities,
   removeFriend,
   syncActivity,
@@ -18,6 +20,12 @@ import {
 const ACTION_STYLE = {
   background: 'linear-gradient(var(--theme-action-bg), var(--theme-action-bg)) padding-box, var(--theme-accent-gradient) border-box',
   color: 'var(--theme-action-ink)',
+};
+
+const normalizeFriendCode = (value) => String(value || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+const formatFriendCode = (value) => {
+  const code = normalizeFriendCode(value);
+  return code.length === 8 ? `${code.slice(0, 4)}-${code.slice(4)}` : String(value || '').toUpperCase();
 };
 
 const PAGE_CSS = `
@@ -137,13 +145,22 @@ function ProfileButton({ name, url, onClick }) {
 /* ─── Pop-up de partage : mon code, ajout, liste d'amis ───────────── */
 function ShareModal({
   onClose, status, loadError, onRetry, me, friends,
-  codeInput, setCodeInput, adding, onAdd, feedback, onRemove,
+  codeInput, onCodeChange, adding, previewing, friendPreview, previewedCode,
+  onPreview, onConfirmAdd, feedback, onRemove,
 }) {
   const dialogRef = useRef(null);
   const closeRef = useRef(null);
   const triggerRef = useRef(null);
   const [copied, setCopied] = useState(false);
   const canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
+  const inviteUrl = useMemo(() => {
+    if (!me || typeof window === 'undefined') return '';
+    const url = new URL(window.location.href);
+    url.search = '';
+    url.hash = '';
+    url.searchParams.set('friend', String(me.friendCode).replace(/[^A-Z0-9]/gi, ''));
+    return url.toString();
+  }, [me]);
 
   useEffect(() => {
     triggerRef.current = document.activeElement;
@@ -191,7 +208,7 @@ function ShareModal({
   const shareCode = async () => {
     if (!me) return;
     try {
-      await navigator.share({ text: `Rejoins-moi sur Grand Écran ! Mon code ami : ${me.friendCode}` });
+      await navigator.share({ title: 'Grand Écran', text: `Ajoute-moi sur Grand Écran ! Mon code ami : ${me.friendCode}`, url: inviteUrl });
     } catch {
       /* partage annulé */
     }
@@ -259,6 +276,10 @@ function ShareModal({
                 <p className="mt-1 text-center font-outfit text-[11px] text-[var(--theme-text-secondary)]">
                   Donne ce code à tes amis pour qu’ils t’ajoutent.
                 </p>
+                <div className="mx-auto mt-4 w-fit rounded-2xl bg-white p-3 shadow-sm" aria-label="QR code d’invitation">
+                  <QRCodeSVG value={inviteUrl} size={144} level="M" title={`Invitation à rejoindre ${me.displayName || 'un ami'} sur Grand Écran`} />
+                </div>
+                <p className="mt-2 text-center font-outfit text-[10px] text-[var(--theme-text-secondary)]">À scanner pour ouvrir l’invitation</p>
                 <div className="mt-4 flex justify-center gap-2">
                   <button type="button" onClick={copyCode} className={outlineButton}>
                     {copied ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
@@ -277,29 +298,49 @@ function ShareModal({
             {/* AJOUTER UN AMI */}
             <div>
               <SectionLabel className="ml-1">Ajouter un ami</SectionLabel>
-              <form onSubmit={onAdd} className="flex gap-2">
+              <form onSubmit={onPreview} className="flex gap-2">
                 <input
                   value={codeInput}
-                  onChange={(e) => setCodeInput(e.target.value.toUpperCase())}
+                  onChange={(e) => onCodeChange(e.target.value.toUpperCase())}
                   placeholder="XXXX-XXXX"
                   maxLength={9}
                   autoCapitalize="characters"
                   autoComplete="off"
                   autoCorrect="off"
                   spellCheck={false}
+                  disabled={adding}
                   aria-label="Code ami"
                   className="min-h-12 min-w-0 flex-1 rounded-2xl border border-[var(--theme-border)] bg-[var(--theme-bg)] px-4 text-center font-mono text-sm font-semibold tracking-[0.2em] text-[var(--theme-text)] outline-none focus:border-[var(--theme-accent)] focus:ring-2 focus:ring-[var(--theme-accent)]/30"
                 />
                 <button
                   type="submit"
-                  disabled={adding || !codeInput.trim()}
+                  disabled={previewing || adding || codeInput.replace(/[^A-Z0-9]/gi, '').length !== 8}
                   className="flex min-h-12 items-center gap-2 rounded-2xl border-2 border-transparent px-4 font-outfit text-[10px] font-black uppercase tracking-widest active:scale-95 transition-transform disabled:opacity-40"
                   style={ACTION_STYLE}
                 >
                   <UserPlus size={14} aria-hidden="true" />
-                  {adding ? '…' : 'Ajouter'}
+                  {previewing ? '…' : 'Vérifier'}
                 </button>
               </form>
+              {friendPreview && previewedCode === codeInput.replace(/[^A-Z0-9]/gi, '') && (
+                <div className="mt-3 rounded-2xl border border-[var(--theme-border)] bg-[var(--theme-bg)] p-4">
+                  <div className="flex items-center gap-3">
+                    <FriendAvatar name={friendPreview.friend.displayName} url={friendPreview.friend.avatarUrl} size={44} />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate font-outfit text-[14px] font-bold text-[var(--theme-text)]">{friendPreview.friend.displayName || 'Cinéphile'}</p>
+                      <p className="font-outfit text-[10px] text-[var(--theme-text-secondary)]">Code {friendPreview.friend.friendCode}</p>
+                    </div>
+                    <Check size={17} className="text-emerald-500" aria-hidden="true" />
+                  </div>
+                  {friendPreview.alreadyFriends ? (
+                    <p className="mt-3 text-center font-outfit text-[11px] text-[var(--theme-text-secondary)]">Cette personne est déjà dans ta liste d’amis.</p>
+                  ) : (
+                    <button type="button" onClick={onConfirmAdd} disabled={adding} className="mt-3 flex min-h-11 w-full items-center justify-center gap-2 rounded-full border-2 border-transparent px-4 font-outfit text-[10px] font-black uppercase tracking-widest active:scale-95 transition-transform disabled:opacity-50" style={ACTION_STYLE}>
+                      <UserPlus size={14} aria-hidden="true" /> {adding ? 'Ajout…' : 'Confirmer l’ajout'}
+                    </button>
+                  )}
+                </div>
+              )}
               {feedback && (
                 <p
                   role={feedback.type === 'error' ? 'alert' : 'status'}
@@ -358,7 +399,7 @@ function ShareModal({
 }
 
 /* ─── Page ────────────────────────────────────────────────────────── */
-export function Community({ userName, userAvatar, historyData, ratingScale }) {
+export function Community({ userName, userAvatar, historyData, ratingScale, inviteCode = '', onInviteConsumed }) {
   const [activeSubTab, setActiveSubTab] = useState('activity'); // activity | compare
   const [slideDir, setSlideDir] = useState(null); // null | 'left' | 'right'
   const swipeRef = useRef(null);
@@ -372,9 +413,21 @@ export function Community({ userName, userAvatar, historyData, ratingScale }) {
   const [loadError, setLoadError] = useState('');
   const [codeInput, setCodeInput] = useState('');
   const [adding, setAdding] = useState(false);
+  const [previewing, setPreviewing] = useState(false);
+  const [friendPreview, setFriendPreview] = useState(null);
+  const [previewedCode, setPreviewedCode] = useState('');
+  const [pendingInviteCode, setPendingInviteCode] = useState('');
   const [feedback, setFeedback] = useState(null); // { type: 'ok' | 'error', text }
+  const previewRequestRef = useRef(0);
 
-  const closeShare = useCallback(() => setShowShare(false), []);
+  const closeShare = useCallback(() => {
+    previewRequestRef.current += 1;
+    setShowShare(false);
+    setPendingInviteCode('');
+    setPreviewing(false);
+    setFriendPreview(null);
+    setPreviewedCode('');
+  }, []);
   const groups = useMemo(
     () => buildFeedGroups({ items: feed || [], historyData, ratingScale, myReactions }),
     [feed, historyData, ratingScale, myReactions]
@@ -382,8 +435,22 @@ export function Community({ userName, userAvatar, historyData, ratingScale }) {
 
   const openShare = useCallback(() => {
     setFeedback(null);
+    setFriendPreview(null);
+    setPreviewedCode('');
     setShowShare(true);
   }, []);
+
+  useEffect(() => {
+    if (!inviteCode) return;
+    const normalized = normalizeFriendCode(inviteCode);
+    setCodeInput(formatFriendCode(inviteCode));
+    setFriendPreview(null);
+    setPreviewedCode('');
+    setFeedback(null);
+    setPendingInviteCode(normalized.length === 8 ? normalized : '');
+    setShowShare(true);
+    onInviteConsumed?.();
+  }, [inviteCode, onInviteConsumed]);
 
   const loadFeed = useCallback(async () => {
     setFeedError(false);
@@ -460,19 +527,51 @@ export function Community({ userName, userAvatar, historyData, ratingScale }) {
     };
   }, [status, historyData, ratingScale, loadFeed]);
 
-  const handleAdd = async (event) => {
+  const handleCodeChange = (value) => {
+    previewRequestRef.current += 1;
+    setCodeInput(value);
+    setFriendPreview(null);
+    setPreviewedCode('');
+    setPendingInviteCode('');
+    setPreviewing(false);
+    setFeedback(null);
+  };
+
+  const handlePreview = async (event) => {
     event.preventDefault();
-    if (!codeInput.trim() || adding) return;
+    const code = normalizeFriendCode(codeInput);
+    if (code.length !== 8 || previewing || adding) return;
+    setPendingInviteCode('');
+    setPreviewing(true);
+    setFeedback(null);
+    setFriendPreview(null);
+    const requestId = ++previewRequestRef.current;
+    try {
+      const result = await previewFriendByCode(code);
+      if (requestId !== previewRequestRef.current) return;
+      setFriendPreview(result);
+      setPreviewedCode(code);
+      if (result.alreadyFriends) setFeedback({ type: 'ok', text: 'Cette personne est déjà dans ta liste d’amis.' });
+    } catch (err) {
+      if (requestId === previewRequestRef.current) setFeedback({ type: 'error', text: err.message || 'Impossible de vérifier ce code.' });
+    } finally {
+      if (requestId === previewRequestRef.current) setPreviewing(false);
+    }
+  };
+
+  const handleConfirmAdd = async () => {
+    if (!friendPreview || previewedCode !== normalizeFriendCode(codeInput) || adding) return;
+    previewRequestRef.current += 1;
     setAdding(true);
     setFeedback(null);
     try {
-      const { friend, alreadyFriends } = await addFriendByCode(codeInput);
+      const { friend, alreadyFriends } = await addFriendByCode(previewedCode);
       const name = friend.displayName || 'Cet ami';
-      setFeedback({
-        type: 'ok',
-        text: alreadyFriends ? `${name} est déjà dans ta liste.` : `${name} a été ajouté !`,
-      });
+      setFeedback({ type: 'ok', text: alreadyFriends ? `${name} est déjà dans ta liste.` : `${name} a été ajouté !` });
       setCodeInput('');
+      setFriendPreview(null);
+      setPreviewedCode('');
+      setPendingInviteCode('');
       const { friends: list } = await listFriends();
       setFriends(list);
       void loadFeed();
@@ -482,6 +581,30 @@ export function Community({ userName, userAvatar, historyData, ratingScale }) {
       setAdding(false);
     }
   };
+
+  useEffect(() => {
+    if (!pendingInviteCode || status !== 'ready' || !showShare) return undefined;
+    let active = true;
+    const requestId = ++previewRequestRef.current;
+    setPreviewing(true);
+    setFriendPreview(null);
+    setPreviewedCode('');
+    setFeedback(null);
+    previewFriendByCode(pendingInviteCode)
+      .then((result) => {
+        if (!active || requestId !== previewRequestRef.current) return;
+        setFriendPreview(result);
+        setPreviewedCode(pendingInviteCode);
+        if (result.alreadyFriends) setFeedback({ type: 'ok', text: 'Cette personne est déjà dans ta liste d’amis.' });
+      })
+      .catch((err) => {
+        if (active && requestId === previewRequestRef.current) setFeedback({ type: 'error', text: err.message || 'Impossible de vérifier ce code.' });
+      })
+      .finally(() => {
+        if (active && requestId === previewRequestRef.current) setPreviewing(false);
+      });
+    return () => { active = false; };
+  }, [pendingInviteCode, status, showShare]);
 
   const handleRemove = async (friend) => {
     if (!window.confirm(`Retirer ${friend.displayName || 'cet ami'} de ta liste ?`)) return;
@@ -730,9 +853,13 @@ export function Community({ userName, userAvatar, historyData, ratingScale }) {
           me={me}
           friends={friends}
           codeInput={codeInput}
-          setCodeInput={setCodeInput}
+          onCodeChange={handleCodeChange}
           adding={adding}
-          onAdd={handleAdd}
+          previewing={previewing}
+          friendPreview={friendPreview}
+          previewedCode={previewedCode}
+          onPreview={handlePreview}
+          onConfirmAdd={handleConfirmAdd}
           feedback={feedback}
           onRemove={handleRemove}
         />
