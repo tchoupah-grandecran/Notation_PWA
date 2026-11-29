@@ -3,13 +3,12 @@ import React from 'react';
 /**
  * Composant réutilisable pour afficher un tag IMAX si la séance est IMAX.
  * @param {string} salle - Le nom de la salle.
- * @param {string} commentaire - Le commentaire de la séance.
  * @returns {JSX.Element|null} - Le tag IMAX ou null.
  */
-export function ImaxTag({ salle, commentaire, compact = false }) {
-  // Logique de détection : on cherche "IMAX" dans salle ou commentaire
-  const isImax = (salle && salle.toUpperCase().includes('IMAX')) ||
-                 (commentaire && commentaire.toUpperCase().includes('IMAX'));
+export function ImaxTag({ salle, compact = false }) {
+  // Le tag dépend uniquement de la salle, jamais du commentaire du film.
+  const normalizedRoom = String(salle || '').trim().replace(/\s+/g, ' ').toLocaleLowerCase('fr-FR');
+  const isImax = normalizedRoom === 'salle imax';
 
   if (!isImax) return null;
 

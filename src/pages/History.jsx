@@ -97,7 +97,7 @@ function FeatureCard({ film, onClick, onAddPoster, isUploadingPoster, tmdbLookup
                     {film.genre}
                   </span>
                 )}
-                <ImaxTag salle={film.salle} commentaire={film.commentaire} />
+                <ImaxTag salle={film.salle} />
               </div>
               <h3 className="font-galinoy text-white text-2xl italic leading-[0.85]">{film.titre}</h3>
               <span className="film-pill mt-3 border border-white/15 bg-black/20 font-outfit font-semibold tracking-wide text-white/70 backdrop-blur-md">{film.date}</span>
@@ -152,7 +152,7 @@ function FeatureCard({ film, onClick, onAddPoster, isUploadingPoster, tmdbLookup
                   {film.genre}
                 </span>
               )}
-              <ImaxTag salle={film.salle} commentaire={film.commentaire} />
+              <ImaxTag salle={film.salle} />
             </div>
             <h3 className="font-galinoy text-white text-2xl italic leading-[0.85]">{film.titre}</h3>
             <span className="film-pill mt-3 border border-white/15 bg-black/20 font-outfit font-semibold tracking-wide text-white/70 backdrop-blur-md">{film.date}</span>
@@ -191,7 +191,7 @@ function StandardRow({ film, onClick, onAddPoster, isUploadingPoster, tmdbLookup
             {film.date && <span className="film-pill film-pill-compact border border-[var(--theme-border)] bg-[var(--theme-surface)] font-outfit font-medium text-[var(--theme-text-secondary)]">{film.date}</span>}
             {film.genre && <span title={film.genre} className="film-pill film-pill-compact max-w-28 truncate border border-[var(--theme-border)] bg-[var(--theme-surface)] font-outfit font-medium text-[var(--theme-text-secondary)]">{film.genre}</span>}
             {film.coupDeCoeur && <span className="film-pill film-pill-compact border border-[var(--theme-border)] bg-[var(--theme-surface)] text-[var(--theme-accent)]" aria-label="Coup de cœur"><ChubbyHeart className="h-3 w-3" /></span>}
-            <ImaxTag salle={film.salle} commentaire={film.commentaire} compact />
+            <ImaxTag salle={film.salle} compact />
           </div>
         </div>
         {noteDisplay && (

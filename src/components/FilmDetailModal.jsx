@@ -391,7 +391,7 @@ export function FilmDetailModal({ film, onClose, ratingScale = 5, token, spreads
                   </span>
                 )}
 
-                <ImaxTag salle={film.salle} commentaire={film.commentaire} />
+                <ImaxTag salle={film.salle} />
 
                 {isMarked(film.coupDeCoeur) && (
                   <span className="film-pill border border-red-200/30 bg-black/25 font-outfit font-semibold uppercase tracking-wide text-white/90 backdrop-blur-md">
@@ -557,9 +557,9 @@ export function FilmDetailModal({ film, onClose, ratingScale = 5, token, spreads
                 </div>
               )}
 
-              {(film.salle || film.commentaire) && (
+              {film.salle && (
                 <div className="mt-4">
-                  <ImaxTag salle={film.salle} commentaire={film.commentaire} />
+                  <ImaxTag salle={film.salle} />
                 </div>
               )}
             </div>
