@@ -319,18 +319,12 @@ export function FilmDetailModal({ film, onClose, ratingScale = 5, token, spreads
             inert={showDetails}
             className="film-card-face absolute inset-0 flex cursor-pointer flex-col overflow-hidden bg-[var(--theme-bg)]"
             style={{
-              borderTopLeftRadius: 24,
-              borderTopRightRadius: 24,
-              clipPath: 'inset(0 round 24px 24px 0 0)',
+              borderRadius: '24px 24px 0 0',
             }}
           >
             <div
               className="relative min-h-0 w-full flex-1 overflow-hidden"
-              style={{
-                borderTopLeftRadius: 24,
-                borderTopRightRadius: 24,
-                clipPath: 'inset(0 round 24px 24px 0 0)',
-              }}
+              style={{ borderRadius: '24px 24px 0 0' }}
             >
               <SmartPoster
                 afficheInitiale={film.affiche}
@@ -401,9 +395,7 @@ export function FilmDetailModal({ film, onClose, ratingScale = 5, token, spreads
             className="film-card-face absolute inset-0 flex cursor-pointer flex-col overflow-hidden border border-[var(--theme-border)] bg-[var(--theme-surface)] text-[var(--theme-text)]"
             style={{
               transform: 'rotateY(180deg)',
-              borderTopLeftRadius: 24,
-              borderTopRightRadius: 24,
-              clipPath: 'inset(0 round 24px 24px 0 0)',
+              borderRadius: '24px 24px 0 0',
             }}
           >
             <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-5 pt-3 scrollbar-hide sm:px-8">
