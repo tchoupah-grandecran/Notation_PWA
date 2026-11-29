@@ -267,11 +267,10 @@ export function FilmDetailModal({ film, onClose, ratingScale = 5, token, spreads
         aria-modal="true"
         aria-label={`Souvenir de séance : ${title}`}
         tabIndex={-1}
-        className="film-card-scene relative z-[1] my-auto flex shrink-0 flex-col gap-2 overflow-visible"
+        className="film-card-scene relative z-[1] my-auto flex shrink-0 flex-col gap-2 overflow-visible rounded-[2rem] border border-[var(--theme-border)] bg-[var(--theme-bg)] p-3 shadow-[0_32px_90px_rgba(0,0,0,.6)]"
         style={{
           width: 'min(88vw, 460px)',
-          height:
-            'min(calc(132vw + 112px), 802px, calc(100dvh - 2.5rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)))',
+          height: 'auto',
           perspective: '1600px',
         }}
       >
@@ -290,7 +289,7 @@ export function FilmDetailModal({ film, onClose, ratingScale = 5, token, spreads
         `}</style>
 
         {/* Titre unique, dimensionné selon sa longueur et la largeur disponible. */}
-        <div className="flex min-h-11 shrink-0 items-center gap-3">
+        <div className="flex min-h-[5.5rem] shrink-0 items-center gap-3 px-1">
           <div ref={titleBoxRef} className="min-w-0 flex-1">
             <h2
               ref={titleRef}
@@ -320,8 +319,11 @@ export function FilmDetailModal({ film, onClose, ratingScale = 5, token, spreads
         </div>
 
         <div
-          className="film-card-inner relative z-0 min-h-0 w-full flex-1 rounded-[1.8rem]"
-          style={{ transform: showDetails ? 'rotateY(180deg)' : 'rotateY(0deg)' }}
+          className="film-card-inner relative z-0 w-full shrink-0 overflow-hidden rounded-[1.8rem]"
+          style={{
+            aspectRatio: '2 / 3',
+            transform: showDetails ? 'rotateY(180deg)' : 'rotateY(0deg)',
+          }}
         >
           {/* Recto : l’affiche devient la couverture du souvenir. */}
           <section
@@ -342,8 +344,7 @@ export function FilmDetailModal({ film, onClose, ratingScale = 5, token, spreads
               />
             </div>
 
-            <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-transparent via-35% to-black/90" />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent" />
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[22%] bg-gradient-to-t from-black/65 to-transparent" />
 
             {/* Calque des gélules : disparaît plus tôt au retournement. */}
             <div className="pointer-events-none absolute inset-0" style={overlayStyle}>
@@ -355,50 +356,23 @@ export function FilmDetailModal({ film, onClose, ratingScale = 5, token, spreads
                   right: POSTER_INSET,
                 }}
               >
-                {film.numero && (
-                  <span className="film-pill border border-white/25 bg-black/25 font-outfit font-bold uppercase tracking-[0.12em] text-white/90 backdrop-blur-md">
-                    Séance n° {film.numero}
-                  </span>
-                )}
                 {isMarked(film.capucine) && <CapucinePill />}
-
-                {film.date && (
-                  <span className="film-pill border border-white/25 bg-black/25 font-outfit font-semibold tracking-wide text-white/90 backdrop-blur-md">
-                    <CalendarDays size={12} aria-hidden="true" />
-                    {film.date}
-                  </span>
-                )}
               </div>
 
               <div
                 className="absolute flex flex-wrap items-center gap-2"
                 style={{
-                  bottom: POSTER_INSET,
+                  bottom: 16,
                   left: POSTER_INSET,
                   right: POSTER_INSET,
                 }}
               >
-                {film.genre && (
-                  <span className={`film-pill border bg-black/30 font-outfit font-bold uppercase tracking-[0.1em] backdrop-blur-md ${genreClass}`}>
-                    {film.genre}
-                  </span>
-                )}
-
-                {note && (
-                  <span className="film-pill border border-white/30 bg-black/30 text-white backdrop-blur-md">
-                    <span className="font-galinoy text-[1rem] italic leading-none">{note}</span>
-                    <span className="ml-1 font-outfit text-[9px] text-white/70">/{ratingScale}</span>
-                  </span>
-                )}
-
-                <ImaxTag salle={film.salle} />
-
-                {isMarked(film.coupDeCoeur) && (
-                  <span className="film-pill border border-red-200/30 bg-black/25 font-outfit font-semibold uppercase tracking-wide text-white/90 backdrop-blur-md">
-                    <ChubbyHeart className="h-3 w-3 text-rose-300" />
-                    Coup de cœur
-                  </span>
-                )}
+                <span className="flex items-center gap-2 font-outfit text-[11px] font-medium tracking-wide text-white drop-shadow-[0_1px_3px_rgba(0,0,0,.8)]">
+                  {film.genre && <span>{film.genre}</span>}
+                  {film.genre && note && <span className="opacity-60">·</span>}
+                  {note && <span>{note}/{ratingScale}</span>}
+                  {isMarked(film.coupDeCoeur) && <ChubbyHeart className="h-3 w-3 text-rose-200" />}
+                </span>
               </div>
             </div>
           </section>
