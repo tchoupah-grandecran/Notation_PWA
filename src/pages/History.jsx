@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react';
 import { GENRE_COLORS } from '../constants';
 import { SmartPoster } from '../components/SmartPoster';
+import { CapucinePill } from '../components/CapucinePill';
 import { SlidersHorizontal, X, Ticket, LoaderCircle } from 'lucide-react';
 import { ImaxTag } from '../components/ImaxTag';
 import { DataStateNotice } from '../components/DataStateNotice';
@@ -13,13 +14,6 @@ const ChubbyHeart = ({ className }) => (
   <svg viewBox="0 0 24 24" fill="currentColor" className={className}>
     <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
   </svg>
-);
-
-const CapucinePill = () => (
-  <div className="flex items-center gap-1.5 bg-white px-3 py-1 rounded-full shadow-sm border border-gray-100 w-fit">
-    <img src="https://i.imgur.com/lg1bkrO.png" className="w-3 h-3 object-contain" alt="Capucines" />
-    <span className="text-[9px] font-black uppercase tracking-wider text-[#800020]">Capucines</span>
-  </div>
 );
 
 const FavoriPill = () => (
@@ -83,13 +77,15 @@ function FeatureCard({ film, onClick, onAddPoster, isUploadingPoster, tmdbLookup
         >
           <div className="flex flex-col gap-2">
             {film.coupDeCoeur && <FavoriPill />}
-            {film.capucine && <CapucinePill />}
           </div>
-          {film.numero && (
-            <span className="bg-black/20 backdrop-blur-md border border-white/10 text-white/90 text-[10px] font-black px-3 py-1.5 rounded-full tracking-[0.2em]">
-              #{film.numero}
-            </span>
-          )}
+          <div className="flex items-center gap-2">
+            {film.numero && (
+              <span className="bg-black/20 backdrop-blur-md border border-white/10 text-white/90 text-[10px] font-black px-3 py-1.5 rounded-full tracking-[0.2em]">
+                #{film.numero}
+              </span>
+            )}
+            {isMarked(film.capucine) && <CapucinePill />}
+          </div>
         </div>
         <div className="absolute bottom-0 left-0 right-0 p-8 pt-20">
           <div className="flex items-end justify-between gap-6">
@@ -136,13 +132,15 @@ function FeatureCard({ film, onClick, onAddPoster, isUploadingPoster, tmdbLookup
       <div className="absolute top-6 left-6 right-6 flex justify-between items-start z-10">
         <div className="flex flex-col gap-2">
           {film.coupDeCoeur && <FavoriPill />}
-          {film.capucine && <CapucinePill />}
         </div>
-        {film.numero && (
-          <span className="bg-black/20 backdrop-blur-md border border-white/10 text-white/90 text-[10px] font-black px-3 py-1.5 rounded-full tracking-[0.2em]">
-            #{film.numero}
-          </span>
-        )}
+        <div className="flex items-center gap-2">
+          {film.numero && (
+            <span className="bg-black/20 backdrop-blur-md border border-white/10 text-white/90 text-[10px] font-black px-3 py-1.5 rounded-full tracking-[0.2em]">
+              #{film.numero}
+            </span>
+          )}
+          {isMarked(film.capucine) && <CapucinePill />}
+        </div>
       </div>
       <div className="absolute bottom-0 left-0 right-0 p-8 pt-20">
         <div className="flex items-end justify-between gap-6">
@@ -183,15 +181,15 @@ function StandardRow({ film, onClick, onAddPoster, isUploadingPoster, tmdbLookup
           <SmartPoster afficheInitiale={film.affiche} titre={film.titre} className="w-full h-full object-cover" onMissingPosterClick={onAddPoster} isUploadingPoster={isUploadingPoster} disableTmdbFallback tmdbLookupStatus={tmdbLookupStatus} />
         </div>
         <div className="min-w-0">
-          <span className="text-[9px] font-black text-[var(--theme-text)] opacity-30 tracking-widest block mb-1">
-            #{film.numero}
-          </span>
+          <div className="mb-1 flex items-center gap-2">
+            <span className="text-[9px] font-black text-[var(--theme-text)] opacity-30 tracking-widest">#{film.numero}</span>
+            {isMarked(film.capucine) && <CapucinePill compact />}
+          </div>
           <p className="font-outfit text-[15px] font-semibold leading-snug text-[var(--theme-text)]">{film.titre}</p>
           <div className="flex items-center gap-3 mt-1.5">
             <span className="text-[11px] font-medium text-[var(--theme-text-secondary)] opacity-60">{film.date}</span>
             <div className="flex items-center gap-2">
               <div className="flex items-center gap-2">
-                {film.capucine && <img src="https://i.imgur.com/lg1bkrO.png" className="w-3 h-3 object-contain" alt="" />}
                 {film.coupDeCoeur && <ChubbyHeart className="w-3.5 h-3.5 text-[var(--theme-accent)]" />}
                 <span className="text-[11px] text-[var(--theme-text-secondary)] font-medium">{film.genre}</span>
                 <ImaxTag salle={film.salle} commentaire={film.commentaire} />

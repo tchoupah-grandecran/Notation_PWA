@@ -1,6 +1,7 @@
 import { createElement, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { GENRE_COLORS } from '../constants';
 import { SmartPoster } from './SmartPoster';
+import { CapucinePill } from './CapucinePill';
 import { ImaxTag } from './ImaxTag';
 import {
   Armchair,
@@ -359,6 +360,7 @@ export function FilmDetailModal({ film, onClose, ratingScale = 5, token, spreads
                     Séance n° {film.numero}
                   </span>
                 )}
+                {isMarked(film.capucine) && <CapucinePill compact />}
 
                 {film.date && (
                   <span className="flex items-center gap-1.5 rounded-full border border-white/25 bg-black/25 px-3 py-2 font-outfit text-[9px] font-semibold tracking-wide text-white/90 backdrop-blur-md">
@@ -390,17 +392,6 @@ export function FilmDetailModal({ film, onClose, ratingScale = 5, token, spreads
                 )}
 
                 <ImaxTag salle={film.salle} commentaire={film.commentaire} />
-
-                {isMarked(film.capucine) && (
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-black/25 px-2 py-2 font-outfit text-[8px] font-semibold uppercase tracking-wide text-white/90 backdrop-blur-md">
-                    <img
-                      src="https://i.imgur.com/lg1bkrO.png"
-                      className="h-3 w-3 object-contain"
-                      alt=""
-                    />
-                    Capucines
-                  </span>
-                )}
 
                 {isMarked(film.coupDeCoeur) && (
                   <span className="inline-flex items-center gap-1.5 rounded-full border border-red-200/30 bg-black/25 px-2 py-2 font-outfit text-[8px] font-semibold uppercase tracking-wide text-white/90 backdrop-blur-md">
@@ -443,13 +434,7 @@ export function FilmDetailModal({ film, onClose, ratingScale = 5, token, spreads
                   <ChubbyHeart className="h-4 w-4 text-rose-500" />
                 )}
 
-                {isMarked(film.capucine) && (
-                  <img
-                    src="https://i.imgur.com/lg1bkrO.png"
-                    className="h-4 w-4 object-contain"
-                    alt="Séance avec Capucine"
-                  />
-                )}
+                {isMarked(film.capucine) && <CapucinePill compact />}
               </div>
 
               {film.commentaire ? (
