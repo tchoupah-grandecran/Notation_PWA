@@ -2,7 +2,7 @@ import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react'
 import { GENRE_COLORS } from '../constants';
 import { SmartPoster } from '../components/SmartPoster';
 import { CapucinePill } from '../components/CapucinePill';
-import { SlidersHorizontal, X, Ticket, LoaderCircle, Check, Search } from 'lucide-react';
+import { SlidersHorizontal, X, Ticket, LoaderCircle, Check, Search, ArrowDown, ArrowUp } from 'lucide-react';
 import { ImaxTag } from '../components/ImaxTag';
 import { DataStateNotice } from '../components/DataStateNotice';
 import { uploadPosterFile } from '../posterUpload';
@@ -479,20 +479,19 @@ function FilterDrawer({
           </section>
 
           <section className="mt-6 border-t border-white/[0.07] pt-5">
-            <div className="mb-3">
+            <div className="mb-3 flex items-center justify-between">
               <h3 className="font-outfit text-[13px] font-semibold text-white/90">Ordre des séances</h3>
-              <p className="mt-1 font-outfit text-[10px] text-white/35">Trier par date de séance</p>
+              <button
+                type="button"
+                aria-label={sortDirection === 'desc' ? 'Trier du plus ancien au plus récent' : 'Trier du plus récent au plus ancien'}
+                aria-pressed={sortDirection === 'asc'}
+                title={sortDirection === 'desc' ? 'Plus récentes d’abord' : 'Plus anciennes d’abord'}
+                onClick={() => setSortDirection((current) => current === 'desc' ? 'asc' : 'desc')}
+                className="flex h-8 w-8 items-center justify-center rounded-full border border-white/[0.1] bg-white/[0.045] text-[var(--theme-accent)] transition active:scale-90"
+              >
+                {sortDirection === 'desc' ? <ArrowDown size={15} strokeWidth={2.2} /> : <ArrowUp size={15} strokeWidth={2.2} />}
+              </button>
             </div>
-            <button
-              type="button"
-              aria-label={sortDirection === 'desc' ? 'Trier du plus ancien au plus récent' : 'Trier du plus récent au plus ancien'}
-              aria-pressed={sortDirection === 'asc'}
-              onClick={() => setSortDirection((current) => current === 'desc' ? 'asc' : 'desc')}
-              className="inline-flex min-h-9 items-center gap-2 rounded-full border border-white/[0.1] bg-white/[0.045] px-3 font-outfit text-[11px] font-medium text-white/75 transition active:scale-[0.98]"
-            >
-              <span aria-hidden="true" className="text-[var(--theme-accent)]">{sortDirection === 'desc' ? '↓' : '↑'}</span>
-              {sortDirection === 'desc' ? 'Plus récentes d’abord' : 'Plus anciennes d’abord'}
-            </button>
           </section>
 
           <section className="border-t border-white/[0.07] pt-5">
