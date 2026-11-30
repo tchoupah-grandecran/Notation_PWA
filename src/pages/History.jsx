@@ -283,6 +283,11 @@ function FilterDrawer({
   availableGenres,
   activeGenres,
   toggleGenre,
+  ratingScale,
+  ratingRange,
+  setRatingRange,
+  sortDirection,
+  setSortDirection,
   yearCounts,
   genreCounts,
   typeCounts,
@@ -428,6 +433,58 @@ function FilterDrawer({
         </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-5 sm:px-7">
+          <section className="border-t border-white/[0.07] pt-5">
+            <div className="mb-3">
+              <h3 className="font-outfit text-[13px] font-semibold text-white/90">Note</h3>
+              <p className="mt-1 font-outfit text-[10px] text-white/35">Afficher les séances dans cette plage · sur {ratingScale}</p>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              {[0, 1].map((boundIndex) => {
+                const value = ratingRange[boundIndex];
+                return (
+                  <label key={boundIndex} className="flex h-11 items-center justify-between rounded-xl border border-white/[0.08] bg-white/[0.035] px-3">
+                    <span className="font-outfit text-[10px] text-white/40">{boundIndex === 0 ? 'De' : 'À'}</span>
+                    <select
+                      aria-label={boundIndex === 0 ? 'Note minimale' : 'Note maximale'}
+                      value={value}
+                      onChange={(event) => {
+                        const nextValue = Number(event.target.value);
+                        setRatingRange((current) => boundIndex === 0
+                          ? [nextValue, Math.max(nextValue, current[1])]
+                          : [Math.min(current[0], nextValue), nextValue]);
+                      }}
+                      className="bg-transparent text-right font-outfit text-[13px] font-semibold text-white outline-none"
+                    >
+                      {Array.from({ length: Math.round(ratingScale * 2) + 1 }, (_, index) => index / 2).map((rating) => (
+                        <option key={rating} value={rating} className="bg-[#18181c]">{String(rating).replace('.', ',')}</option>
+                      ))}
+                    </select>
+                  </label>
+                );
+              })}
+            </div>
+            {(ratingRange[0] !== 0 || ratingRange[1] !== ratingScale) && (
+              <button type="button" onClick={() => setRatingRange([0, ratingScale])} className="mt-2 font-outfit text-[10px] font-medium text-[var(--theme-accent)]">Réinitialiser la plage</button>
+            )}
+          </section>
+
+          <section className="mt-6 border-t border-white/[0.07] pt-5">
+            <div className="mb-3">
+              <h3 className="font-outfit text-[13px] font-semibold text-white/90">Ordre des séances</h3>
+              <p className="mt-1 font-outfit text-[10px] text-white/35">Trier par date de séance</p>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              {[
+                { id: 'desc', label: 'Plus récentes', icon: '↓' },
+                { id: 'asc', label: 'Plus anciennes', icon: '↑' },
+              ].map((option) => (
+                <button key={option.id} type="button" aria-pressed={sortDirection === option.id} onClick={() => setSortDirection(option.id)} className={`flex min-h-10 items-center justify-center gap-2 rounded-xl border font-outfit text-[11px] font-semibold transition ${sortDirection === option.id ? 'border-[var(--theme-accent)]/60 bg-[color-mix(in_srgb,var(--theme-accent)_12%,transparent)] text-white' : 'border-white/[0.08] bg-white/[0.035] text-white/60'}`}>
+                  <span aria-hidden="true">{option.icon}</span>{option.label}
+                </button>
+              ))}
+            </div>
+          </section>
+
           <section className="border-t border-white/[0.07] pt-5">
             <div className="mb-3 flex items-end justify-between gap-3">
               <div>
@@ -667,6 +724,7 @@ function HistoryHeaderRight({ isSearchOpen, searchQuery, setSearchQuery, totalAc
 
 export function History({
   historyData = [],
+  ratingScale = 5,
   historyStatus = 'idle',
   historyError = '',
   isLoadingHistory = false,
@@ -694,6 +752,8 @@ export function History({
   const [activeTypes, setActiveTypes] = useState(new Set());
   const [activeYears, setActiveYears] = useState(new Set());
   const [activeGenres, setActiveGenres] = useState(new Set());
+  const [ratingRange, setRatingRange] = useState([0, Number(ratingScale) || 5]);
+  const [sortDirection, setSortDirection] = useState('desc');
   const [searchQuery,  setSearchQuery]  = useState('');
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isFilterOpen, setIsFilterOpen] = useState(false);
@@ -702,6 +762,10 @@ export function History({
     mountedRef.current = true;
     return () => { mountedRef.current = false; };
   }, []);
+
+  useEffect(() => {
+    setRatingRange([0, Number(ratingScale) || 5]);
+  }, [ratingScale]);
 
   const openPosterPicker = (film) => {
     if (uploadingPosterRow !== null) return;
@@ -753,8 +817,9 @@ export function History({
     });
   }, []);
 
-  const totalActiveFilters = activeTypes.size + activeYears.size + activeGenres.size;
-  const hasActiveCriteria = Boolean(searchQuery.trim()) || totalActiveFilters > 0;
+  const ratingRangeActive = ratingRange[0] !== 0 || ratingRange[1] !== (Number(ratingScale) || 5);
+  const totalActiveFilters = activeTypes.size + activeYears.size + activeGenres.size + Number(ratingRangeActive);
+  const hasActiveCriteria = Boolean(searchQuery.trim()) || totalActiveFilters > 0 || ratingRangeActive;
 
   const handleSearchOpen  = useCallback(() => setIsSearchOpen(true),  []);
   const handleSearchClose = useCallback(() => setIsSearchOpen(false), []);
@@ -818,6 +883,13 @@ export function History({
     if (activeTypes.has('capucine')) data = data.filter(f => isMarked(f.capucine));
     if (activeTypes.has('note4'))    data = data.filter(f => parseFilmNote(f.note) >= 4);
 
+    if (ratingRange[0] !== 0 || ratingRange[1] !== (Number(ratingScale) || 5)) {
+      data = data.filter((film) => {
+        const note = parseFilmNote(film.note);
+        return Number.isFinite(note) && note >= ratingRange[0] && note <= ratingRange[1];
+      });
+    }
+
     // Genres : OR entre les genres choisis, AND avec les autres filtres.
     if (activeGenres.size > 0) {
       const selectedGenres = new Set([...activeGenres].map(normalizeSearchText));
@@ -832,8 +904,8 @@ export function History({
       });
     }
 
-    return data.sort((a, b) => parseHistoryDate(b.date) - parseHistoryDate(a.date));
-  }, [historyData, activeTypes, activeYears, activeGenres, searchQuery]);
+    return data.sort((a, b) => (parseHistoryDate(a.date) - parseHistoryDate(b.date)) * (sortDirection === 'asc' ? 1 : -1));
+  }, [historyData, activeTypes, activeYears, activeGenres, searchQuery, ratingRange, ratingScale, sortDirection]);
 
   /* ── Grouped by month ── */
   const groupedByMonth = useMemo(() => {
@@ -979,6 +1051,7 @@ export function History({
                 setActiveTypes(new Set());
                 setActiveYears(new Set());
                 setActiveGenres(new Set());
+                setRatingRange([0, Number(ratingScale) || 5]);
               }}
               className="flex-shrink-0 font-outfit text-[11px] font-semibold"
               style={{ color: 'var(--theme-accent)' }}
@@ -1003,6 +1076,11 @@ export function History({
                 {year} <X size={12} />
               </button>
             ))}
+            {ratingRangeActive && (
+              <button type="button" onClick={() => setRatingRange([0, Number(ratingScale) || 5])} aria-label="Retirer le filtre de note" className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 font-outfit text-[11px]" style={{ background: 'color-mix(in srgb, var(--theme-text) 8%, transparent)', color: 'var(--theme-text)' }}>
+                Note {String(ratingRange[0]).replace('.', ',')}–{String(ratingRange[1]).replace('.', ',')} <X size={12} />
+              </button>
+            )}
             {[...activeGenres].sort((a, b) => a.localeCompare(b, 'fr')).map((genre) => (
               <button key={genre} type="button" onClick={() => toggleGenre(genre)} aria-label={`Retirer le genre ${genre}`} className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 font-outfit text-[11px]" style={{ background: 'color-mix(in srgb, var(--theme-text) 8%, transparent)', color: 'var(--theme-text)' }}>
                 {genre} <X size={12} />
@@ -1086,13 +1164,18 @@ export function History({
         availableGenres={availableGenres}
         activeGenres={activeGenres}
         toggleGenre={toggleGenre}
+        ratingScale={Number(ratingScale) || 5}
+        ratingRange={ratingRange}
+        setRatingRange={setRatingRange}
+        sortDirection={sortDirection}
+        setSortDirection={setSortDirection}
         yearCounts={yearCounts}
         genreCounts={genreCounts}
         typeCounts={typeCounts}
         totalActive={totalActiveFilters}
         resultCount={filteredData.length}
         totalCount={historyData.length}
-        onReset={() => { setActiveTypes(new Set()); setActiveYears(new Set()); setActiveGenres(new Set()); }}
+        onReset={() => { setActiveTypes(new Set()); setActiveYears(new Set()); setActiveGenres(new Set()); setRatingRange([0, Number(ratingScale) || 5]); }}
       />
 
       <input ref={posterInputRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={handlePosterFile} />

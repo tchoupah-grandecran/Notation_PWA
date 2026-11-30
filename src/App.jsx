@@ -356,6 +356,7 @@ const safeTab = activeTab === 'studio' && !isOwner ? 'home' : activeTab;
         {activeTab === 'history' && (
           <History
             historyData={historyData}
+            ratingScale={prefs.ratingScale}
             token={userToken}
             spreadsheetId={spreadsheetId}
             onPosterSaved={(film, affiche) => setHistoryData((current) => current.map((item) => item.sheetRow === film.sheetRow ? { ...item, affiche } : item))}
