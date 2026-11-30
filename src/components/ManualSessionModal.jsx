@@ -134,7 +134,7 @@ export function ManualSessionModal({ token, spreadsheetId, ratingScale = 5, onCl
         note: draft.note,
         coupDeCoeur: draft.coupDeCoeur ? 1 : 0,
         genre: draft.genre.trim(),
-        depense: draft.depense.trim().replace(',', '.') || '0,00',
+        depense: draft.depense.trim() || '0,00',
         capucine: draft.capucine ? 1 : 0,
         commentaire: draft.commentaire.trim(),
         affiche: draft.affiche,
