@@ -876,6 +876,48 @@ export const updatePosterInSheet = async (token, spreadsheetId, sheetRow, affich
   await readGoogleApiResponse(response, 'Impossible d’enregistrer l’affiche dans le tableur.');
 };
 
+export const convertHistoryRatingScaleInSheet = async (token, spreadsheetId, fromScale, toScale) => {
+  const sourceScale = Number(fromScale);
+  const targetScale = Number(toScale);
+  if (![5, 10].includes(sourceScale) || ![5, 10].includes(targetScale) || sourceScale === targetScale) {
+    return null;
+  }
+
+  const history = await getFullHistory(token, spreadsheetId);
+  if (!history.length) return history;
+
+  const factor = targetScale / sourceScale;
+  const convertedHistory = history.map((film) => {
+    const note = Number(String(film.note ?? '').replace(',', '.'));
+    if (!String(film.note ?? '').trim() || !Number.isFinite(note) || note < 0 || note > sourceScale) return film;
+    const convertedNote = Math.round(note * factor * 100) / 100;
+    return { ...film, note: String(convertedNote) };
+  });
+
+  const originalRows = [...history].sort((a, b) => Number(a.sheetRow) - Number(b.sheetRow));
+  const rows = [...convertedHistory].sort((a, b) => Number(a.sheetRow) - Number(b.sheetRow));
+  const hasChangedNotes = rows.some((film, index) => String(film.note ?? '') !== String(originalRows[index]?.note ?? ''));
+  if (!hasChangedNotes) return convertedHistory;
+
+  const firstRow = Number(rows[0]?.sheetRow);
+  const lastRow = Number(rows.at(-1)?.sheetRow);
+  if (!Number.isInteger(firstRow) || !Number.isInteger(lastRow) || firstRow < 2) {
+    throw new Error('Impossible de repérer les lignes de notes dans le tableur.');
+  }
+  const values = rows.map((film) => [film.note ?? '']);
+  const range = `DB!I${firstRow}:I${lastRow}`;
+  const response = await fetch(
+    `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values:batchUpdate`,
+    {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ valueInputOption: 'RAW', data: [{ range, values }] }),
+    },
+  );
+  await readGoogleApiResponse(response, 'Impossible de convertir les anciennes notes dans le tableur.');
+  return convertedHistory;
+};
+
 export const updateTmdbMetadataInSheet = async (token, spreadsheetId, sheetRow, { affiche, tmdbId }) => {
   if (!token || !spreadsheetId || !Number.isInteger(Number(sheetRow)) || Number(sheetRow) < 2) {
     throw new Error('Cette séance ne peut pas être mise à jour dans le tableur.');

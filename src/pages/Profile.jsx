@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { ACCENT_PALETTES, AVATAR_PRESETS } from '../constants';
 import { Avatar3D } from '../components/Avatar3D';
 import { ManualSessionModal } from '../components/ManualSessionModal';
+import { convertHistoryRatingScaleInSheet } from '../api';
 import { 
   RefreshCw, ChevronRight, ChevronDown, LogOut, Save, Check,
   Database, Edit2, Sun, Moon, Sparkles, CreditCard, Ticket, X, Plus 
@@ -67,6 +68,7 @@ export function Profile({
   accentPalette, updateAccentPalette, prideAccentEnabled, updatePrideAccentEnabled,
   ratingScale, pricing, spreadsheetId, updateUserName, updateAvatar,
   updateRatingScale, updatePricing, triggerCloudSave, onEditSpreadsheet, onLogout,
+  setHistoryData,
   onHeaderRight, // Récupéré depuis App.jsx
 }) {
   const [saveStatus, setSaveStatus] = useState('idle');
@@ -84,6 +86,7 @@ export function Profile({
   });
   const priceDateTouchedRef = useRef({ ticket: false, subscription: false });
   const saveStatusTimer = useRef(null);
+  const savedRatingScaleRef = useRef(ratingScale);
   const sheetDialogRef = useRef(null);
   const avatarDialogRef = useRef(null);
   const sheetInputRef = useRef(null);
@@ -97,6 +100,10 @@ export function Profile({
     }));
   }, [pricing]);
 
+  useEffect(() => {
+    if (!isDirty) savedRatingScaleRef.current = ratingScale;
+  }, [ratingScale, isDirty]);
+
   const handleChange = (updateFn, ...args) => {
     updateFn(...args);
     setIsDirty(true);
@@ -106,18 +113,45 @@ export function Profile({
     if (saveStatus === 'saving') return;
     clearTimeout(saveStatusTimer.current);
     setSaveStatus('saving');
+    const previousRatingScale = savedRatingScaleRef.current;
+    const ratingScaleChanged = Number(previousRatingScale) !== Number(ratingScale);
+    let convertedHistory = null;
+    let migrationCompleted = false;
     try {
+      if (ratingScaleChanged) {
+        convertedHistory = await convertHistoryRatingScaleInSheet(userToken, spreadsheetId, previousRatingScale, ratingScale);
+        migrationCompleted = true;
+      }
       const saved = await triggerCloudSave();
       if (saved === false) throw new Error('La sauvegarde n’a pas pu démarrer.');
+      if (ratingScaleChanged) {
+        if (convertedHistory) setHistoryData(convertedHistory);
+        savedRatingScaleRef.current = ratingScale;
+      }
       setSaveStatus('success');
       setIsDirty(false);
       saveStatusTimer.current = setTimeout(() => setSaveStatus('idle'), 1800);
     } catch (error) {
+      if (ratingScaleChanged && migrationCompleted) {
+        try {
+          const restoredHistory = await convertHistoryRatingScaleInSheet(userToken, spreadsheetId, ratingScale, previousRatingScale);
+          if (restoredHistory) setHistoryData(restoredHistory);
+          updateRatingScale(previousRatingScale);
+          savedRatingScaleRef.current = previousRatingScale;
+        } catch (rollbackError) {
+          console.error('Impossible de rétablir les anciennes notes après un échec de sauvegarde.', rollbackError);
+          if (convertedHistory) setHistoryData(convertedHistory);
+          savedRatingScaleRef.current = ratingScale;
+        }
+      } else if (ratingScaleChanged) {
+        updateRatingScale(previousRatingScale);
+        savedRatingScaleRef.current = previousRatingScale;
+      }
       console.error('Erreur lors de la sauvegarde des préférences :', error);
       setSaveStatus('error');
       saveStatusTimer.current = setTimeout(() => setSaveStatus('idle'), 4000);
     }
-  }, [saveStatus, triggerCloudSave]);
+  }, [saveStatus, triggerCloudSave, ratingScale, userToken, spreadsheetId, setHistoryData, updateRatingScale]);
 
   const handlePriceChange = (key, value) => {
     const dataValue = value.replace(',', '.');

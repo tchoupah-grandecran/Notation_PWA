@@ -402,6 +402,7 @@ const safeTab = activeTab === 'studio' && !isOwner ? 'home' : activeTab;
             updatePrideAccentEnabled={prefs.updatePrideAccentEnabled}
             ratingScale={prefs.ratingScale}
             updateRatingScale={prefs.updateRatingScale}
+            setHistoryData={setHistoryData}
             pricing={prefs.pricing}
             updatePricing={prefs.updatePricing}
             triggerCloudSave={prefs.triggerCloudSave}
