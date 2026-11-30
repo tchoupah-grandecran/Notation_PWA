@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="1120" viewBox="0 0 1440 1120">
+  <defs>
+    <linearGradient id="bg" x2="0" y2="1"><stop stop-color="#191812"/><stop offset="1" stop-color="#090909"/></linearGradient>
+    <linearGradient id="posterA" x2=".7" y2="1"><stop stop-color="#c3985c"/><stop offset=".42" stop-color="#6e5540"/><stop offset="1" stop-color="#13151b"/></linearGradient>
+    <linearGradient id="posterB" x2=".7" y2="1"><stop stop-color="#e4b772"/><stop offset=".38" stop-color="#9b5d48"/><stop offset="1" stop-color="#171820"/></linearGradient>
+    <linearGradient id="fade" x2="0" y2="1"><stop offset=".35" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".92"/></linearGradient>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="170%"><feGaussianBlur in="SourceAlpha" stdDeviation="18"/><feOffset dy="12"/><feComponentTransfer><feFuncA type="linear" slope=".4"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  </defs>
+  <rect width="1440" height="1120" fill="url(#bg)"/>
+  <text x="72" y="78" fill="#c9aa59" font-family="Arial,sans-serif" font-size="14" font-weight="700" letter-spacing="4">NOTATION CINÉ  /  PISTES VISUELLES</text>
+  <text x="70" y="140" fill="#f1ebda" font-family="Georgia,serif" font-size="52" font-style="italic">Les affiches prennent leur place</text>
+  <text x="74" y="180" fill="#aaa18d" font-family="Arial,sans-serif" font-size="17">Deux retouches ciblées, sans changer la logique du journal.</text>
+  <path d="M72 215H1368" stroke="#c9aa59" stroke-opacity=".28"/>
+
+  <text x="74" y="270" fill="#c9aa59" font-family="Arial,sans-serif" font-size="13" font-weight="700" letter-spacing="3">01  /  CARTE CLASSIQUE</text>
+  <text x="74" y="306" fill="#f1ebda" font-family="Georgia,serif" font-size="28" font-style="italic">Un peu plus d’affiche, même ligne de lecture</text>
+  <text x="75" y="347" fill="#8f897c" font-family="Arial,sans-serif" font-size="11" font-weight="700" letter-spacing="2">ACTUEL</text>
+  <text x="400" y="347" fill="#c9aa59" font-family="Arial,sans-serif" font-size="11" font-weight="700" letter-spacing="2">PROPOSITION</text>
+  <rect x="74" y="370" width="562" height="190" rx="26" fill="#111" stroke="#fff" stroke-opacity=".08"/>
+  <rect x="94" y="391" width="64" height="88" rx="10" fill="url(#posterA)"/>
+  <circle cx="126" cy="420" r="12" fill="#efc777" opacity=".8"/><path d="M99 474q28-42 54 0" fill="#22212a"/>
+  <text x="180" y="410" fill="#fff" font-family="Arial,sans-serif" font-size="10" opacity=".35">#248</text>
+  <text x="180" y="437" fill="#f1ebda" font-family="Arial,sans-serif" font-size="17" font-weight="600">Le Règne du feu</text>
+  <rect x="180" y="451" width="65" height="20" rx="10" fill="#24231f"/><text x="190" y="465" fill="#aaa18d" font-family="Arial,sans-serif" font-size="9">12/10/26</text>
+  <rect x="74" y="584" width="562" height="190" rx="26" fill="#111" stroke="#c9aa59" stroke-opacity=".32"/>
+  <rect x="94" y="602" width="82" height="122" rx="11" fill="url(#posterB)"/>
+  <circle cx="135" cy="639" r="17" fill="#f1c779" opacity=".9"/><path d="M99 715q36-63 72 0" fill="#25212a"/>
+  <text x="197" y="621" fill="#fff" font-family="Arial,sans-serif" font-size="10" opacity=".35">#248</text>
+  <text x="197" y="651" fill="#f1ebda" font-family="Arial,sans-serif" font-size="18" font-weight="600">Le Règne du feu</text>
+  <rect x="197" y="667" width="65" height="22" rx="11" fill="#24231f"/><text x="208" y="682" fill="#aaa18d" font-family="Arial,sans-serif" font-size="10">12/10/26</text>
+  <rect x="268" y="667" width="75" height="22" rx="11" fill="#24231f"/><text x="279" y="682" fill="#aaa18d" font-family="Arial,sans-serif" font-size="10">Fantastique</text>
+  <text x="590" y="650" fill="#c9aa59" font-family="Georgia,serif" font-size="18" font-style="italic">4,5</text>
+  <text x="94" y="749" fill="#8f897c" font-family="Arial,sans-serif" font-size="12">Affiche : 64 × 88 → 82 × 122 px environ</text>
+  <text x="94" y="801" fill="#b5ad9b" font-family="Arial,sans-serif" font-size="14">La vignette gagne ~25 % de largeur ; le titre et les infos restent alignés.</text>
+
+  <text x="730" y="270" fill="#c9aa59" font-family="Arial,sans-serif" font-size="13" font-weight="700" letter-spacing="3">02  /  CARTE MISE EN AVANT</text>
+  <text x="730" y="306" fill="#f1ebda" font-family="Georgia,serif" font-size="28" font-style="italic">Retrouver le vrai format d’une affiche</text>
+  <text x="732" y="347" fill="#8f897c" font-family="Arial,sans-serif" font-size="11" font-weight="700" letter-spacing="2">FORMAT LARGE ACTUEL · 4:3</text>
+  <text x="1070" y="347" fill="#c9aa59" font-family="Arial,sans-serif" font-size="11" font-weight="700" letter-spacing="2">PROPOSITION · 2:3</text>
+  <g filter="url(#shadow)">
+    <rect x="732" y="370" width="300" height="225" rx="40" fill="url(#posterA)"/>
+    <circle cx="882" cy="447" r="41" fill="#edc779" opacity=".75"/><path d="M755 570q127-143 254 0" fill="#171920"/>
+    <rect x="732" y="370" width="300" height="225" rx="40" fill="url(#fade)"/>
+    <text x="758" y="548" fill="#d9c47d" font-family="Arial,sans-serif" font-size="10" font-weight="700" letter-spacing="2">SCIENCE-FICTION</text>
+    <text x="758" y="577" fill="#fff" font-family="Georgia,serif" font-size="24" font-style="italic">Les derniers jours</text>
+  </g>
+  <g filter="url(#shadow)">
+    <rect x="1070" y="370" width="260" height="390" rx="28" fill="url(#posterB)"/>
+    <circle cx="1200" cy="492" r="55" fill="#f1c779" opacity=".84"/><path d="M1091 729q109-197 218 0" fill="#1a1a22"/>
+    <path d="M1091 724q45-63 75-46 45 21 73-5 28-26 70 51" fill="#704a42" opacity=".85"/>
+    <rect x="1070" y="370" width="260" height="390" rx="28" fill="url(#fade)"/>
+    <rect x="1088" y="390" width="52" height="24" rx="12" fill="#000" fill-opacity=".38" stroke="#fff" stroke-opacity=".18"/>
+    <text x="1103" y="406" fill="#fff" font-family="Arial,sans-serif" font-size="10" font-weight="700">#247</text>
+    <rect x="1245" y="390" width="67" height="24" rx="12" fill="#e14a4a"/><text x="1255" y="406" fill="#fff" font-family="Arial,sans-serif" font-size="8" font-weight="700">♥  FAVORI</text>
+    <text x="1094" y="685" fill="#d9c47d" font-family="Arial,sans-serif" font-size="10" font-weight="700" letter-spacing="2">SCIENCE-FICTION</text>
+    <text x="1094" y="720" fill="#fff" font-family="Georgia,serif" font-size="26" font-style="italic">Les derniers</text>
+    <text x="1094" y="748" fill="#fff" font-family="Georgia,serif" font-size="26" font-style="italic">jours</text>
+  </g>
+  <text x="732" y="637" fill="#8f897c" font-family="Arial,sans-serif" font-size="12">Arrondi actuel : 40 px</text>
+  <text x="1070" y="801" fill="#b5ad9b" font-family="Arial,sans-serif" font-size="14">Ratio 2:3 conservé · arrondi réduit à ~28 px</text>
+  <text x="1070" y="827" fill="#b5ad9b" font-family="Arial,sans-serif" font-size="14">Texte et badges posés sur l’affiche avec un dégradé.</text>
+
+  <path d="M72 870H1368" stroke="#c9aa59" stroke-opacity=".28"/>
+  <text x="74" y="918" fill="#c9aa59" font-family="Arial,sans-serif" font-size="12" font-weight="700" letter-spacing="2">RECOMMANDATION</text>
+  <text x="74" y="958" fill="#f1ebda" font-family="Georgia,serif" font-size="25">Classique : agrandir modérément la vignette. Mise en avant : passer la carte en 2:3 et réduire l’arrondi.</text>
+  <text x="74" y="996" fill="#aaa18d" font-family="Arial,sans-serif" font-size="15">Sur petit écran, limiter la carte mise en avant à la largeur de contenu pour éviter qu’elle monopolise le défilement.</text>
+  <text x="74" y="1062" fill="#777164" font-family="Arial,sans-serif" font-size="11" letter-spacing="1.5">MAQUETTE CONCEPTUELLE · LES AFFICHES SONT DES APERÇUS ILLUSTRATIFS</text>
+</svg>

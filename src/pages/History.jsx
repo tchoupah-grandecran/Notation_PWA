@@ -118,7 +118,7 @@ function FeatureCard({ film, onClick, onAddPoster, isUploadingPoster, tmdbLookup
       role="button"
       tabIndex={0}
       aria-label={`${film.titre || 'Film'}${film.note ? `, note ${film.note}` : ''}`}
-      className="relative w-full rounded-[2.5rem] overflow-hidden cursor-pointer active:scale-[0.98] transition-all duration-500 mb-10 aspect-[4/3] shadow-2xl group"
+      className="relative w-full rounded-[1.75rem] overflow-hidden cursor-pointer active:scale-[0.98] transition-all duration-500 mb-10 aspect-[2/3] shadow-2xl group"
     >
       <SmartPoster
         afficheInitiale={film.affiche}
@@ -176,9 +176,9 @@ function StandardRow({ film, onClick, onAddPoster, isUploadingPoster, tmdbLookup
         role="button"
         tabIndex={0}
         aria-label={`${film.titre || 'Film'}${film.note ? `, note ${film.note}` : ''}`}
-        className="grid grid-cols-[auto_1fr_auto] items-center gap-5 py-5 px-2 pr-4 cursor-pointer active:bg-white/5 rounded-2xl transition-colors"
+        className="grid grid-cols-[auto_1fr_auto] items-center gap-5 py-1.5 px-2 pr-4 cursor-pointer active:bg-white/5 rounded-2xl transition-colors"
       >
-        <div className="relative w-16 rounded-xl overflow-hidden bg-[var(--theme-surface)] border border-[var(--theme-border)]" style={{ height: '88px' }}>
+        <div className="relative w-[78px] h-[117px] rounded-xl overflow-hidden bg-[var(--theme-surface)] border border-[var(--theme-border)]">
           <SmartPoster afficheInitiale={film.affiche} titre={film.titre} className="w-full h-full object-cover" onMissingPosterClick={onAddPoster} isUploadingPoster={isUploadingPoster} disableTmdbFallback tmdbLookupStatus={tmdbLookupStatus} />
         </div>
         <div className="min-w-0">
