@@ -31,6 +31,8 @@ const normalizeSearchText = (value) => String(value ?? '')
 
 const isMarked = (value) => value === true || value === 1 || ['1', 'oui', 'true'].includes(normalizeSearchText(value));
 const parseFilmNote = (value) => parseFloat(String(value ?? '').replace(',', '.'));
+const getHighRatingThreshold = (ratingScale) => (Number(ratingScale) === 10 ? 8 : 4);
+const getRatingFilterLabel = (ratingScale) => `≥ ${getHighRatingThreshold(ratingScale)}/${Number(ratingScale) === 10 ? 10 : 5}`;
 const getHistoryYear = (value) => String(value || '').match(/\b(?:19|20)\d{2}\b/)?.[0] || '';
 const parseHistoryDate = (value) => {
   if (!value) return 0;
@@ -505,7 +507,7 @@ function FilterDrawer({
               {FILTER_DEFS.map((def) => (
                 <FilterTypeCard
                   key={def.id}
-                  def={def}
+                  def={def.id === 'note4' ? { ...def, label: getRatingFilterLabel(ratingScale) } : def}
                   active={activeTypes.has(def.id)}
                   count={typeCounts[def.id] || 0}
                   onClick={() => toggleType(def.id)}
@@ -856,8 +858,8 @@ export function History({
   const typeCounts = useMemo(() => ({
     coeur:    historyData.filter(f => isMarked(f.coupDeCoeur)).length,
     capucine: historyData.filter(f => isMarked(f.capucine)).length,
-    note4:    historyData.filter(f => parseFilmNote(f.note) >= 4).length,
-  }), [historyData]);
+    note4:    historyData.filter(f => parseFilmNote(f.note) >= getHighRatingThreshold(ratingScale)).length,
+  }), [historyData, ratingScale]);
 
   const yearCounts = useMemo(() => {
     const counts = {};
@@ -890,7 +892,7 @@ export function History({
     // Types : AND strict entre les filtres cochés
     if (activeTypes.has('coeur'))    data = data.filter(f => isMarked(f.coupDeCoeur));
     if (activeTypes.has('capucine')) data = data.filter(f => isMarked(f.capucine));
-    if (activeTypes.has('note4'))    data = data.filter(f => parseFilmNote(f.note) >= 4);
+    if (activeTypes.has('note4'))    data = data.filter(f => parseFilmNote(f.note) >= getHighRatingThreshold(ratingScale));
 
     if (ratingRange[0] !== 0 || ratingRange[1] !== (Number(ratingScale) || 5)) {
       data = data.filter((film) => {
@@ -1076,8 +1078,8 @@ export function History({
               </button>
             )}
             {FILTER_DEFS.filter(({ id }) => activeTypes.has(id)).map((def) => (
-              <button key={def.id} type="button" onClick={() => toggleType(def.id)} aria-label={`Retirer le filtre ${def.label}`} className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 font-outfit text-[11px]" style={{ background: 'color-mix(in srgb, var(--theme-text) 8%, transparent)', color: 'var(--theme-text)' }}>
-                {def.label} <X size={12} />
+              <button key={def.id} type="button" onClick={() => toggleType(def.id)} aria-label={`Retirer le filtre ${def.id === 'note4' ? getRatingFilterLabel(ratingScale) : def.label}`} className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 font-outfit text-[11px]" style={{ background: 'color-mix(in srgb, var(--theme-text) 8%, transparent)', color: 'var(--theme-text)' }}>
+                {def.id === 'note4' ? getRatingFilterLabel(ratingScale) : def.label} <X size={12} />
               </button>
             ))}
             {[...activeYears].sort((a, b) => b.localeCompare(a)).map((year) => (
@@ -1125,7 +1127,7 @@ export function History({
               )}
               <div>
                 {films.map((film, idx) => {
-                  const isHighlighted = parseFloat(String(film.note).replace(',', '.')) >= 4.5 || film.coupDeCoeur;
+                  const isHighlighted = parseFilmNote(film.note) > getHighRatingThreshold(ratingScale) || film.coupDeCoeur;
                   const isHero        = isFirstMonth && idx === 0;
                   const rowKey = String(film.sheetRow || '');
                   const tmdbLookupStatus = tmdbLookupStatuses[rowKey] || (film.tmdbId && !film.affiche ? 'no-poster' : '');
@@ -1147,7 +1149,7 @@ export function History({
                           tmdbLookupStatus={tmdbLookupStatus}
                           showSeparator={
                             !!films[idx + 1] &&
-                            !(parseFloat(String(films[idx + 1].note).replace(',', '.')) >= 4.5 || films[idx + 1].coupDeCoeur)
+                            !(parseFilmNote(films[idx + 1].note) > getHighRatingThreshold(ratingScale) || films[idx + 1].coupDeCoeur)
                           }
                         />
                       )}
