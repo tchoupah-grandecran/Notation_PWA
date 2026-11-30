@@ -63,7 +63,7 @@ const ProfileRow = ({ icon: Icon, label, sublabel, children, onClick, ariaLabel,
 };
 
 export function Profile({
-  handleScan, userToken, onSessionAdded, userName, userEmail, userAvatar, themeMode, toggleDarkMode,
+  handleScan, onSyncData, userToken, onSessionAdded, userName, userEmail, userAvatar, themeMode, toggleDarkMode,
   accentPalette, updateAccentPalette, prideAccentEnabled, updatePrideAccentEnabled,
   ratingScale, pricing, spreadsheetId, updateUserName, updateAvatar,
   updateRatingScale, updatePricing, triggerCloudSave, onEditSpreadsheet, onLogout,
@@ -151,7 +151,7 @@ export function Profile({
     if (syncStatus === 'syncing') return;
     setSyncStatus('syncing');
     try {
-      const synced = await handleScan();
+      const synced = onSyncData ? await onSyncData() : await handleScan();
       setSyncStatus(synced === false ? 'error' : 'success');
     } catch (err) {
       console.error('Erreur lors de la synchro forcée:', err);

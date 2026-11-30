@@ -138,8 +138,8 @@ async function remove(account, body, res) {
   return res.status(200).json({ ok: true });
 }
 
-const MAX_ACTIVITY_ITEMS = 20;
-const FEED_LIMIT = 30;
+const MAX_ACTIVITY_ITEMS = 50;
+const FEED_LIMIT = 250;
 
 const text = (value, max) => (typeof value === 'string' ? value.trim().slice(0, max) : '');
 
@@ -231,7 +231,7 @@ async function feed(account, _body, res) {
       ON (f.user_a = ${me} AND f.user_b = a.google_sub)
       OR (f.user_b = ${me} AND f.user_a = a.google_sub)
     ORDER BY COALESCE(a.watched_on, a.created_at::date) DESC, a.created_at DESC
-    LIMIT 30`;
+    LIMIT ${FEED_LIMIT}`;
 
   // Réactions : secondaires, une erreur ici ne doit pas casser le fil
   const reactionsById = new Map();

@@ -9,7 +9,7 @@ const HEADERS = {
 const ENABLED_KEY = 'grandecran_community_on';
 const SIGNATURE_KEY = 'grandecran_activity_sig';
 const STATS_SIGNATURE_KEY = 'grandecran_stats_sig';
-const SYNC_LIMIT = 10;
+const SYNC_LIMIT = 50;
 
 async function call(action, body = {}) {
   const response = await fetch(`/api/community/${action}`, {

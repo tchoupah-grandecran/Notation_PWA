@@ -177,6 +177,16 @@ function App() {
   void syncActivity(historyData, prefs.ratingScale).catch(() => {});
 }, [userToken, historyData, prefs.ratingScale]);
 
+  const handleSyncData = useCallback(async () => {
+    const results = await Promise.all([
+      handleScan(),
+      loadHistory(),
+      loadStats(),
+      prefs.syncFromCloud(),
+    ]);
+    return results[0] !== false && results[1] !== false;
+  }, [handleScan, loadHistory, loadStats, prefs.syncFromCloud]);
+
   /* ─── Reset on tab change ─────────────────────────────────────────── */
   useEffect(() => {
     const activeEl = document.activeElement;
@@ -374,6 +384,7 @@ const safeTab = activeTab === 'studio' && !isOwner ? 'home' : activeTab;
               void loadHistory();
             }}
             handleScan={handleScan}
+            onSyncData={handleSyncData}
             scrollY={scrollY}
             onHeaderRight={handleSetHeaderRight}
             onLogout={handleLogout}
