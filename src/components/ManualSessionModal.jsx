@@ -129,7 +129,7 @@ export function ManualSessionModal({ token, spreadsheetId, ratingScale = 5, onCl
         heure: draft.heure,
         duree: draft.duree.trim(),
         langue: (draft.langue === 'AUTRE' ? draft.customLang : draft.langue).trim().toUpperCase(),
-        salle: draft.salle.trim(),
+        salle: draft.salle.trim() ? (draft.salle.trim().toLowerCase().startsWith('salle') ? draft.salle.trim() : `Salle ${draft.salle.trim()}`) : '',
         siege: draft.siege.trim() || 'Libre',
         note: draft.note,
         coupDeCoeur: draft.coupDeCoeur ? 1 : 0,
