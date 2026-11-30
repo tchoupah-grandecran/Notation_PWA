@@ -281,7 +281,8 @@ export function FilmDetailModal({ film, onClose, ratingScale = 5, token, spreads
         className="film-card-scene relative z-[1] my-auto flex shrink-0 flex-col overflow-visible"
         style={{
           width: 'min(88vw, 460px)',
-          height: 'auto',
+          height:
+            'min(calc(132vw + 112px), 802px, calc(100dvh - 2.5rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)))',
           perspective: '1600px',
         }}
       >
@@ -303,13 +304,12 @@ export function FilmDetailModal({ film, onClose, ratingScale = 5, token, spreads
         `}</style>
 
         <div
-          className="relative z-0 w-full shrink-0 cursor-pointer rounded-b-[1.5rem] shadow-[0_32px_90px_rgba(0,0,0,.6)]"
+          className="relative z-0 flex min-h-0 w-full flex-1 cursor-pointer"
           onClick={() => setShowDetails((value) => !value)}
         >
           <div
-            className="film-card-inner relative w-full"
+            className="film-card-inner relative min-h-0 w-full flex-1 rounded-[1.8rem]"
             style={{
-              height: 'calc(min(88vw, 460px) * 1.5 + 108px)',
               transform: showDetails ? 'rotateY(180deg)' : 'rotateY(0deg)',
             }}
           >
@@ -317,7 +317,7 @@ export function FilmDetailModal({ film, onClose, ratingScale = 5, token, spreads
           <section
             aria-hidden={showDetails}
             inert={showDetails}
-            className="film-card-face absolute inset-0 flex cursor-pointer flex-col overflow-hidden bg-[var(--theme-bg)]"
+            className="film-card-face absolute inset-0 flex cursor-pointer flex-col overflow-hidden bg-[var(--theme-bg)] shadow-[0_32px_90px_rgba(0,0,0,.6)]"
             style={{ borderRadius: 24 }}
           >
             <div
@@ -416,7 +416,7 @@ export function FilmDetailModal({ film, onClose, ratingScale = 5, token, spreads
           <section
             aria-hidden={!showDetails}
             inert={!showDetails}
-            className="film-card-face absolute inset-0 flex cursor-pointer flex-col overflow-hidden bg-[var(--theme-surface)] text-[var(--theme-text)]"
+            className="film-card-face absolute inset-0 flex cursor-pointer flex-col overflow-hidden bg-[var(--theme-surface)] text-[var(--theme-text)] shadow-[0_32px_90px_rgba(0,0,0,.6)]"
             style={{
               transform: 'rotateY(180deg)',
               borderRadius: 24,
