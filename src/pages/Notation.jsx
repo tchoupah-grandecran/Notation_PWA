@@ -383,7 +383,7 @@ const handleSave = async () => {
       ...(tmdb ? {
         genre: tmdb.genre,
         tmdbId: tmdb.tmdbId,
-        duree: tmdb.duree || film.duree,
+        duree: tmdb.duree || film.dureeSecours || film.duree,
       } : {}),
       titre: titleForSave,
       siege: film.siege?.trim() || 'Libre',

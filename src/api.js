@@ -598,12 +598,10 @@ export const getFilmsANoter = async (token) => {
         // 2. Récupération simultanée des infos TMDB
         const tmdb = await getMovieDataFromTMDB(parsed.titre?.trim(), parsed.annee);
 
-        // 3. Gestion de la Durée (TMDB > Calcul Email > Défaut)
-        let finalDuree = "--h--";
-
-        if (tmdb && tmdb.tmdbDuree) {
-          finalDuree = tmdb.tmdbDuree;
-        } else if (parsed.heure) {
+        // La durée du mail reste disponible comme secours si le titre change
+        // avant la sauvegarde et que la nouvelle recherche TMDB échoue.
+        let dureeSecours = parsed.duree || "--h--";
+        if ((!dureeSecours || dureeSecours === "--h--") && parsed.heure) {
           const finMatch = html.match(/Fin\s+pr[ée]vue\s+[àa]\s+(\d{1,2}[:h]\d{2})/i)
                         || plain.match(/Fin\s+pr[ée]vue\s+[àa]\s+(\d{1,2}[:h]\d{2})/i);
 
@@ -616,15 +614,19 @@ export const getFilmsANoter = async (token) => {
             if (endMin < startMin) endMin += 1440;
             const diff = endMin - startMin - 15;
             if (diff >= 45) {
-              finalDuree = `${Math.floor(diff / 60)}h${String(diff % 60).padStart(2, '0')}`;
+              dureeSecours = `${Math.floor(diff / 60)}h${String(diff % 60).padStart(2, '0')}`;
             }
           }
         }
+
+        // Priorité à la durée officielle TMDB, puis au calcul depuis l'e-mail.
+        const finalDuree = tmdb?.tmdbDuree || dureeSecours;
 
         return {
           ...parsed,
           ...tmdb,
           duree: finalDuree,
+          dureeSecours,
           messageId: msg.id,
           emailSubject: meta.subject,
           emailFrom: meta.from,
