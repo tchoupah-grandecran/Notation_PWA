@@ -360,7 +360,7 @@ const parseTicketcineEmail = (htmlBody, plainBody, meta = {}) => {
 
   const priceMatch = text.match(/Montant TTC\s*:\s*([\d,.]+)\s*euros/i)
     || text.match(/soit\s+([\d,.]+)\s*euros/i);
-  if (priceMatch) data.depense = priceMatch[1].replace(",", ".");
+  if (priceMatch) data.depense = priceMatch[1].replace(",", ",");
 
   const reservationMatch = text.match(/N[°o]\s*de r[ée]servation\s*:\s*([A-Z0-9-]+)/i)
     || html.match(/QR code de la r[ée]servation:\s*([A-Z0-9-]+)/i);
