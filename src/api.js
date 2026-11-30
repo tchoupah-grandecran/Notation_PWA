@@ -716,7 +716,8 @@ export const saveFilmToSheet = async (token, spreadsheetId, data) => {
     // USER_ENTERED laisse Sheets interpréter les séparateurs décimaux selon
     // la locale du classeur. L’apostrophe force la dépense en texte et n’est
     // pas affichée dans la cellule : la virgule saisie est ainsi préservée.
-    const depense = String(data.depense ?? '0,00').trim().replace('.', ',') || '0,00';
+    const montantDepense = String(data.depense ?? '0,00').trim().replace('.', ',') || '0,00';
+    const depense = `${montantDepense.replace(/\s*€\s*$/, '')} €`;
     const row = [
       data.numeroSeance, data.titre, data.date, data.heure, data.duree, data.langue,
       data.salle, data.siege?.trim() || 'Libre', data.note, data.coupDeCoeur, data.genre,
