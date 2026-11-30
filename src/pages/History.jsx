@@ -355,6 +355,11 @@ function FilterDrawer({
         .fd-backdrop-exit  { animation: fd-backdrop-out 240ms ease forwards; }
         .fd-sheet-enter    { animation: fd-sheet-in  320ms cubic-bezier(0.32,0.72,0,1) forwards; }
         .fd-sheet-exit     { animation: fd-sheet-out 260ms cubic-bezier(0.4,0,1,1) forwards; }
+        .rating-range-input { appearance: none; -webkit-appearance: none; background: transparent; pointer-events: none; }
+        .rating-range-input::-webkit-slider-runnable-track { height: 4px; background: transparent; }
+        .rating-range-input::-moz-range-track { height: 4px; background: transparent; }
+        .rating-range-input::-webkit-slider-thumb { appearance: none; -webkit-appearance: none; width: 17px; height: 17px; margin-top: -6.5px; border: 2px solid #18181c; border-radius: 50%; background: var(--theme-accent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--theme-accent) 65%, white); pointer-events: auto; cursor: grab; }
+        .rating-range-input::-moz-range-thumb { width: 13px; height: 13px; border: 2px solid #18181c; border-radius: 50%; background: var(--theme-accent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--theme-accent) 65%, white); pointer-events: auto; cursor: grab; }
       `}</style>
 
       {/* Backdrop */}
@@ -438,30 +443,35 @@ function FilterDrawer({
               <h3 className="font-outfit text-[13px] font-semibold text-white/90">Note</h3>
               <p className="mt-1 font-outfit text-[10px] text-white/35">Afficher les séances dans cette plage · sur {ratingScale}</p>
             </div>
-            <div className="grid grid-cols-2 gap-2">
-              {[0, 1].map((boundIndex) => {
-                const value = ratingRange[boundIndex];
-                return (
-                  <label key={boundIndex} className="flex h-11 items-center justify-between rounded-xl border border-white/[0.08] bg-white/[0.035] px-3">
-                    <span className="font-outfit text-[10px] text-white/40">{boundIndex === 0 ? 'De' : 'À'}</span>
-                    <select
-                      aria-label={boundIndex === 0 ? 'Note minimale' : 'Note maximale'}
-                      value={value}
-                      onChange={(event) => {
-                        const nextValue = Number(event.target.value);
-                        setRatingRange((current) => boundIndex === 0
-                          ? [nextValue, Math.max(nextValue, current[1])]
-                          : [Math.min(current[0], nextValue), nextValue]);
-                      }}
-                      className="bg-transparent text-right font-outfit text-[13px] font-semibold text-white outline-none"
-                    >
-                      {Array.from({ length: Math.round(ratingScale * 2) + 1 }, (_, index) => index / 2).map((rating) => (
-                        <option key={rating} value={rating} className="bg-[#18181c]">{String(rating).replace('.', ',')}</option>
-                      ))}
-                    </select>
-                  </label>
-                );
-              })}
+            <div className="rounded-2xl border border-white/[0.08] bg-white/[0.035] px-4 pb-4 pt-3">
+              <div className="flex items-center justify-between font-outfit text-[12px] font-semibold text-white/80">
+                <span>{String(ratingRange[0]).replace('.', ',')}</span>
+                <span>{String(ratingRange[1]).replace('.', ',')}</span>
+              </div>
+              <div className="relative mx-2 mt-4 h-5">
+                <div className="absolute left-0 right-0 top-2 h-1 rounded-full bg-white/10" />
+                <div className="absolute top-2 h-1 rounded-full bg-[var(--theme-accent)]" style={{ left: `${(ratingRange[0] / ratingScale) * 100}%`, right: `${100 - (ratingRange[1] / ratingScale) * 100}%` }} />
+                {[0, 1].map((boundIndex) => (
+                  <input
+                    key={boundIndex}
+                    type="range"
+                    min="0"
+                    max={ratingScale}
+                    step="0.5"
+                    value={ratingRange[boundIndex]}
+                    aria-label={boundIndex === 0 ? 'Note minimale' : 'Note maximale'}
+                    aria-valuetext={`${boundIndex === 0 ? 'Note minimale' : 'Note maximale'} : ${String(ratingRange[boundIndex]).replace('.', ',')} sur ${ratingScale}`}
+                    onChange={(event) => {
+                      const nextValue = Number(event.target.value);
+                      setRatingRange((current) => boundIndex === 0
+                        ? [Math.min(nextValue, current[1]), current[1]]
+                        : [current[0], Math.max(nextValue, current[0])]);
+                    }}
+                    className={`rating-range-input absolute inset-0 h-5 w-full ${boundIndex === 0 ? 'z-[2]' : 'z-[3]'}`}
+                  />
+                ))}
+              </div>
+              <div className="mt-1 flex justify-between font-outfit text-[9px] text-white/30"><span>0</span><span>{ratingScale}</span></div>
             </div>
             {(ratingRange[0] !== 0 || ratingRange[1] !== ratingScale) && (
               <button type="button" onClick={() => setRatingRange([0, ratingScale])} className="mt-2 font-outfit text-[10px] font-medium text-[var(--theme-accent)]">Réinitialiser la plage</button>
@@ -473,16 +483,16 @@ function FilterDrawer({
               <h3 className="font-outfit text-[13px] font-semibold text-white/90">Ordre des séances</h3>
               <p className="mt-1 font-outfit text-[10px] text-white/35">Trier par date de séance</p>
             </div>
-            <div className="grid grid-cols-2 gap-2">
-              {[
-                { id: 'desc', label: 'Plus récentes', icon: '↓' },
-                { id: 'asc', label: 'Plus anciennes', icon: '↑' },
-              ].map((option) => (
-                <button key={option.id} type="button" aria-pressed={sortDirection === option.id} onClick={() => setSortDirection(option.id)} className={`flex min-h-10 items-center justify-center gap-2 rounded-xl border font-outfit text-[11px] font-semibold transition ${sortDirection === option.id ? 'border-[var(--theme-accent)]/60 bg-[color-mix(in_srgb,var(--theme-accent)_12%,transparent)] text-white' : 'border-white/[0.08] bg-white/[0.035] text-white/60'}`}>
-                  <span aria-hidden="true">{option.icon}</span>{option.label}
-                </button>
-              ))}
-            </div>
+            <button
+              type="button"
+              aria-label={sortDirection === 'desc' ? 'Trier du plus ancien au plus récent' : 'Trier du plus récent au plus ancien'}
+              aria-pressed={sortDirection === 'asc'}
+              onClick={() => setSortDirection((current) => current === 'desc' ? 'asc' : 'desc')}
+              className="inline-flex min-h-9 items-center gap-2 rounded-full border border-white/[0.1] bg-white/[0.045] px-3 font-outfit text-[11px] font-medium text-white/75 transition active:scale-[0.98]"
+            >
+              <span aria-hidden="true" className="text-[var(--theme-accent)]">{sortDirection === 'desc' ? '↓' : '↑'}</span>
+              {sortDirection === 'desc' ? 'Plus récentes d’abord' : 'Plus anciennes d’abord'}
+            </button>
           </section>
 
           <section className="border-t border-white/[0.07] pt-5">
