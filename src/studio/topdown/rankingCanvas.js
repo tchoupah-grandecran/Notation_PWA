@@ -100,67 +100,6 @@ function bleedPoster(ctx, img, title, x, y, w, h, options = {}) {
   ctx.restore();
 }
 
-/**
- * Dessine une affiche nette avec un fondu progressif uniquement sur les côtés
- * indiqués ('left', 'right', 'top', 'bottom'), afin de créer une jonction
- * organique avec les affiches voisines sans superposer tout le visuel.
- */
-function seamBlendedTile(ctx, img, title, x, y, w, h, seamFade = {}) {
-  const off = document.createElement('canvas');
-  off.width = Math.max(1, Math.round(w));
-  off.height = Math.max(1, Math.round(h));
-  const octx = off.getContext('2d');
-  if (!octx) return;
-
-  bleedPoster(octx, img, title, 0, 0, off.width, off.height, {
-    fontSize: Math.min(42, Math.max(24, Math.round(off.width * 0.08))),
-    maxLines: 3,
-    lineHeight: 38,
-  });
-
-  octx.save();
-  octx.globalCompositeOperation = 'destination-out';
-
-  if (seamFade.left) {
-    const span = Math.min(off.width * 0.45, seamFade.left);
-    const g = octx.createLinearGradient(0, 0, span, 0);
-    g.addColorStop(0, 'rgba(0,0,0,1)');
-    g.addColorStop(1, 'rgba(0,0,0,0)');
-    octx.fillStyle = g;
-    octx.fillRect(0, 0, span, off.height);
-  }
-
-  if (seamFade.right) {
-    const span = Math.min(off.width * 0.45, seamFade.right);
-    const g = octx.createLinearGradient(off.width - span, 0, off.width, 0);
-    g.addColorStop(0, 'rgba(0,0,0,0)');
-    g.addColorStop(1, 'rgba(0,0,0,1)');
-    octx.fillStyle = g;
-    octx.fillRect(off.width - span, 0, span, off.height);
-  }
-
-  if (seamFade.top) {
-    const span = Math.min(off.height * 0.45, seamFade.top);
-    const g = octx.createLinearGradient(0, 0, 0, span);
-    g.addColorStop(0, 'rgba(0,0,0,1)');
-    g.addColorStop(1, 'rgba(0,0,0,0)');
-    octx.fillStyle = g;
-    octx.fillRect(0, 0, off.width, span);
-  }
-
-  if (seamFade.bottom) {
-    const span = Math.min(off.height * 0.45, seamFade.bottom);
-    const g = octx.createLinearGradient(0, off.height - span, 0, off.height);
-    g.addColorStop(0, 'rgba(0,0,0,0)');
-    g.addColorStop(1, 'rgba(0,0,0,1)');
-    octx.fillStyle = g;
-    octx.fillRect(0, off.height - span, off.width, span);
-  }
-
-  octx.restore();
-  ctx.drawImage(off, x, y);
-}
-
 function bottomScrim(ctx, x, y, w, h, scrimStart = 0.36, maxAlpha = 0.94) {
   const grad = ctx.createLinearGradient(0, y, 0, y + h);
   grad.addColorStop(0, 'rgba(10,10,10,0)');
@@ -202,70 +141,211 @@ function footer(ctx, list, year, paper, overlay = false) {
   label(ctx, `${list.toUpperCase()}  •  ${year}`, 64, 1294, textColor);
 }
 
-function buildFrescoTiles(items, rng) {
-  const count = Math.min(10, items.length);
-  if (count === 0) return [];
+/**
+ * Construit un maillage organique (grille déformée avec arêtes courbes partagées)
+ * afin que chaque pièce ait une forme libre et que toutes s'emboîtent sans trou.
+ */
+function buildOrganicPuzzleMesh(pieceCount, rng) {
+  const count = Math.max(1, Math.min(10, pieceCount));
+  const rows = count <= 3 ? 2 : count <= 6 ? 3 : 4;
+  const cols = count === 1 ? 1 : count <= 4 ? 2 : 3;
 
-  const rowCount = count <= 4 ? 2 : count <= 7 ? 3 : 4;
-  const rawHeights = Array.from({ length: rowCount }, () => 0.78 + rng() * 0.48);
-  const totalWeight = rawHeights.reduce((sum, v) => sum + v, 0);
+  const colWeights = Array.from({ length: cols }, () => 0.72 + rng() * 0.65);
+  const rowWeights = Array.from({ length: rows }, () => 0.74 + rng() * 0.58);
+  const colSum = colWeights.reduce((a, b) => a + b, 0);
+  const rowSum = rowWeights.reduce((a, b) => a + b, 0);
 
-  let cursorY = 0;
-  const rows = rawHeights.map((weight, rIdx) => {
-    const h = rIdx === rowCount - 1 ? SLIDE_H - cursorY : Math.round((weight / totalWeight) * SLIDE_H);
-    const y = cursorY;
-    cursorY += h;
-    return { y, h, cols: 0 };
-  });
-
-  let remaining = count;
-  for (let r = 0; r < rowCount; r++) {
-    const rowsLeft = rowCount - r;
-    const maxCols = Math.min(3, remaining - (rowsLeft - 1));
-    const minCols = Math.max(1, Math.ceil(remaining / rowsLeft) - (rowsLeft > 1 ? 1 : 0));
-    const cols = rowsLeft === 1 ? remaining : Math.min(maxCols, Math.max(minCols, rng() < 0.52 ? 3 : 2));
-    rows[r].cols = cols;
-    remaining -= cols;
+  const baseX = [0];
+  let accX = 0;
+  for (let c = 0; c < cols; c++) {
+    accX += (colWeights[c] / colSum) * SLIDE_W;
+    baseX.push(c === cols - 1 ? SLIDE_W : Math.round(accX));
   }
 
-  const tiles = [];
-  let filmIdx = 0;
+  const baseY = [0];
+  let accY = 0;
+  for (let r = 0; r < rows; r++) {
+    accY += (rowWeights[r] / rowSum) * SLIDE_H;
+    baseY.push(r === rows - 1 ? SLIDE_H : Math.round(accY));
+  }
 
-  rows.forEach((row, rIdx) => {
-    const weights = Array.from({ length: row.cols }, () => 0.72 + rng() * 0.62);
-    const wSum = weights.reduce((sum, v) => sum + v, 0);
-    const overlapX = row.cols > 1 ? 85 : 0;
-    const overlapYTop = rIdx > 0 ? 85 : 0;
-    const overlapYBottom = rIdx < rowCount - 1 ? 85 : 0;
+  // Points de contrôle déformés (les bords extérieurs restent calés sur 0, SLIDE_W, SLIDE_H)
+  const points = Array.from({ length: rows + 1 }, (_, r) =>
+    Array.from({ length: cols + 1 }, (__, c) => {
+      const px = baseX[c];
+      const py = baseY[r];
+      const isEdgeX = c === 0 || c === cols;
+      const isEdgeY = r === 0 || r === rows;
+      const jitterX = isEdgeX ? 0 : (rng() - 0.5) * 150;
+      const jitterY = isEdgeY ? 0 : (rng() - 0.5) * 150;
+      return { x: px + jitterX, y: py + jitterY };
+    })
+  );
 
-    let cursorX = 0;
-    weights.forEach((wWeight, cIdx) => {
-      const baseW = cIdx === row.cols - 1 ? SLIDE_W - cursorX : Math.round((wWeight / wSum) * SLIDE_W);
-      const x = Math.max(0, cursorX - (cIdx > 0 ? overlapX : 0));
-      const w = Math.min(SLIDE_W - x, baseW + (cIdx > 0 ? overlapX : 0) + (cIdx < row.cols - 1 ? overlapX : 0));
-      const y = Math.max(0, row.y - overlapYTop);
-      const h = Math.min(SLIDE_H - y, row.h + overlapYTop + overlapYBottom);
+  // Arêtes horizontales partagées entre (r, c) -> (r, c+1)
+  const hEdges = Array.from({ length: rows + 1 }, (_, r) =>
+    Array.from({ length: cols }, (__, c) => {
+      const p1 = points[r][c];
+      const p2 = points[r][c + 1];
+      const isOuter = r === 0 || r === rows;
+      const dx = p2.x - p1.x;
+      const dy = p2.y - p1.y;
+      const len = Math.hypot(dx, dy) || 1;
+      const nx = -dy / len;
+      const ny = dx / len;
+      const amp = isOuter ? 0 : (rng() - 0.5) * 95;
+      const mx = (p1.x + p2.x) * 0.5 + nx * amp;
+      const my = (p1.y + p2.y) * 0.5 + ny * amp;
+      return { cx: mx, cy: my };
+    })
+  );
 
-      tiles.push({
-        itemIndex: filmIdx % count,
-        x,
-        y,
-        w,
-        h,
-        seam: {
-          left: cIdx > 0 ? 105 : 0,
-          right: cIdx < row.cols - 1 ? 105 : 0,
-          top: rIdx > 0 ? 105 : 0,
-          bottom: rIdx < rowCount - 1 ? 105 : 0,
-        },
-      });
+  // Arêtes verticales partagées entre (r, c) -> (r+1, c)
+  const vEdges = Array.from({ length: rows }, (_, r) =>
+    Array.from({ length: cols + 1 }, (__, c) => {
+      const p1 = points[r][c];
+      const p2 = points[r + 1][c];
+      const isOuter = c === 0 || c === cols;
+      const dx = p2.x - p1.x;
+      const dy = p2.y - p1.y;
+      const len = Math.hypot(dx, dy) || 1;
+      const nx = -dy / len;
+      const ny = dx / len;
+      const amp = isOuter ? 0 : (rng() - 0.5) * 95;
+      const mx = (p1.x + p2.x) * 0.5 + nx * amp;
+      const my = (p1.y + p2.y) * 0.5 + ny * amp;
+      return { cx: mx, cy: my };
+    })
+  );
 
-      cursorX += baseW;
-      filmIdx += 1;
-    });
+  // On construit les cellules puis on fusionne éventuellement quelques cellules voisines
+  // pour atteindre exactement le nombre de films voulu (jusqu'à 10) avec tailles variables.
+  const cells = [];
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      cells.push({ r0: r, r1: r + 1, c0: c, c1: c + 1, merged: false });
+    }
+  }
+
+  while (cells.length > count) {
+    let mergedOne = false;
+    for (let i = 0; i < cells.length; i++) {
+      const a = cells[i];
+      if (a.merged) continue;
+      // Cherche un voisin horizontal de même hauteur
+      const rightIdx = cells.findIndex(
+        (b, j) => j !== i && !b.merged && b.r0 === a.r0 && b.r1 === a.r1 && b.c0 === a.c1
+      );
+      if (rightIdx !== -1 && rng() < 0.7) {
+        const b = cells[rightIdx];
+        cells[i] = { r0: a.r0, r1: a.r1, c0: a.c0, c1: b.c1, merged: false };
+        cells.splice(rightIdx, 1);
+        mergedOne = true;
+        break;
+      }
+      // Sinon cherche un voisin vertical de même largeur
+      const downIdx = cells.findIndex(
+        (b, j) => j !== i && !b.merged && b.c0 === a.c0 && b.c1 === a.c1 && b.r0 === a.r1
+      );
+      if (downIdx !== -1) {
+        const b = cells[downIdx];
+        cells[i] = { r0: a.r0, r1: b.r1, c0: a.c0, c1: a.c1, merged: false };
+        cells.splice(downIdx, 1);
+        mergedOne = true;
+        break;
+      }
+    }
+    if (!mergedOne) break;
+  }
+
+  const traceCellPath = (ctx, cell) => {
+    const { r0, r1, c0, c1 } = cell;
+    ctx.beginPath();
+
+    // Bord haut : de (r0, c0) vers (r0, c1)
+    ctx.moveTo(points[r0][c0].x, points[r0][c0].y);
+    for (let c = c0; c < c1; c++) {
+      const edge = hEdges[r0][c];
+      const next = points[r0][c + 1];
+      ctx.quadraticCurveTo(edge.cx, edge.cy, next.x, next.y);
+    }
+
+    // Bord droit : de (r0, c1) vers (r1, c1)
+    for (let r = r0; r < r1; r++) {
+      const edge = vEdges[r][c1];
+      const next = points[r + 1][c1];
+      ctx.quadraticCurveTo(edge.cx, edge.cy, next.x, next.y);
+    }
+
+    // Bord bas : de (r1, c1) vers (r1, c0)
+    for (let c = c1 - 1; c >= c0; c--) {
+      const edge = hEdges[r1][c];
+      const next = points[r1][c];
+      ctx.quadraticCurveTo(edge.cx, edge.cy, next.x, next.y);
+    }
+
+    // Bord gauche : de (r1, c0) vers (r0, c0)
+    for (let r = r1 - 1; r >= r0; r--) {
+      const edge = vEdges[r][c0];
+      const next = points[r][c0];
+      ctx.quadraticCurveTo(edge.cx, edge.cy, next.x, next.y);
+    }
+
+    ctx.closePath();
+  };
+
+  return cells.slice(0, count).map((cell, idx) => {
+    const minX = Math.min(...Array.from({ length: cell.r1 - cell.r0 + 1 }, (_, dr) => points[cell.r0 + dr][cell.c0].x));
+    const maxX = Math.max(...Array.from({ length: cell.r1 - cell.r0 + 1 }, (_, dr) => points[cell.r0 + dr][cell.c1].x));
+    const minY = Math.min(...Array.from({ length: cell.c1 - cell.c0 + 1 }, (_, dc) => points[cell.r0][cell.c0 + dc].y));
+    const maxY = Math.max(...Array.from({ length: cell.c1 - cell.c0 + 1 }, (_, dc) => points[cell.r1][cell.c0 + dc].y));
+    return {
+      itemIndex: idx,
+      bounds: {
+        x: Math.floor(minX - 60),
+        y: Math.floor(minY - 60),
+        w: Math.ceil(maxX - minX + 120),
+        h: Math.ceil(maxY - minY + 120),
+      },
+      trace: (targetCtx) => traceCellPath(targetCtx, cell),
+    };
+  });
+}
+
+function drawPuzzlePiece(ctx, piece, img, title) {
+  const { x, y, w, h } = piece.bounds;
+  const off = document.createElement('canvas');
+  off.width = Math.max(1, w);
+  off.height = Math.max(1, h);
+  const octx = off.getContext('2d');
+  if (!octx) return;
+
+  octx.save();
+  octx.translate(-x, -y);
+  piece.trace(octx);
+  octx.clip();
+
+  bleedPoster(octx, img, title, x, y, w, h, {
+    fontSize: Math.min(44, Math.max(24, Math.round(w * 0.075))),
+    maxLines: 3,
+    lineHeight: 40,
   });
 
-  return tiles;
+  // Léger fondu de couture le long de la frontière de la pièce pour adoucir les jonctions
+  octx.lineJoin = 'round';
+  octx.lineWidth = 26;
+  octx.strokeStyle = 'rgba(10,10,10,0.22)';
+  piece.trace(octx);
+  octx.stroke();
+
+  octx.lineWidth = 10;
+  octx.strokeStyle = 'rgba(10,10,10,0.42)';
+  piece.trace(octx);
+  octx.stroke();
+
+  octx.restore();
+
+  ctx.drawImage(off, x, y);
 }
 
 function drawCoverSlide(ctx, slide, imgs, meta) {
@@ -277,22 +357,25 @@ function drawCoverSlide(ctx, slide, imgs, meta) {
   ctx.fillRect(0, 0, SLIDE_W, SLIDE_H);
 
   const items = slide.items || [];
-  const seedKey = `${list}:${year}:${count}:${items.map((it) => it.film?.titre || it.rank).join('|')}`;
+  const pieceCount = Math.min(10, items.length);
+  const seedKey = `${list}:${year}:${count}:${pieceCount}:${items.slice(0, pieceCount).map((it) => it.film?.titre || it.rank).join('|')}`;
   const rng = createRng(seedKey);
-  const tiles = buildFrescoTiles(items, rng);
 
-  tiles.forEach((tile) => {
-    const item = items[tile.itemIndex];
-    const img = imgs[tile.itemIndex];
-    if (item) {
-      seamBlendedTile(ctx, img, item.film.titre, tile.x, tile.y, tile.w, tile.h, tile.seam);
-    }
-  });
+  if (pieceCount > 0) {
+    const pieces = buildOrganicPuzzleMesh(pieceCount, rng);
+    pieces.forEach((piece) => {
+      const item = items[piece.itemIndex];
+      const img = imgs[piece.itemIndex];
+      if (item) {
+        drawPuzzlePiece(ctx, piece, img, item.film.titre);
+      }
+    });
+  }
 
-  // Dégradé ciblé sur la zone typographique pour garder les affiches nettes ailleurs
+  // Dégradé ciblé pour la lisibilité du titre tout en laissant les affiches du puzzle nettes
   const readability = ctx.createLinearGradient(0, 0, SLIDE_W * 0.92, SLIDE_H * 0.78);
-  readability.addColorStop(0, 'rgba(10,10,10,0.78)');
-  readability.addColorStop(0.55, 'rgba(10,10,10,0.44)');
+  readability.addColorStop(0, 'rgba(10,10,10,0.8)');
+  readability.addColorStop(0.55, 'rgba(10,10,10,0.46)');
   readability.addColorStop(1, 'rgba(10,10,10,0.14)');
   ctx.fillStyle = readability;
   ctx.fillRect(0, 0, SLIDE_W, SLIDE_H);
