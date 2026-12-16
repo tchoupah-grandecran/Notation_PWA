@@ -1,25 +1,39 @@
 import { getPosterUrl } from './rankingData';
+
 export const SLIDE_W = 1080;
 export const SLIDE_H = 1350;
+
 const COLORS = { top: '#E8B200', down: '#D64032' };
 const DARK = '#0A0A0A', PAPER = '#F5F2EC', INK = '#181717';
+
 const serif = (n) => `italic 400 ${n}px "Instrument Serif", Georgia, serif`;
 const sans = (n, weight = 500) => `${weight} ${n}px "DM Sans", Arial, sans-serif`;
 const syne = (n, weight = 800) => `${weight} ${n}px "Syne", Arial, sans-serif`;
 
 const loadPoster = (path) => new Promise((resolve) => {
   if (!path) return resolve(null);
-  const img = new Image(); img.crossOrigin = 'anonymous';
-  img.onload = () => resolve(img); img.onerror = () => resolve(null); img.src = getPosterUrl(path);
+  const img = new Image();
+  img.crossOrigin = 'anonymous';
+  img.onload = () => resolve(img);
+  img.onerror = () => resolve(null);
+  img.src = getPosterUrl(path);
 });
+
 function write(ctx, input, x, y, options = {}) {
   const { font = sans(36), color = PAPER, maxWidth = 920, lineHeight = 48, maxLines = 3, align = 'left' } = options;
-  ctx.font = font; ctx.fillStyle = color; ctx.textAlign = align; ctx.textBaseline = 'top';
+  ctx.font = font;
+  ctx.fillStyle = color;
+  ctx.textAlign = align;
+  ctx.textBaseline = 'top';
   const words = String(input ?? '').replace(/\s+/g, ' ').trim().split(' ').filter(Boolean);
-  const lines = []; let row = '';
+  const lines = [];
+  let row = '';
   for (const word of words) {
     const candidate = row ? `${row} ${word}` : word;
-    if (row && ctx.measureText(candidate).width > maxWidth) { lines.push(row); row = word; } else row = candidate;
+    if (row && ctx.measureText(candidate).width > maxWidth) {
+      lines.push(row);
+      row = word;
+    } else row = candidate;
   }
   if (row) lines.push(row);
   const out = lines.slice(0, maxLines);
@@ -31,43 +45,180 @@ function write(ctx, input, x, y, options = {}) {
   });
   return y + out.length * lineHeight;
 }
+
 function image(ctx, img, title, x, y, w, h, radius = 14) {
-  ctx.save(); ctx.beginPath(); ctx.roundRect(x, y, w, h, radius); ctx.clip();
-  ctx.fillStyle = '#252428'; ctx.fillRect(x, y, w, h);
+  ctx.save();
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, radius);
+  ctx.clip();
+  ctx.fillStyle = '#252428';
+  ctx.fillRect(x, y, w, h);
   if (img) {
     const factor = Math.max(w / img.width, h / img.height);
     ctx.drawImage(img, x + (w - img.width * factor) / 2, y + (h - img.height * factor) / 2, img.width * factor, img.height * factor);
   } else write(ctx, title, x + 20, y + h / 2 - 35, { font: sans(30, 700), maxWidth: w - 40, maxLines: 3, lineHeight: 36 });
   ctx.restore();
 }
-const ratingLabel = (value) => value == null ? 'Sans note' : `${String(value).replace('.', ',')}/5`;
-function label(ctx, text, x, y, color) { write(ctx, text, x, y, { font: sans(25, 700), color, maxWidth: 900, lineHeight: 35 }); }
-function base(ctx, paper, accent) {
-  ctx.fillStyle = paper ? PAPER : DARK; ctx.fillRect(0, 0, SLIDE_W, SLIDE_H);
-  ctx.fillStyle = accent; ctx.fillRect(64, 70, 62, 6);
+
+function bleedPoster(ctx, img, title, x, y, w, h, options = {}) {
+  const { fontSize = 36, maxLines = 3, lineHeight = 42 } = options;
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(x, y, w, h);
+  ctx.clip();
+  ctx.fillStyle = '#141417';
+  ctx.fillRect(x, y, w, h);
+  if (img?.width && img?.height) {
+    const factor = Math.max(w / img.width, h / img.height);
+    const drawW = img.width * factor;
+    const drawH = img.height * factor;
+    ctx.drawImage(img, x + (w - drawW) / 2, y + (h - drawH) / 2, drawW, drawH);
+  } else {
+    write(ctx, title, x + 32, y + h * 0.32, {
+      font: sans(fontSize, 700),
+      color: 'rgba(245,242,236,0.72)',
+      maxWidth: w - 64,
+      maxLines,
+      lineHeight,
+    });
+  }
+  ctx.restore();
 }
-function footer(ctx, list, year, paper) {
+
+function bottomScrim(ctx, x, y, w, h, scrimStart = 0.36, maxAlpha = 0.94) {
+  const grad = ctx.createLinearGradient(0, y, 0, y + h);
+  grad.addColorStop(0, 'rgba(10,10,10,0)');
+  grad.addColorStop(scrimStart, 'rgba(10,10,10,0.22)');
+  grad.addColorStop(0.74, `rgba(10,10,10,${(maxAlpha * 0.72).toFixed(2)})`);
+  grad.addColorStop(1, `rgba(10,10,10,${maxAlpha.toFixed(2)})`);
+  ctx.fillStyle = grad;
+  ctx.fillRect(x, y, w, h);
+}
+
+const ratingLabel = (value) => value == null ? 'Sans note' : `${String(value).replace('.', ',')}/5`;
+
+function label(ctx, text, x, y, color) {
+  write(ctx, text, x, y, { font: sans(25, 700), color, maxWidth: 900, lineHeight: 35 });
+}
+
+function base(ctx, paper, accent) {
+  ctx.fillStyle = paper ? PAPER : DARK;
+  ctx.fillRect(0, 0, SLIDE_W, SLIDE_H);
+  ctx.fillStyle = accent;
+  ctx.fillRect(64, 70, 62, 6);
+}
+
+function footer(ctx, list, year, paper, overlay = false) {
+  if (overlay) {
+    const grad = ctx.createLinearGradient(0, SLIDE_H - 135, 0, SLIDE_H);
+    grad.addColorStop(0, 'rgba(10,10,10,0)');
+    grad.addColorStop(1, 'rgba(10,10,10,0.88)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, SLIDE_H - 135, SLIDE_W, 135);
+    ctx.fillStyle = 'rgba(245,242,236,0.22)';
+    ctx.fillRect(64, 1275, 952, 1);
+    label(ctx, `${list.toUpperCase()}  •  ${year}`, 64, 1294, 'rgba(245,242,236,0.78)');
+    return;
+  }
   const textColor = paper ? '#66615B' : '#98949A';
-  ctx.fillStyle = paper ? 'rgba(24,23,23,0.13)' : 'rgba(245,242,236,0.17)'; ctx.fillRect(64, 1275, 952, 1);
+  ctx.fillStyle = paper ? 'rgba(24,23,23,0.13)' : 'rgba(245,242,236,0.17)';
+  ctx.fillRect(64, 1275, 952, 1);
   label(ctx, `${list.toUpperCase()}  •  ${year}`, 64, 1294, textColor);
 }
-function itemPanel(ctx, item, img, x, y, accent, paper) {
-  const ink = paper ? INK : PAPER; const muted = paper ? '#514D49' : '#B9B7C0';
-  image(ctx, img, item.film.titre, x, y, 235, 340);
-  write(ctx, `#${item.rank}`, x + 265, y, { font: serif(106), color: accent, maxWidth: 620 });
-  const next = write(ctx, item.film.titre, x + 265, y + 135, { font: sans(44, 700), color: ink, maxWidth: 615, maxLines: 3, lineHeight: 49 });
-  write(ctx, ratingLabel(item.film.rating), x + 265, Math.max(next + 5, y + 285), { font: sans(31, 700), color: accent, maxWidth: 610 });
-  if (item.comment) write(ctx, item.comment, x, y + 350, { font: sans(23), color: muted, maxWidth: 930, maxLines: 6, lineHeight: 28 });
+
+function drawSoloSlide(ctx, slide, img, accent) {
+  const item = slide.items[0];
+  bleedPoster(ctx, img, item.film.titre, 0, 0, SLIDE_W, SLIDE_H, { fontSize: 54, maxLines: 4, lineHeight: 62 });
+  bottomScrim(ctx, 0, 0, SLIDE_W, SLIDE_H, 0.34, 0.95);
+
+  const ratingText = ratingLabel(item.film.rating);
+  const ratingY = 1212;
+  const titleFont = serif(slide.feature ? 96 : 82);
+  const titleLine = slide.feature ? 98 : 84;
+  const rankFont = serif(slide.feature ? 184 : 156);
+  const rankLine = slide.feature ? 176 : 150;
+
+  ctx.save();
+  ctx.font = titleFont;
+  const words = String(item.film.titre ?? '').replace(/\s+/g, ' ').trim().split(' ').filter(Boolean);
+  const lines = [];
+  let row = '';
+  for (const word of words) {
+    const candidate = row ? `${row} ${word}` : word;
+    if (row && ctx.measureText(candidate).width > 952) {
+      lines.push(row);
+      row = word;
+    } else row = candidate;
+  }
+  if (row) lines.push(row);
+  const titleCount = Math.min(lines.length, 2);
+  ctx.restore();
+
+  const titleHeight = titleCount * titleLine;
+  const titleY = ratingY - 14 - titleHeight;
+  const rankY = titleY - 8 - rankLine;
+
+  write(ctx, `#${item.rank}`, 64, rankY, { font: rankFont, color: accent, maxWidth: 952, lineHeight: rankLine });
+  write(ctx, item.film.titre, 64, titleY, { font: titleFont, color: PAPER, maxWidth: 952, maxLines: 2, lineHeight: titleLine });
+  write(ctx, ratingText, 64, ratingY, { font: sans(33, 700), color: accent, maxWidth: 952 });
 }
+
+function drawPairColumn(ctx, item, img, x, accent) {
+  const colW = SLIDE_W / 2;
+  const padX = 34;
+  const innerW = colW - padX * 2;
+
+  bleedPoster(ctx, img, item.film.titre, x, 0, colW, SLIDE_H, { fontSize: 36, maxLines: 4, lineHeight: 42 });
+  bottomScrim(ctx, x, 0, colW, SLIDE_H, 0.42, 0.96);
+
+  const ratingY = 1196;
+  const titleFont = sans(42, 700);
+  const titleLine = 46;
+  const rankFont = serif(112);
+  const rankLine = 106;
+
+  ctx.save();
+  ctx.font = titleFont;
+  const words = String(item.film.titre ?? '').replace(/\s+/g, ' ').trim().split(' ').filter(Boolean);
+  const lines = [];
+  let row = '';
+  for (const word of words) {
+    const candidate = row ? `${row} ${word}` : word;
+    if (row && ctx.measureText(candidate).width > innerW) {
+      lines.push(row);
+      row = word;
+    } else row = candidate;
+  }
+  if (row) lines.push(row);
+  const titleCount = Math.min(lines.length, 3);
+  ctx.restore();
+
+  const titleHeight = titleCount * titleLine;
+  const titleY = ratingY - 12 - titleHeight;
+  const rankY = titleY - 6 - rankLine;
+
+  write(ctx, `#${item.rank}`, x + padX, rankY, { font: rankFont, color: accent, maxWidth: innerW, lineHeight: rankLine });
+  write(ctx, item.film.titre, x + padX, titleY, { font: titleFont, color: PAPER, maxWidth: innerW, maxLines: 3, lineHeight: titleLine });
+  write(ctx, ratingLabel(item.film.rating), x + padX, ratingY, { font: sans(29, 700), color: accent, maxWidth: innerW });
+}
+
 async function draw(slide, meta) {
   const { list, year, stats, count, cta } = meta;
   const accent = COLORS[list] || COLORS.top;
-  const canvas = document.createElement('canvas'); canvas.width = SLIDE_W; canvas.height = SLIDE_H;
-  const ctx = canvas.getContext('2d'); if (!ctx) throw new Error('Canvas indisponible');
-  const paper = slide.type === 'stats' || slide.type === 'recap' || (slide.type === 'pair' && (slide.pairIndex || 0) % 2 === 1);
-  base(ctx, paper, accent);
+  const canvas = document.createElement('canvas');
+  canvas.width = SLIDE_W;
+  canvas.height = SLIDE_H;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('Canvas indisponible');
+
+  const isFullBleed = slide.type === 'solo' || slide.type === 'pair';
+  const paper = !isFullBleed && (slide.type === 'stats' || slide.type === 'recap');
+
+  if (!isFullBleed) base(ctx, paper, accent);
+
   const imgs = await Promise.all((slide.items || []).map((item) => loadPoster(item.film.affiche)));
   const title = `${list === 'top' ? 'TOP' : 'DOWN'} ${count}`;
+
   if (slide.type === 'cover') {
     label(ctx, 'MON ANNÉE CINÉ', 64, 112, PAPER);
     write(ctx, String(year), 62, 226, { font: serif(248), color: accent, maxWidth: 950, lineHeight: 240 });
@@ -83,18 +234,18 @@ async function draw(slide, meta) {
       { number: stats.average == null ? '—' : `${stats.average.toFixed(1).replace('.', ',')}/5`, text: `NOTE MOYENNE • ${stats.rated} FILMS NOTÉS` },
       { number: String(list === 'top' ? stats.top : stats.down), text: list === 'top' ? 'FILMS NOTÉS ≥ 4/5' : 'FILMS NOTÉS ≤ 2/5' },
     ];
-    blocks.forEach((block, i) => { const y = 330 + i * 295; write(ctx, block.number, 68, y, { font: syne(112), color: INK, maxWidth: 925 }); label(ctx, block.text, 72, y + 128, '#544F4C'); });
+    blocks.forEach((block, i) => {
+      const y = 330 + i * 295;
+      write(ctx, block.number, 68, y, { font: syne(112), color: INK, maxWidth: 925 });
+      label(ctx, block.text, 72, y + 128, '#544F4C');
+    });
   } else if (slide.type === 'pair') {
-    label(ctx, title, 68, 112, paper ? INK : PAPER);
-    slide.items.forEach((item, i) => itemPanel(ctx, item, imgs[i], 68, 140 + i * 560, accent, paper));
+    const colW = SLIDE_W / 2;
+    slide.items.slice(0, 2).forEach((item, i) => drawPairColumn(ctx, item, imgs[i], i * colW, accent));
+    ctx.fillStyle = 'rgba(245,242,236,0.22)';
+    ctx.fillRect(colW - 1, 0, 2, SLIDE_H);
   } else if (slide.type === 'solo') {
-    const item = slide.items[0];
-    write(ctx, `#${item.rank}`, 64, 110, { font: serif(200), color: accent, maxWidth: 900 });
-    const x = slide.feature ? 250 : 275, w = slide.feature ? 580 : 530;
-    image(ctx, imgs[0], item.film.titre, x, 317, w, 735, 18);
-    const titleEnd = write(ctx, item.film.titre, 540, 1080, { font: serif(68), color: PAPER, align: 'center', maxWidth: 950, maxLines: 2, lineHeight: 69 });
-    write(ctx, ratingLabel(item.film.rating), 540, titleEnd + 7, { font: sans(31, 700), color: accent, align: 'center', maxWidth: 900 });
-
+    drawSoloSlide(ctx, slide, imgs[0], accent);
   } else if (slide.type === 'note') {
     const item = slide.items[0];
     write(ctx, `#${item.rank} • ${item.film.titre}`, 65, 145, { font: serif(85), color: accent, maxWidth: 930, maxLines: 3, lineHeight: 90 });
@@ -114,12 +265,19 @@ async function draw(slide, meta) {
     });
   } else if (slide.type === 'cta') {
     label(ctx, 'ET TOI ?', 65, 165, accent);
-    write(ctx, cta || (list === 'top' ? 'Et toi, quel film a marqué ton année ?' : 'Et toi, ta plus grande déception ?'), 65, 430,
-      { font: serif(116), color: PAPER, maxWidth: 940, maxLines: 5, lineHeight: 122 });
+    write(
+      ctx,
+      cta || (list === 'top' ? 'Et toi, quel film a marqué ton année ?' : 'Et toi, ta plus grande déception ?'),
+      65,
+      430,
+      { font: serif(116), color: PAPER, maxWidth: 940, maxLines: 5, lineHeight: 122 }
+    );
   }
-  footer(ctx, list, year, paper);
+
+  footer(ctx, list, year, paper, isFullBleed);
   return canvas;
 }
+
 export async function renderSlides(slides, meta) {
   await Promise.all([serif(40), sans(40), sans(40, 700), syne(40)].map((font) => document.fonts.load(font)));
   const files = [];
