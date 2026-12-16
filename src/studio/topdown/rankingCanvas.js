@@ -86,25 +86,28 @@ function bleedPoster(ctx, img, title, x, y, w, h, options = {}) {
 }
 
 function blendedPoster(ctx, img, title, x, y, w, h, options = {}) {
-  const { alpha = 1, fadeEdges = true } = options;
+  const { alpha = 1, fadeEdges = true, edgeSpan = 0.24, edgePeak = 0.92 } = options;
   ctx.save();
   ctx.globalAlpha = alpha;
   bleedPoster(ctx, img, title, x, y, w, h, { fontSize: 40, maxLines: 3, lineHeight: 46 });
 
   if (fadeEdges) {
+    const span = Math.min(0.45, Math.max(0.08, edgeSpan));
+    const peak = Math.min(1, Math.max(0, edgePeak));
+
     const hGrad = ctx.createLinearGradient(x, 0, x + w, 0);
-    hGrad.addColorStop(0, 'rgba(10,10,10,0.85)');
-    hGrad.addColorStop(0.18, 'rgba(10,10,10,0)');
-    hGrad.addColorStop(0.82, 'rgba(10,10,10,0)');
-    hGrad.addColorStop(1, 'rgba(10,10,10,0.85)');
+    hGrad.addColorStop(0, `rgba(10,10,10,${peak})`);
+    hGrad.addColorStop(span, 'rgba(10,10,10,0)');
+    hGrad.addColorStop(1 - span, 'rgba(10,10,10,0)');
+    hGrad.addColorStop(1, `rgba(10,10,10,${peak})`);
     ctx.fillStyle = hGrad;
     ctx.fillRect(x, y, w, h);
 
     const vGrad = ctx.createLinearGradient(0, y, 0, y + h);
-    vGrad.addColorStop(0, 'rgba(10,10,10,0.75)');
-    vGrad.addColorStop(0.22, 'rgba(10,10,10,0)');
-    vGrad.addColorStop(0.78, 'rgba(10,10,10,0)');
-    vGrad.addColorStop(1, 'rgba(10,10,10,0.85)');
+    vGrad.addColorStop(0, `rgba(10,10,10,${peak})`);
+    vGrad.addColorStop(span, 'rgba(10,10,10,0)');
+    vGrad.addColorStop(1 - span, 'rgba(10,10,10,0)');
+    vGrad.addColorStop(1, `rgba(10,10,10,${peak})`);
     ctx.fillStyle = vGrad;
     ctx.fillRect(x, y, w, h);
   }
@@ -160,32 +163,29 @@ function drawCoverSlide(ctx, slide, imgs, meta) {
   ctx.fillStyle = DARK;
   ctx.fillRect(0, 0, SLIDE_W, SLIDE_H);
 
-  const bgPanels = [
-    { idx: 1, x: 0, y: 0, w: 580, h: 740, alpha: 0.72 },
-    { idx: 2, x: 500, y: 0, w: 580, h: 740, alpha: 0.72 },
-    { idx: 3, x: 0, y: 610, w: 580, h: 740, alpha: 0.68 },
-    { idx: 4, x: 500, y: 610, w: 580, h: 740, alpha: 0.68 },
+  const panels = [
+    { idx: 1, x: 0, y: 0, w: 620, h: 780, alpha: 0.72, edgeSpan: 0.24, edgePeak: 0.9 },
+    { idx: 2, x: 460, y: 0, w: 620, h: 780, alpha: 0.72, edgeSpan: 0.24, edgePeak: 0.9 },
+    { idx: 0, x: 150, y: 120, w: 780, h: 1100, alpha: 0.72, edgeSpan: 0.3, edgePeak: 0.95 },
+    { idx: 3, x: 0, y: 580, w: 620, h: 770, alpha: 0.68, edgeSpan: 0.24, edgePeak: 0.9 },
+    { idx: 4, x: 460, y: 580, w: 620, h: 770, alpha: 0.68, edgeSpan: 0.24, edgePeak: 0.9 },
   ];
-  bgPanels.forEach((panel) => {
+
+  panels.forEach((panel) => {
     const item = slide.items?.[panel.idx];
     if (item) {
       blendedPoster(ctx, imgs[panel.idx], item.film.titre, panel.x, panel.y, panel.w, panel.h, {
         alpha: panel.alpha,
         fadeEdges: true,
+        edgeSpan: panel.edgeSpan,
+        edgePeak: panel.edgePeak,
       });
     }
   });
 
-  if (slide.items?.[0]) {
-    blendedPoster(ctx, imgs[0], slide.items[0].film.titre, 130, 70, 820, 1140, {
-      alpha: 0.88,
-      fadeEdges: true,
-    });
-  }
-
   const scrim = ctx.createLinearGradient(0, 0, 0, SLIDE_H);
-  scrim.addColorStop(0, 'rgba(10,10,10,0.55)');
-  scrim.addColorStop(0.45, 'rgba(10,10,10,0.42)');
+  scrim.addColorStop(0, 'rgba(10,10,10,0.52)');
+  scrim.addColorStop(0.45, 'rgba(10,10,10,0.38)');
   scrim.addColorStop(0.82, 'rgba(10,10,10,0.82)');
   scrim.addColorStop(1, 'rgba(10,10,10,0.96)');
   ctx.fillStyle = scrim;
