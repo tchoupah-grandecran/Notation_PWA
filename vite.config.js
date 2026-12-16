@@ -1,15 +1,12 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
+import localApi from './vite-api-plugin.js'
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), localApi()],
   server: {
     proxy: {
-      // Proxy local pour les images TMDB en développement.
-      // Contourne les restrictions CORS du navigateur sans avoir besoin
-      // de déployer la route Vercel /api/proxy-image.
-      // Usage : fetch('/tmdb-proxy?url=https://image.tmdb.org/...')
       '/tmdb-proxy': {
         target: 'https://image.tmdb.org',
         router: (request) => {

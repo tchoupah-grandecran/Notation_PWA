@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import RecapTool from '../studio/monthly/MonthlyRecapTool';
 import SeanceStoryTool from '../studio/seance/SeanceStoryTool';
-import ReviewsHub from '../studio/reviews/ReviewsHub';
+import YearlyRankingTool from '../studio/topdown/YearlyRankingTool';
 import StudioHub from '../studio/hub/StudioHub';
 import '../Studio.css';
 
@@ -73,7 +73,7 @@ export function Studio({ historyData, pendingFilm, onHeaderRight, onHeaderTitle 
   if (!isUnlocked) return <LockScreen onUnlock={() => { setIsUnlocked(true); localStorage.setItem('grandecran_studio_unlocked', 'true'); }}/>;
   if (activeTool === 'recap') return <RecapTool onBack={() => setActiveTool(null)} historyData={historyData}/>;
   if (activeTool === 'seance') return <SeanceStoryTool historyData={historyData} pendingFilm={pendingFilm} onBack={() => setActiveTool(null)}/>;
-  if (activeTool === 'share') return <ReviewsHub historyData={historyData} pendingFilm={pendingFilm} onBack={() => setActiveTool(null)}/>;
+  if (activeTool === 'topdown') return <YearlyRankingTool historyData={historyData} onBack={() => setActiveTool(null)}/>;
 
   return (
     <StudioHub

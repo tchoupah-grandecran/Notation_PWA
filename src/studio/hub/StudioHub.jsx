@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { ChevronRight, Layers, Film, Ticket, Sparkles, Star } from 'lucide-react';
+import { ChevronRight, Layers, Film, Ticket, Trophy } from 'lucide-react';
 import '../../Studio.css';
 
 export default function StudioHub({ onSelectTool, onLock, pendingFilm, historyData, onHeaderRight }) {
@@ -29,8 +29,6 @@ export default function StudioHub({ onSelectTool, onLock, pendingFilm, historyDa
   };
 
   const bgImage         = pendingFilm?.affiche ? getPosterUrl(pendingFilm.affiche) : null;
-  const latestRatedFilm = historyData && historyData.length > 0 ? historyData[0] : null;
-  const avisBgImage     = latestRatedFilm?.affiche ? getPosterUrl(latestRatedFilm.affiche) : null;
   const recentPosters   = (historyData || []).filter(f => f.affiche).map(f => getPosterUrl(f.affiche)).slice(0, 16);
 
   return (
@@ -115,7 +113,7 @@ export default function StudioHub({ onSelectTool, onLock, pendingFilm, historyDa
             Créations rapides
           </h2>
           <div className="relative">
-          <div className="grid grid-flow-col auto-cols-[160px] snap-x snap-mandatory gap-4 overflow-x-auto px-8 pb-4 scrollbar-hide md:grid-flow-row md:auto-cols-auto md:grid-cols-3 md:overflow-visible">
+          <div className="grid grid-flow-col auto-cols-[160px] snap-x snap-mandatory gap-4 overflow-x-auto px-8 pb-4 scrollbar-hide md:grid-flow-row md:auto-cols-auto md:grid-cols-2 md:overflow-visible">
 
             {/* Story Séance */}
             <button
@@ -147,55 +145,23 @@ export default function StudioHub({ onSelectTool, onLock, pendingFilm, historyDa
               </div>
             </button>
 
-            {/* Avis Express */}
+            {/* TOP / DOWN annuel */}
             <button
               type="button"
-              onClick={() => onSelectTool('share')}
-              aria-label={latestRatedFilm ? `Créer un avis sur ${latestRatedFilm.titre}` : 'Créer un avis express'}
+              onClick={() => onSelectTool('topdown')}
+              aria-label="Créer le TOP / DOWN annuel"
               className="group relative aspect-[9/16] w-[160px] snap-start overflow-hidden rounded-2xl border border-white/10 bg-[#050505] text-left shadow-xl transition-transform active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-accent)] md:aspect-[4/5] md:w-full"
             >
-              {avisBgImage ? (
-                <>
-                  <img src={avisBgImage} className="absolute inset-0 w-full h-full object-cover z-0 transition-transform duration-700 group-hover:scale-110 saturate-[0.8]" alt="" crossOrigin="anonymous"/>
-                  <div className="absolute inset-0 z-10 bg-gradient-to-t from-black/95 via-black/50 to-black/20 group-hover:via-black/60 transition-colors"/>
-                </>
-              ) : (
-                <>
-                  <div className="absolute inset-0 opacity-10" style={{ backgroundImage: 'repeating-linear-gradient(45deg, transparent, transparent 10px, #ffffff 10px, #ffffff 11px)' }}/>
-                  <div className="absolute inset-0 z-10 bg-gradient-to-t from-black/90 to-transparent"/>
-                </>
-              )}
-              <div className="absolute inset-0 z-20 flex flex-col justify-between p-4 transition-transform">
-                <div className="w-8 h-8 rounded-full bg-black/50 border border-white/15 backdrop-blur-md flex items-center justify-center self-end group-hover:border-[var(--theme-accent)]/40 transition-colors">
-                  <Star size={16} className="text-white/70 group-hover:text-[var(--theme-accent)] transition-colors" strokeWidth={1.5}/>
+              <div className="absolute inset-0 flex flex-col justify-between p-4">
+                <div className="w-8 h-8 rounded-full bg-black/50 border border-white/15 flex items-center justify-center self-end">
+                  <Trophy size={16} className="text-white/70 group-hover:text-[var(--theme-accent)] transition-colors" strokeWidth={1.5}/>
                 </div>
                 <div>
-                  <h3 className="font-galinoy italic text-xl text-white leading-tight mb-1">Avis<br/>Express</h3>
-                  <p className="font-outfit text-[10px] text-white/60 font-medium leading-snug line-clamp-2">
-                    {latestRatedFilm ? `Sur "${latestRatedFilm.titre}"` : "Partage ta critique à chaud."}
-                  </p>
+                  <h3 className="font-galinoy italic text-xl text-white leading-tight mb-1">TOP / DOWN<br/>Annuel</h3>
+                  <p className="font-outfit text-[10px] text-white/60 font-medium leading-snug">Tes meilleurs et tes pires films.</p>
                 </div>
               </div>
             </button>
-
-            {/* Top 10 Annuel — coming soon */}
-            <div role="group" aria-label="Top 10 annuel, bientôt disponible" aria-disabled="true" className="relative aspect-[9/16] w-[160px] snap-start overflow-hidden rounded-2xl border border-white/5 bg-[#0C0C0E] md:aspect-[4/5] md:w-full">
-              <div className="absolute inset-0 opacity-10" style={{ backgroundImage: 'repeating-linear-gradient(45deg, transparent, transparent 10px, #ffffff 10px, #ffffff 11px)' }}/>
-              <div className="absolute inset-0 flex flex-col justify-between p-4 opacity-40">
-                <div className="w-8 h-8 rounded-full bg-white/5 border border-white/10 flex items-center justify-center self-end">
-                  <Sparkles size={15} className="text-white/60" strokeWidth={1.5}/>
-                </div>
-                <div>
-                  <h3 className="font-galinoy italic text-xl text-white leading-tight mb-1">Top 10<br/>Annuel</h3>
-                  <p className="font-outfit text-[10px] text-white/50 font-medium leading-snug">Le classement ultime.</p>
-                </div>
-              </div>
-              <div className="absolute inset-0 flex items-center justify-center z-20 pointer-events-none">
-                <div className="bg-[var(--theme-accent)] text-[var(--theme-accent-ink)] font-outfit font-black text-[9px] uppercase tracking-[0.2em] px-3.5 py-1.5 rounded-full transform -rotate-12 shadow-[0_4px_12px_rgba(232,178,0,0.3)]">
-                  Bientôt
-                </div>
-              </div>
-            </div>
 
           </div>
           <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 z-30 flex w-12 items-center justify-center bg-gradient-to-l from-[var(--theme-bg)] via-[var(--theme-bg)]/80 to-transparent md:hidden">
