@@ -408,11 +408,11 @@ function formatCompactDuration(minutes) {
   return `${String(days).replace('.', ',')}j`;
 }
 
-function formatAvgMins(minutes) {
+function formatDurationLabel(minutes) {
   const mins = Math.max(0, Math.round(Number(minutes) || 0));
   const h = Math.floor(mins / 60);
   const m = mins % 60;
-  return `${h}h${String(m).padStart(2, '0')}`;
+  return h > 0 ? `${h}h${String(m).padStart(2, '0')}` : `${m} min`;
 }
 
 /**
@@ -488,30 +488,34 @@ function drawStatsOverviewSlide(ctx, slide, stats, year, accent) {
 
 /**
  * Slide 2 du carrousel stats ("stats_habits") :
- * salle, siège, jour/horaire, durée moyenne, langues et économies.
+ * salle, siège, jour/horaire, durée moyenne, Capucines et économies.
  */
 function drawStatsHabitsSlide(ctx, slide, stats, year, accent) {
   const s = stats || {};
-  const avgDurText = s.avgDuration > 0 ? formatAvgMins(s.avgDuration) : '—';
+  const avgDurText = s.avgDuration > 0 ? formatDurationLabel(s.avgDuration) : '—';
   const topRoomText = s.topRoom || '—';
   const favSeatText = s.favoriteSeat || '—';
   const favDayText = s.favDay && s.favDay !== '--' ? String(s.favDay) : '—';
   const favTimeText = s.favTime && s.favTime !== '--' ? String(s.favTime) : '—';
+  const capucinesCount = s.capucinesCount ?? 0;
+  const capucinesTotal = s.capucinesTotal ?? 0;
+  const capucinesText = capucinesTotal > 0 ? `${capucinesCount}/${capucinesTotal}` : String(capucinesCount);
+  const capucinesSub = capucinesTotal > 0 ? `${Math.round((capucinesCount / capucinesTotal) * 100)}% sélection` : 'Sélection Capucines';
   const savingsText = s.savings != null && Number(s.savings) > 0 ? `${Math.round(Number(s.savings))}€` : '—';
 
   const rows =
     Array.isArray(slide?.habits) && slide.habits.length > 0
       ? slide.habits.slice(0, 6)
       : [
+          { tag: 'CAPUCINES', value: capucinesText, sub: capucinesSub },
           { tag: 'DURÉE MOYENNE', value: avgDurText, sub: s.totalMinutes > 0 ? `${Math.round(s.totalMinutes / 60)}h cumulées` : 'Par séance' },
           { tag: 'SALLE PRINCIPALE', value: topRoomText, sub: s.roomSharePct != null ? `${s.roomSharePct}% des séances` : 'Lieu favori' },
           { tag: 'SIÈGE PRÉFÉRÉ', value: favSeatText, sub: s.seatSharePct != null ? `${s.seatSharePct}% du temps` : 'Poste habituel' },
-          { tag: 'JOUR & HORAIRE', value: `${favDayText} • ${favTimeText}`, sub: 'Rythme récurrent' },
-          { tag: 'LANGUE DOMINANTE', value: s.voPct != null ? `${s.voPct}% VO / ${100 - s.voPct}% VF` : '—', sub: 'Versions projetées' },
+          { tag: 'JOUR & HORAIRE', value: `${favDayText} • ${favTimeText}`, sub: s.voPct != null ? `${s.voPct}% VO` : 'Rythme récurrent' },
           { tag: 'ÉCONOMIES ESTIMÉES', value: savingsText, sub: 'Face au tarif plein' },
         ];
 
-  label(ctx, slide?.kicker || 'STATISTIQUES • HABITUDES', 64, 108, 'rgba(245,242,236,0.62)');
+  label(ctx, slide?.kicker || 'STATISTIQUES • HABITUDES & CAPUCINES', 64, 108, 'rgba(245,242,236,0.62)');
   write(ctx, slide?.title || `Tes habitudes en ${year}`, 64, 150, { font: serif(110), color: PAPER, maxWidth: 952, lineHeight: 114 });
 
   const startY = 305;
@@ -544,7 +548,92 @@ function drawStatsHabitsSlide(ctx, slide, stats, year, accent) {
 }
 
 /**
- * Slide 3 du carrousel stats ("stats_genres_notes") :
+ * Slide 3 du carrousel stats ("stats_extremes_capucines") :
+ * Les 3 films les plus longs, les 3 films les plus courts et le focus Capucines.
+ */
+function drawStatsExtremesCapucinesSlide(ctx, slide, stats, year, accent) {
+  const s = stats || {};
+  const longestFilms = Array.isArray(s.longestFilms) ? s.longestFilms.slice(0, 3) : [];
+  const shortestFilms = Array.isArray(s.shortestFilms) ? s.shortestFilms.slice(0, 3) : [];
+  const capucinesCount = s.capucinesCount ?? 0;
+  const capucinesTotal = s.capucinesTotal ?? 0;
+
+  label(ctx, slide?.kicker || 'STATISTIQUES • DURÉES & CAPUCINES', 64, 108, 'rgba(245,242,236,0.62)');
+  write(ctx, slide?.title || `Extrêmes & Capucines ${year}`, 64, 150, { font: serif(104), color: PAPER, maxWidth: 952, lineHeight: 110 });
+
+  // Bloc 1 : Les 3 plus longs
+  label(ctx, 'LES 3 PLUS LONGS', 64, 298, accent);
+  if (longestFilms.length === 0) {
+    write(ctx, 'Aucune durée enregistrée.', 64, 342, { font: sans(25), color: 'rgba(245,242,236,0.6)', maxWidth: 952 });
+  } else {
+    longestFilms.forEach((f, idx) => {
+      const y = 342 + idx * 54;
+      write(ctx, `${idx + 1}. ${f.titre || 'Film sans titre'}`, 64, y, {
+        font: sans(26, 700),
+        color: PAPER,
+        maxWidth: 740,
+        maxLines: 1,
+      });
+      write(ctx, formatDurationLabel(f.minutes), 1016, y, {
+        font: serif(34),
+        color: idx === 0 ? accent : 'rgba(245,242,236,0.8)',
+        align: 'right',
+        maxWidth: 200,
+      });
+    });
+  }
+
+  // Bloc 2 : Les 3 plus courts
+  ctx.fillStyle = 'rgba(245,242,236,0.13)';
+  ctx.fillRect(64, 535, 952, 1);
+  label(ctx, 'LES 3 PLUS COURTS', 64, 562, accent);
+  if (shortestFilms.length === 0) {
+    write(ctx, 'Aucune durée enregistrée.', 64, 606, { font: sans(25), color: 'rgba(245,242,236,0.6)', maxWidth: 952 });
+  } else {
+    shortestFilms.forEach((f, idx) => {
+      const y = 606 + idx * 54;
+      write(ctx, `${idx + 1}. ${f.titre || 'Film sans titre'}`, 64, y, {
+        font: sans(26, 700),
+        color: PAPER,
+        maxWidth: 740,
+        maxLines: 1,
+      });
+      write(ctx, formatDurationLabel(f.minutes), 1016, y, {
+        font: serif(34),
+        color: idx === 0 ? accent : 'rgba(245,242,236,0.8)',
+        align: 'right',
+        maxWidth: 200,
+      });
+    });
+  }
+
+  // Bloc 3 : Focus Capucines
+  ctx.fillStyle = 'rgba(245,242,236,0.13)';
+  ctx.fillRect(64, 800, 952, 1);
+  label(ctx, 'SÉLECTION CAPUCINES', 64, 832, accent);
+
+  const capMainText = capucinesTotal > 0 ? `${capucinesCount} / ${capucinesTotal}` : `${capucinesCount} film${capucinesCount > 1 ? 's' : ''}`;
+  write(ctx, capMainText, 64, 878, {
+    font: syne(82),
+    color: PAPER,
+    maxWidth: 952,
+    lineHeight: 90,
+  });
+
+  const capDetail =
+    capucinesTotal > 0
+      ? `${Math.min(100, Math.round((capucinesCount / capucinesTotal) * 100))}% de la sélection Capucines de la période`
+      : 'Films marqués Capucines dans ton carnet';
+  write(ctx, capDetail, 64, 982, {
+    font: sans(26, 600),
+    color: 'rgba(245,242,236,0.72)',
+    maxWidth: 952,
+    lineHeight: 36,
+  });
+}
+
+/**
+ * Slide 4 du carrousel stats ("stats_genres_notes") :
  * visualisations graphiques des genres dominants et de la distribution des notes (1 à 5).
  */
 function drawStatsGenresNotesSlide(ctx, slide, stats, year, accent) {
@@ -557,7 +646,6 @@ function drawStatsGenresNotesSlide(ctx, slide, stats, year, accent) {
   label(ctx, slide?.kicker || 'STATISTIQUES • GENRES & NOTES', 64, 108, 'rgba(245,242,236,0.62)');
   write(ctx, slide?.title || `Goûts & notes ${year}`, 64, 150, { font: serif(110), color: PAPER, maxWidth: 952, lineHeight: 114 });
 
-  // Bloc haut : Top genres
   label(ctx, 'GENRES LES PLUS VUS', 64, 305, accent);
   if (genres.length === 0) {
     write(ctx, 'Données de genres non renseignées sur cette période.', 64, 355, {
@@ -589,7 +677,6 @@ function drawStatsGenresNotesSlide(ctx, slide, stats, year, accent) {
     });
   }
 
-  // Bloc bas : Distribution des notes 1 -> 5
   ctx.fillStyle = 'rgba(245,242,236,0.14)';
   ctx.fillRect(64, 775, 952, 1);
   label(ctx, 'DISTRIBUTION DES NOTES', 64, 805, accent);
@@ -769,6 +856,175 @@ function drawPairColumn(ctx, item, img, x, accent) {
   write(ctx, ratingLabel(item.film.rating), x + padX, ratingY, { font: sans(29, 700), color: accent, maxWidth: innerW });
 }
 
+function parseMinutesFromDuration(duree) {
+  if (!duree) return null;
+  const str = String(duree).toLowerCase().replace(/\s/g, '');
+  if (str.includes('h')) {
+    const parts = str.split('h');
+    const total = (parseInt(parts[0], 10) || 0) * 60 + (parseInt(parts[1], 10) || 0);
+    return total > 0 ? total : null;
+  }
+  const num = parseInt(str, 10);
+  return Number.isFinite(num) && num > 0 ? num : null;
+}
+
+/**
+ * Construit automatiquement les données statistiques complètes et les slides du
+ * 3e carrousel ("stats") pour une année donnée à partir de l'historique.
+ */
+export function buildStatsCarouselData(year, historyData = [], options = {}) {
+  const targetYear = String(year || new Date().getFullYear());
+  const yearFilms = (Array.isArray(historyData) ? historyData : []).filter((f) =>
+    String(f?.date || '').endsWith(targetYear)
+  );
+
+  const notes = yearFilms
+    .map((f) => parseFloat(String(f.note || '').replace(',', '.')))
+    .filter((n) => Number.isFinite(n) && n > 0);
+  const average = notes.length ? notes.reduce((a, b) => a + b, 0) / notes.length : null;
+
+  const timedFilms = yearFilms
+    .map((f) => ({ titre: f.titre, minutes: parseMinutesFromDuration(f.duree) }))
+    .filter((f) => f.minutes != null);
+
+  const totalMinutes = timedFilms.reduce((acc, f) => acc + f.minutes, 0);
+  const avgDuration = timedFilms.length ? Math.round(totalMinutes / timedFilms.length) : 0;
+
+  const sortedByDuration = [...timedFilms].sort((a, b) => b.minutes - a.minutes);
+  const longestFilms = sortedByDuration.slice(0, 3);
+  const shortestFilms = [...timedFilms].sort((a, b) => a.minutes - b.minutes).slice(0, 3);
+
+  let vfCount = 0;
+  let voCount = 0;
+  const roomCounts = {};
+  const seatCounts = {};
+  const genreCounts = {};
+  const dayCounts = [0, 0, 0, 0, 0, 0, 0];
+  const timeCounts = { Matin: 0, 'Après-midi': 0, Soirée: 0, Nuit: 0 };
+
+  yearFilms.forEach((f) => {
+    const lang = String(f.langue || 'VF').toUpperCase().trim();
+    if (lang === 'VF' || lang === 'FRA' || lang === 'VFQ') vfCount += 1;
+    else voCount += 1;
+
+    const salle = String(f.salle || '').trim();
+    if (salle && salle !== '?' && !salle.toUpperCase().includes('NON RENSEIGN')) {
+      roomCounts[salle] = (roomCounts[salle] || 0) + 1;
+    }
+
+    const siege = String(f.siege || '').trim().toUpperCase();
+    if (siege && siege !== '?' && !siege.includes('NON RENSEIGN')) {
+      seatCounts[siege] = (seatCounts[siege] || 0) + 1;
+    }
+
+    if (f.genre) {
+      String(f.genre)
+        .split(',')
+        .map((g) => g.trim())
+        .filter(Boolean)
+        .forEach((g) => {
+          genreCounts[g] = (genreCounts[g] || 0) + 1;
+        });
+    }
+
+    if (f.date) {
+      const [d, m, y] = String(f.date).split('/');
+      const dt = new Date(Number(y), Number(m) - 1, Number(d));
+      if (!Number.isNaN(dt.getTime())) dayCounts[dt.getDay()] += 1;
+    }
+
+    if (f.heure) {
+      const h = parseInt(String(f.heure).split(':')[0], 10);
+      if (!Number.isNaN(h)) {
+        if (h < 12) timeCounts.Matin += 1;
+        else if (h < 18) timeCounts['Après-midi'] += 1;
+        else if (h < 22) timeCounts.Soirée += 1;
+        else timeCounts.Nuit += 1;
+      }
+    }
+  });
+
+  const totalLang = vfCount + voCount;
+  const voPct = totalLang > 0 ? Math.round((voCount / totalLang) * 100) : 0;
+
+  const topRoomEntry = Object.entries(roomCounts).sort((a, b) => b[1] - a[1])[0] || null;
+  const favSeatEntry = Object.entries(seatCounts).sort((a, b) => b[1] - a[1])[0] || null;
+
+  const dayNames = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
+  const maxDayVal = Math.max(...dayCounts);
+  const favDay = maxDayVal > 0 ? dayNames[dayCounts.indexOf(maxDayVal)] : '--';
+  const maxTimeVal = Math.max(...Object.values(timeCounts));
+  const favTime = maxTimeVal > 0
+    ? Object.keys(timeCounts).reduce((a, b) => (timeCounts[a] > timeCounts[b] ? a : b))
+    : '--';
+
+  const topGenres = Object.entries(genreCounts)
+    .map(([name, count]) => ({ name, count }))
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 5);
+
+  const ratingDistribution = [1, 2, 3, 4, 5].map((rating) => ({
+    rating,
+    count: notes.filter((n) => Math.round(n * 2) / 2 >= rating - 0.25 && Math.round(n * 2) / 2 < rating + 0.25).length,
+  }));
+
+  const coupsDeCoeurCount = yearFilms.filter((f) => {
+    const ok = f.coupDeCoeur === true || f.coupDeCoeur === 'OUI' || f.coupDeCoeur === 1;
+    const n = parseFloat(String(f.note || '0').replace(',', '.'));
+    return ok || n >= 4.5;
+  }).length;
+
+  const capucinesCount = yearFilms.filter((f) => f.capucine === true || f.capucine === 1 || String(f.capucine) === '1').length;
+  const capucinesTotal = Number(options.capucinesTotal) || 0;
+
+  const totalFilms = yearFilms.length;
+  const top = notes.filter((n) => n >= 4).length;
+  const down = notes.filter((n) => n <= 2).length;
+
+  const stats = {
+    total: totalFilms,
+    totalFilms,
+    average,
+    rated: notes.length,
+    top,
+    down,
+    totalMinutes,
+    avgDuration,
+    voPct,
+    coupsDeCoeurCount,
+    capucinesCount,
+    capucinesTotal,
+    longestFilms,
+    shortestFilms,
+    topRoom: topRoomEntry ? topRoomEntry[0] : '—',
+    roomSharePct: topRoomEntry && totalFilms > 0 ? Math.round((topRoomEntry[1] / totalFilms) * 100) : null,
+    favoriteSeat: favSeatEntry ? favSeatEntry[0] : '—',
+    seatSharePct: favSeatEntry && totalFilms > 0 ? Math.round((favSeatEntry[1] / totalFilms) * 100) : null,
+    favDay,
+    favTime,
+    topGenres,
+    ratingDistribution,
+    costPerFilm: options.costPerFilm ?? null,
+    savings: options.savings ?? null,
+  };
+
+  const coverItems = yearFilms
+    .filter((f) => f.affiche || f.titre)
+    .slice(0, 8)
+    .map((film, idx) => ({ rank: idx + 1, film }));
+
+  const slides = [
+    { type: 'cover', items: coverItems },
+    { type: 'stats_overview' },
+    { type: 'stats_habits' },
+    { type: 'stats_extremes_capucines' },
+    { type: 'stats_genres_notes' },
+    { type: 'cta' },
+  ];
+
+  return { slides, stats };
+}
+
 async function draw(slide, meta) {
   const { list, year, stats, cta } = meta;
   const isFilmCarousel = list === 'top' || list === 'down';
@@ -793,6 +1049,8 @@ async function draw(slide, meta) {
     drawCoverSlide(ctx, slide, imgs, meta);
   } else if (list === 'stats' && slide.type === 'stats_habits') {
     drawStatsHabitsSlide(ctx, slide, stats, year, accent);
+  } else if (list === 'stats' && slide.type === 'stats_extremes_capucines') {
+    drawStatsExtremesCapucinesSlide(ctx, slide, stats, year, accent);
   } else if (list === 'stats' && slide.type === 'stats_genres_notes') {
     drawStatsGenresNotesSlide(ctx, slide, stats, year, accent);
   } else if (list === 'stats' && (slide.type === 'stats' || slide.type === 'stats_overview')) {
