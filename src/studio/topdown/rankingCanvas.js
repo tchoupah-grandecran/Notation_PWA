@@ -19,6 +19,21 @@ const loadPoster = (path) => new Promise((resolve) => {
   img.src = getPosterUrl(path);
 });
 
+function createRng(seedInput) {
+  let h = 2166136261;
+  const str = String(seedInput ?? 'cinema');
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return () => {
+    h += 0x6d2b79f5;
+    let t = Math.imul(h ^ (h >>> 15), 1 | h);
+    t ^= t + Math.imul(t ^ (t >>> 7), 61 | t);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
 function write(ctx, input, x, y, options = {}) {
   const { font = sans(36), color = PAPER, maxWidth = 920, lineHeight = 48, maxLines = 3, align = 'left' } = options;
   ctx.font = font;
@@ -98,9 +113,9 @@ function seamBlendedTile(ctx, img, title, x, y, w, h, seamFade = {}) {
   if (!octx) return;
 
   bleedPoster(octx, img, title, 0, 0, off.width, off.height, {
-    fontSize: Math.min(44, Math.max(26, Math.round(off.width * 0.07))),
+    fontSize: Math.min(42, Math.max(24, Math.round(off.width * 0.08))),
     maxLines: 3,
-    lineHeight: 42,
+    lineHeight: 38,
   });
 
   octx.save();
@@ -187,6 +202,72 @@ function footer(ctx, list, year, paper, overlay = false) {
   label(ctx, `${list.toUpperCase()}  •  ${year}`, 64, 1294, textColor);
 }
 
+function buildFrescoTiles(items, rng) {
+  const count = Math.min(10, items.length);
+  if (count === 0) return [];
+
+  const rowCount = count <= 4 ? 2 : count <= 7 ? 3 : 4;
+  const rawHeights = Array.from({ length: rowCount }, () => 0.78 + rng() * 0.48);
+  const totalWeight = rawHeights.reduce((sum, v) => sum + v, 0);
+
+  let cursorY = 0;
+  const rows = rawHeights.map((weight, rIdx) => {
+    const h = rIdx === rowCount - 1 ? SLIDE_H - cursorY : Math.round((weight / totalWeight) * SLIDE_H);
+    const y = cursorY;
+    cursorY += h;
+    return { y, h, cols: 0 };
+  });
+
+  let remaining = count;
+  for (let r = 0; r < rowCount; r++) {
+    const rowsLeft = rowCount - r;
+    const maxCols = Math.min(3, remaining - (rowsLeft - 1));
+    const minCols = Math.max(1, Math.ceil(remaining / rowsLeft) - (rowsLeft > 1 ? 1 : 0));
+    const cols = rowsLeft === 1 ? remaining : Math.min(maxCols, Math.max(minCols, rng() < 0.52 ? 3 : 2));
+    rows[r].cols = cols;
+    remaining -= cols;
+  }
+
+  const tiles = [];
+  let filmIdx = 0;
+
+  rows.forEach((row, rIdx) => {
+    const weights = Array.from({ length: row.cols }, () => 0.72 + rng() * 0.62);
+    const wSum = weights.reduce((sum, v) => sum + v, 0);
+    const overlapX = row.cols > 1 ? 85 : 0;
+    const overlapYTop = rIdx > 0 ? 85 : 0;
+    const overlapYBottom = rIdx < rowCount - 1 ? 85 : 0;
+
+    let cursorX = 0;
+    weights.forEach((wWeight, cIdx) => {
+      const baseW = cIdx === row.cols - 1 ? SLIDE_W - cursorX : Math.round((wWeight / wSum) * SLIDE_W);
+      const x = Math.max(0, cursorX - (cIdx > 0 ? overlapX : 0));
+      const w = Math.min(SLIDE_W - x, baseW + (cIdx > 0 ? overlapX : 0) + (cIdx < row.cols - 1 ? overlapX : 0));
+      const y = Math.max(0, row.y - overlapYTop);
+      const h = Math.min(SLIDE_H - y, row.h + overlapYTop + overlapYBottom);
+
+      tiles.push({
+        itemIndex: filmIdx % count,
+        x,
+        y,
+        w,
+        h,
+        seam: {
+          left: cIdx > 0 ? 105 : 0,
+          right: cIdx < row.cols - 1 ? 105 : 0,
+          top: rIdx > 0 ? 105 : 0,
+          bottom: rIdx < rowCount - 1 ? 105 : 0,
+        },
+      });
+
+      cursorX += baseW;
+      filmIdx += 1;
+    });
+  });
+
+  return tiles;
+}
+
 function drawCoverSlide(ctx, slide, imgs, meta) {
   const { list, year, count, accent } = meta;
   const title = `${list === 'top' ? 'TOP' : 'DOWN'} ${count}`;
@@ -195,31 +276,25 @@ function drawCoverSlide(ctx, slide, imgs, meta) {
   ctx.fillStyle = DARK;
   ctx.fillRect(0, 0, SLIDE_W, SLIDE_H);
 
-  // Fresque organique : zones adjacentes légèrement chevauchantes avec fondu uniquement aux jonctions
-  const tiles = [
-    { idx: 0, x: 0, y: 0, w: 620, h: 720, seam: { right: 110, bottom: 110 } },
-    { idx: 1, x: 510, y: 0, w: 570, h: 680, seam: { left: 110, bottom: 110 } },
-    { idx: 2, x: 0, y: 610, w: 540, h: 740, seam: { top: 110, right: 110 } },
-    { idx: 3, x: 430, y: 570, w: 650, h: 780, seam: { top: 110, left: 110 } },
-  ];
+  const items = slide.items || [];
+  const seedKey = `${list}:${year}:${count}:${items.map((it) => it.film?.titre || it.rank).join('|')}`;
+  const rng = createRng(seedKey);
+  const tiles = buildFrescoTiles(items, rng);
 
-  const available = slide.items || [];
-  if (available.length > 0) {
-    tiles.forEach((tile, i) => {
-      const item = available[tile.idx] || available[i % available.length];
-      const img = imgs[tile.idx] || imgs[i % Math.max(1, imgs.length)];
-      if (item) {
-        seamBlendedTile(ctx, img, item.film.titre, tile.x, tile.y, tile.w, tile.h, tile.seam);
-      }
-    });
-  }
+  tiles.forEach((tile) => {
+    const item = items[tile.itemIndex];
+    const img = imgs[tile.itemIndex];
+    if (item) {
+      seamBlendedTile(ctx, img, item.film.titre, tile.x, tile.y, tile.w, tile.h, tile.seam);
+    }
+  });
 
-  // Dégradé ciblé pour la lisibilité du titre tout en laissant la fresque vivre autour
-  const leftReadability = ctx.createLinearGradient(0, 0, SLIDE_W * 0.85, SLIDE_H * 0.85);
-  leftReadability.addColorStop(0, 'rgba(10,10,10,0.72)');
-  leftReadability.addColorStop(0.55, 'rgba(10,10,10,0.36)');
-  leftReadability.addColorStop(1, 'rgba(10,10,10,0.12)');
-  ctx.fillStyle = leftReadability;
+  // Dégradé ciblé sur la zone typographique pour garder les affiches nettes ailleurs
+  const readability = ctx.createLinearGradient(0, 0, SLIDE_W * 0.92, SLIDE_H * 0.78);
+  readability.addColorStop(0, 'rgba(10,10,10,0.78)');
+  readability.addColorStop(0.55, 'rgba(10,10,10,0.44)');
+  readability.addColorStop(1, 'rgba(10,10,10,0.14)');
+  ctx.fillStyle = readability;
   ctx.fillRect(0, 0, SLIDE_W, SLIDE_H);
 
   ctx.fillStyle = accent;
