@@ -332,8 +332,8 @@ function drawCoverSlide(ctx, slide, imgs, meta) {
     ctx.fillRect(64, 70, 62, 6);
     label(ctx, 'CARROUSEL STATISTIQUES', 64, 112, PAPER);
     write(ctx, String(year), 62, 220, { font: serif(248), color: accent, maxWidth: 950, lineHeight: 236 });
-    write(ctx, 'LES CHIFFRES', 64, 480, { font: serif(156), color: PAPER, maxWidth: 950 });
-    label(ctx, 'VUE D’ENSEMBLE DE L’ANNÉE CINÉ', 66, 680, PAPER);
+    write(ctx, slide?.title || 'LES CHIFFRES', 64, 480, { font: serif(156), color: PAPER, maxWidth: 950 });
+    label(ctx, slide?.subtitle || 'VUE D’ENSEMBLE DE L’ANNÉE CINÉ', 66, 680, PAPER);
     return;
   }
 
@@ -375,34 +375,52 @@ function drawCoverSlide(ctx, slide, imgs, meta) {
   label(ctx, subtitle, 66, 680, PAPER);
 }
 
+function formatCompactDuration(minutes) {
+  const mins = Math.max(0, Number(minutes) || 0);
+  const hours = Math.floor(mins / 60);
+  if (hours < 72) return `${hours}h`;
+  const days = Math.round((mins / (60 * 24)) * 10) / 10;
+  return `${String(days).replace('.', ',')}j`;
+}
+
+function formatAvgMins(minutes) {
+  const mins = Math.max(0, Math.round(Number(minutes) || 0));
+  const h = Math.floor(mins / 60);
+  const m = mins % 60;
+  return `${h}h${String(m).padStart(2, '0')}`;
+}
+
 /**
- * Slide dédiée au 3e carrousel ("stats") : présente un plus grand nombre de métriques
- * sur une grille éditoriale structurée (6 indicateurs clés).
+ * Slide du carrousel dédié aux stats ("stats_overview" ou "stats") :
+ * grille éditoriale dense (6 métriques clés) exploitant les données du journal.
  */
-function drawStatsSlide(ctx, slide, stats, year, accent) {
-  const avgText = stats?.average == null ? '—' : `${Number(stats.average).toFixed(1).replace('.', ',')}/5`;
-  const total = stats?.total ?? 0;
-  const rated = stats?.rated ?? 0;
-  const unrated = Math.max(0, total - rated);
-  const topCount = stats?.top ?? 0;
-  const downCount = stats?.down ?? 0;
+function drawStatsOverviewSlide(ctx, slide, stats, year, accent) {
+  const s = stats || {};
+  const total = s.total ?? s.totalFilms ?? 0;
+  const avg = s.average ?? s.avgNote ?? null;
+  const avgText = avg == null || Number(avg) <= 0 ? '—' : `${Number(avg).toFixed(1).replace('.', ',')}/5`;
+  const totalMins = s.totalMinutes ?? 0;
+  const voPct = s.voPct != null ? `${s.voPct}%` : '—';
+  const coupsDeCoeur = s.coupsDeCoeurCount ?? s.top ?? 0;
+  const sixthMetric =
+    s.costPerFilm != null && Number(s.costPerFilm) > 0
+      ? { number: `${Number(s.costPerFilm).toFixed(2).replace('.', ',')}€`, label: 'COÛT MOYEN / SÉANCE' }
+      : { number: String(s.down ?? 0), label: 'FILMS NOTÉS ≤ 2/5' };
 
-  const customMetrics = Array.isArray(slide?.metrics) && slide.metrics.length > 0 ? slide.metrics : null;
+  const metrics =
+    Array.isArray(slide?.metrics) && slide.metrics.length > 0
+      ? slide.metrics.slice(0, 6)
+      : [
+          { number: String(total), label: 'FILMS UNIQUES VUS', accented: true },
+          { number: avgText, label: 'NOTE MOYENNE', accented: true },
+          { number: totalMins > 0 ? formatCompactDuration(totalMins) : '—', label: 'TEMPS EN SALLE', accented: false },
+          { number: voPct, label: 'SÉANCES EN VO', accented: false },
+          { number: String(coupsDeCoeur), label: 'COUPS DE CŒUR', accented: false },
+          { number: sixthMetric.number, label: sixthMetric.label, accented: false },
+        ];
 
-  const metrics = customMetrics || [
-    { number: String(total), label: 'FILMS UNIQUES VUS', accented: true },
-    { number: avgText, label: 'NOTE MOYENNE', accented: true },
-    { number: String(rated), label: 'FILMS NOTÉS', accented: false },
-    { number: String(unrated), label: 'FILMS NON NOTÉS', accented: false },
-    { number: String(topCount), label: 'COUPS DE CŒUR (≥ 4/5)', accented: false },
-    { number: String(downCount), label: 'DÉCEPTIONS (≤ 2/5)', accented: false },
-  ];
-
-  const sectionTitle = slide?.title || `${year} en chiffres`;
-  const kicker = slide?.kicker || 'STATISTIQUES ANNUELLES';
-
-  label(ctx, kicker, 64, 108, 'rgba(245,242,236,0.62)');
-  write(ctx, sectionTitle, 64, 150, { font: serif(114), color: PAPER, maxWidth: 952, lineHeight: 118 });
+  label(ctx, slide?.kicker || 'STATISTIQUES • VUE D’ENSEMBLE', 64, 108, 'rgba(245,242,236,0.62)');
+  write(ctx, slide?.title || `${year} en chiffres`, 64, 150, { font: serif(114), color: PAPER, maxWidth: 952, lineHeight: 118 });
 
   const cols = 2;
   const rows = Math.ceil(metrics.length / cols);
@@ -424,8 +442,9 @@ function drawStatsSlide(ctx, slide, stats, year, accent) {
       ctx.fillRect(64, y - 16, 952, 1);
     }
 
-    const numSize = String(m.number ?? '').length >= 6 ? 66 : 82;
-    write(ctx, String(m.number ?? '—'), x, y + 12, {
+    const numStr = String(m.number ?? '—');
+    const numSize = numStr.length >= 6 ? 64 : 82;
+    write(ctx, numStr, x, y + 12, {
       font: syne(numSize),
       color: m.accented ? accent : PAPER,
       maxWidth: cellW,
@@ -438,6 +457,63 @@ function drawStatsSlide(ctx, slide, stats, year, accent) {
       maxWidth: cellW,
       lineHeight: 30,
       maxLines: 2,
+    });
+  });
+}
+
+/**
+ * Slide secondaire du carrousel "stats" ("stats_habits") :
+ * met en avant les habitudes de séance (durée moyenne, salle, siège, jour/horaire, économies).
+ */
+function drawStatsHabitsSlide(ctx, slide, stats, year, accent) {
+  const s = stats || {};
+  const avgDurText = s.avgDuration > 0 ? formatAvgMins(s.avgDuration) : '—';
+  const topRoomText = s.topRoom || '—';
+  const favSeatText = s.favoriteSeat || '—';
+  const favDayText = s.favDay && s.favDay !== '--' ? String(s.favDay) : '—';
+  const favTimeText = s.favTime && s.favTime !== '--' ? String(s.favTime) : '—';
+  const savingsText = s.savings != null && Number(s.savings) > 0 ? `${Math.round(Number(s.savings))}€` : '—';
+
+  const rows =
+    Array.isArray(slide?.habits) && slide.habits.length > 0
+      ? slide.habits.slice(0, 6)
+      : [
+          { tag: 'DURÉE MOYENNE', value: avgDurText, sub: s.totalMinutes > 0 ? `${Math.round(s.totalMinutes / 60)}h cumulées` : 'Par séance' },
+          { tag: 'SALLE PRINCIPALE', value: topRoomText, sub: s.roomSharePct != null ? `${s.roomSharePct}% des séances` : 'Lieu favori' },
+          { tag: 'SIÈGE PRÉFÉRÉ', value: favSeatText, sub: s.seatSharePct != null ? `${s.seatSharePct}% du temps` : 'Poste habituel' },
+          { tag: 'JOUR & HORAIRE', value: `${favDayText} • ${favTimeText}`, sub: 'Rythme récurrent' },
+          { tag: 'LANGUE DOMINANTE', value: s.voPct != null ? `${s.voPct}% VO / ${100 - s.voPct}% VF` : '—', sub: 'Versions projetées' },
+          { tag: 'ÉCONOMIES ESTIMÉES', value: savingsText, sub: 'Face au tarif plein' },
+        ];
+
+  label(ctx, slide?.kicker || 'STATISTIQUES • HABITUDES', 64, 108, 'rgba(245,242,236,0.62)');
+  write(ctx, slide?.title || `Tes habitudes en ${year}`, 64, 150, { font: serif(110), color: PAPER, maxWidth: 952, lineHeight: 114 });
+
+  const startY = 305;
+  const stepY = 152;
+
+  rows.forEach((r, idx) => {
+    const y = startY + idx * stepY;
+    if (idx > 0) {
+      ctx.fillStyle = 'rgba(245,242,236,0.12)';
+      ctx.fillRect(64, y - 14, 952, 1);
+    }
+
+    label(ctx, String(r.tag ?? '').toUpperCase(), 64, y, idx === 0 ? accent : 'rgba(245,242,236,0.55)');
+    write(ctx, String(r.value ?? '—'), 64, y + 32, {
+      font: serif(58),
+      color: idx === 0 ? accent : PAPER,
+      maxWidth: 630,
+      maxLines: 1,
+      lineHeight: 62,
+    });
+    write(ctx, String(r.sub ?? ''), 1016, y + 52, {
+      font: sans(22, 600),
+      color: 'rgba(245,242,236,0.65)',
+      maxWidth: 300,
+      maxLines: 1,
+      lineHeight: 28,
+      align: 'right',
     });
   });
 }
@@ -585,6 +661,11 @@ function drawPairColumn(ctx, item, img, x, accent) {
 
 async function draw(slide, meta) {
   const { list, year, stats, cta } = meta;
+  const isFilmCarousel = list === 'top' || list === 'down';
+
+  // Aucune slide de stats ne doit apparaître dans les carrousels Top / Down
+  if (isFilmCarousel && slide.type === 'stats') return null;
+
   const accent = COLORS[list] || COLORS.top;
   const canvas = document.createElement('canvas');
   canvas.width = SLIDE_W;
@@ -592,35 +673,41 @@ async function draw(slide, meta) {
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('Canvas indisponible');
 
-  const isFilmCarousel = list === 'top' || list === 'down';
   const isFullBleed = isFilmCarousel && (slide.type === 'solo' || slide.type === 'pair' || slide.type === 'cover');
 
   if (!isFullBleed) base(ctx, accent);
 
-  const imgs = await Promise.all((slide.items || []).map((item) => loadPoster(item.film.affiche)));
+  const imgs = await Promise.all((slide.items || []).map((item) => loadPoster(item.film?.affiche)));
 
   if (slide.type === 'cover') {
     drawCoverSlide(ctx, slide, imgs, meta);
-  } else if (list === 'stats' || slide.type === 'stats') {
-    drawStatsSlide(ctx, slide, stats, year, accent);
-  } else if (slide.type === 'pair') {
+  } else if (list === 'stats' && slide.type === 'stats_habits') {
+    drawStatsHabitsSlide(ctx, slide, stats, year, accent);
+  } else if (list === 'stats' && (slide.type === 'stats' || slide.type === 'stats_overview')) {
+    drawStatsOverviewSlide(ctx, slide, stats, year, accent);
+  } else if (isFilmCarousel && slide.type === 'pair') {
     const colW = SLIDE_W / 2;
     slide.items.slice(0, 2).forEach((item, i) => drawPairColumn(ctx, item, imgs[i], i * colW, accent));
     ctx.fillStyle = 'rgba(245,242,236,0.22)';
     ctx.fillRect(colW - 1, 0, 2, SLIDE_H);
-  } else if (slide.type === 'solo') {
+  } else if (isFilmCarousel && slide.type === 'solo') {
     drawSoloSlide(ctx, slide, imgs[0], accent);
   } else if (slide.type === 'note') {
     const item = slide.items[0];
     write(ctx, `#${item.rank} • ${item.film.titre}`, 65, 145, { font: serif(85), color: accent, maxWidth: 930, maxLines: 3, lineHeight: 90 });
     write(ctx, item.comment, 65, 520, { font: sans(52), color: PAPER, maxWidth: 940, maxLines: 10, lineHeight: 72 });
-  } else if (slide.type === 'recap') {
+  } else if (isFilmCarousel && slide.type === 'recap') {
     drawRecapSlide(ctx, slide, imgs, meta);
   } else if (slide.type === 'cta') {
     label(ctx, 'ET TOI ?', 65, 165, accent);
     write(
       ctx,
-      cta || (list === 'top' ? 'Et toi, quel film a marqué ton année ?' : 'Et toi, ta plus grande déception ?'),
+      cta ||
+        (list === 'stats'
+          ? 'Et toi, quel a été ton rythme en salle cette année ?'
+          : list === 'top'
+            ? 'Et toi, quel film a marqué ton année ?'
+            : 'Et toi, ta plus grande déception ?'),
       65,
       430,
       { font: serif(116), color: PAPER, maxWidth: 940, maxLines: 5, lineHeight: 122 }
@@ -638,13 +725,16 @@ export async function renderSlides(slides, meta) {
     )
   );
   const files = [];
+  let outputIndex = 0;
   for (let i = 0; i < slides.length; i++) {
     const slide = slides[i];
     const withIndex = slide.type === 'pair' ? { ...slide, pairIndex: slides.slice(0, i).filter((s) => s.type === 'pair').length } : slide;
     const canvas = await draw(withIndex, meta);
+    if (!canvas) continue;
+    outputIndex += 1;
     const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
-    if (!blob) throw new Error(`Échec rendu slide ${i + 1}`);
-    files.push(new File([blob], `${meta.list.toUpperCase()}_${meta.year}_${String(i + 1).padStart(2, '0')}.png`, { type: 'image/png' }));
+    if (!blob) throw new Error(`Échec rendu slide ${outputIndex}`);
+    files.push(new File([blob], `${meta.list.toUpperCase()}_${meta.year}_${String(outputIndex).padStart(2, '0')}.png`, { type: 'image/png' }));
   }
   return files;
 }
