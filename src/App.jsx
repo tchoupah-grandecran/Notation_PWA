@@ -32,11 +32,11 @@ const PaperGrain = () => (
 
 /* ─── Default titles per tab ─────────────────────────────────────── */
 const DEFAULT_TITLES = {
-  home:    'Ton cinéma',
-  history: 'Journal',
-  studio:  'Atelier',
+  home:      'Ton cinéma',
+  history:   'Journal',
+  studio:    'Atelier',
   community: '',
-  profile: 'Profil',
+  profile:   'Profil',
 };
 
 /* ─── App ─────────────────────────────────────────────────────────── */
@@ -95,6 +95,16 @@ function App() {
     else localStorage.removeItem('grandecran_db_id');
   }, [accountSpreadsheetId]);
 
+  useEffect(() => {
+    if (!userToken) { setUserEmail(''); return; }
+    fetch('https://gmail.googleapis.com/gmail/v1/users/me/profile', {
+      headers: { Authorization: `Bearer ${userToken}` },
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => setUserEmail((d?.emailAddress || '').toLowerCase()))
+      .catch(() => {});
+  }, [userToken]);
+
   const handleScan = useCallback(async (token = userToken) => {
     if (!token) return false;
     let activeToken = token;
@@ -148,40 +158,26 @@ function App() {
     }
   }, [userToken, spreadsheetId, handleScan]);
 
+  const isOwner = userEmail !== '' && userEmail === OWNER_EMAIL.toLowerCase();
+  const safeTab = activeTab === 'studio' && !isOwner ? 'home' : activeTab;
+  const isStudioActive = safeTab === 'studio';
+
   const prefs    = usePreferences(userToken, spreadsheetId);
   const themeKey = prefs.isDark ? 'dark' : 'light';
   const theme    = THEME_COLORS[themeKey];
   const tokens   = THEME_TOKENS(themeKey, prefs.accentPalette, prefs.prideAccentEnabled);
   const appBackground = tokens['--theme-bg'];
 
-  // 2. Réinitialise studioTool quand on change d'onglet principal :
-useEffect(() => {
-  setStudioTool(null);
-  const activeEl = document.activeElement;
-  const isInputFocused = activeEl && (
-    activeEl.tagName === 'INPUT' ||
-    activeEl.tagName === 'TEXTAREA' ||
-    activeEl.isContentEditable
-  );
-  if (!isInputFocused) {
-    window.scrollTo(0, 0);
-  }
-  setScrollY(0);
-  setHeaderTitle(DEFAULT_TITLES[activeTab] || '');
-}, [activeTab]);
+  const studioDarkTokens  = THEME_TOKENS('dark', prefs.accentPalette, prefs.prideAccentEnabled);
+  const activeTokens      = isStudioActive ? studioDarkTokens : tokens;
+  const activeBackground  = isStudioActive ? studioDarkTokens['--theme-bg'] : appBackground;
+  const activeTextColor   = isStudioActive ? THEME_COLORS.dark.text : theme.text;
+  const activeIsDark      = isStudioActive ? true : prefs.isDark;
+  const activeAccentColor = getThemeAccent(isStudioActive ? 'dark' : themeKey, prefs.accentPalette);
 
-// 3. Calcule les variables darkroom spécifiques à l'onglet Studio :
-const isStudioActive = safeTab === 'studio';
-const studioDarkTokens = THEME_TOKENS('dark', prefs.accentPalette, prefs.prideAccentEnabled);
-const activeTokens = isStudioActive ? studioDarkTokens : tokens;
-const activeBackground = isStudioActive ? studioDarkTokens['--theme-bg'] : appBackground;
-const activeTextColor = isStudioActive ? THEME_COLORS.dark.text : theme.text;
-const activeIsDark = isStudioActive ? true : prefs.isDark;
-const activeAccentColor = getThemeAccent(isStudioActive ? 'dark' : themeKey, prefs.accentPalette);
-
-useEffect(() => {
-  document.documentElement.style.setProperty('--theme-bg', activeBackground);
-}, [activeBackground]);
+  useEffect(() => {
+    document.documentElement.style.setProperty('--theme-bg', activeBackground);
+  }, [activeBackground]);
 
   const {
     historyData,
@@ -194,18 +190,14 @@ useEffect(() => {
     invalidate,
   } = useHistory(userToken, spreadsheetId);
 
-  useEffect(() => {
-    document.documentElement.style.setProperty('--theme-bg', appBackground);
-  }, [appBackground]);
-
   useEffect(() => { prefs.syncFromCloud(); },                                                     [userToken, spreadsheetId]);
   useEffect(() => { if (userToken && spreadsheetId && historyData.length === 0) loadHistory(); }, [userToken, spreadsheetId]);
   useEffect(() => { if (userToken && spreadsheetId && activeTab === 'home') loadStats(); },        [userToken, spreadsheetId, activeTab]);
 
   useEffect(() => {
-  if (!userToken || historyData.length === 0) return;
-  void syncActivity(historyData, prefs.ratingScale).catch(() => {});
-}, [userToken, historyData, prefs.ratingScale]);
+    if (!userToken || historyData.length === 0) return;
+    void syncActivity(historyData, prefs.ratingScale).catch(() => {});
+  }, [userToken, historyData, prefs.ratingScale]);
 
   const handleSyncData = useCallback(async () => {
     const results = await Promise.all([
@@ -219,6 +211,7 @@ useEffect(() => {
 
   /* ─── Reset on tab change ─────────────────────────────────────────── */
   useEffect(() => {
+    setStudioTool(null);
     const activeEl = document.activeElement;
     const isInputFocused = activeEl && (
       activeEl.tagName === 'INPUT' ||
@@ -259,10 +252,10 @@ useEffect(() => {
   /* Stable callbacks */
   const handleSetHeaderRight = useCallback((el) => setHeaderRight(el), []);
   const handleSetHeaderTitle = useCallback((t)  => setHeaderTitle(t),  []);
-  
+
   const handleTabChange = useCallback((id) => {
     setActiveTab(id);
-    setHeaderRight(null); 
+    setHeaderRight(null);
   }, []);
   const consumeFriendInvite = useCallback(() => setFriendInviteCode(''), []);
   const handleTmdbResolved = useCallback((film, match) => {
@@ -310,18 +303,6 @@ useEffect(() => {
       setSpreadsheetLinkError(error.message || 'Impossible de synchroniser cet ID.');
     }
   };
-useEffect(() => {
-  if (!userToken) { setUserEmail(''); return; }
-  fetch('https://gmail.googleapis.com/gmail/v1/users/me/profile', {
-    headers: { Authorization: `Bearer ${userToken}` },
-  })
-    .then((r) => (r.ok ? r.json() : null))
-    .then((d) => setUserEmail((d?.emailAddress || '').toLowerCase()))
-    .catch(() => {});
-}, [userToken]);
-
-const isOwner = userEmail !== '' && userEmail === OWNER_EMAIL.toLowerCase();
-const safeTab = activeTab === 'studio' && !isOwner ? 'home' : activeTab;
 
   if (isAuthLoading) {
     return (
@@ -351,7 +332,7 @@ const safeTab = activeTab === 'studio' && !isOwner ? 'home' : activeTab;
     </div>
   );
 
-return (
+  return (
     <div
       className={`min-h-dvh font-outfit transition-colors duration-700${isStudioActive ? ' dark' : ''}`}
       data-theme={isStudioActive ? 'dark' : themeKey}
