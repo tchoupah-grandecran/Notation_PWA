@@ -3,7 +3,7 @@ import { getPosterUrl } from './rankingData';
 export const SLIDE_W = 1080;
 export const SLIDE_H = 1350;
 
-const COLORS = { top: '#E8B200', down: '#D64032' };
+const COLORS = { top: '#E8B200', down: '#D64032', stats: '#E8B200' };
 const DARK = '#0A0A0A', PAPER = '#F5F2EC';
 
 const PODIUM_BUBBLES = {
@@ -190,14 +190,14 @@ function label(ctx, text, x, y, color) {
   write(ctx, text, x, y, { font: sans(25, 700), color, maxWidth: 900, lineHeight: 35 });
 }
 
-function base(ctx, paper, accent) {
-  ctx.fillStyle = paper ? PAPER : DARK;
+function base(ctx, accent) {
+  ctx.fillStyle = DARK;
   ctx.fillRect(0, 0, SLIDE_W, SLIDE_H);
   ctx.fillStyle = accent;
   ctx.fillRect(64, 70, 62, 6);
 }
 
-function footer(ctx, list, year, paper, overlay = false) {
+function footer(ctx, list, year, overlay = false) {
   if (overlay) {
     const grad = ctx.createLinearGradient(0, SLIDE_H - 135, 0, SLIDE_H);
     grad.addColorStop(0, 'rgba(10,10,10,0)');
@@ -209,10 +209,9 @@ function footer(ctx, list, year, paper, overlay = false) {
     label(ctx, `${list.toUpperCase()}  •  ${year}`, 64, 1294, 'rgba(245,242,236,0.78)');
     return;
   }
-  const textColor = paper ? '#66615B' : '#98949A';
-  ctx.fillStyle = paper ? 'rgba(24,23,23,0.13)' : 'rgba(245,242,236,0.17)';
+  ctx.fillStyle = 'rgba(245,242,236,0.17)';
   ctx.fillRect(64, 1275, 952, 1);
-  label(ctx, `${list.toUpperCase()}  •  ${year}`, 64, 1294, textColor);
+  label(ctx, `${list.toUpperCase()}  •  ${year}`, 64, 1294, '#98949A');
 }
 
 function buildFluidFrescoPieces(pieceCount, rng) {
@@ -325,6 +324,19 @@ function drawFramedOrganicPiece(ctx, piece, img, title) {
 
 function drawCoverSlide(ctx, slide, imgs, meta) {
   const { list, year, count, accent } = meta;
+
+  if (list === 'stats') {
+    ctx.fillStyle = DARK;
+    ctx.fillRect(0, 0, SLIDE_W, SLIDE_H);
+    ctx.fillStyle = accent;
+    ctx.fillRect(64, 70, 62, 6);
+    label(ctx, 'CARROUSEL STATISTIQUES', 64, 112, PAPER);
+    write(ctx, String(year), 62, 220, { font: serif(248), color: accent, maxWidth: 950, lineHeight: 236 });
+    write(ctx, 'LES CHIFFRES', 64, 480, { font: serif(156), color: PAPER, maxWidth: 950 });
+    label(ctx, 'VUE D’ENSEMBLE DE L’ANNÉE CINÉ', 66, 680, PAPER);
+    return;
+  }
+
   const title = `${list === 'top' ? 'TOP' : 'DOWN'} ${count}`;
   const subtitle = list === 'top' ? 'MES FILMS PRÉFÉRÉS' : 'MES PLUS GRANDES DÉCEPTIONS';
 
@@ -363,74 +375,69 @@ function drawCoverSlide(ctx, slide, imgs, meta) {
   label(ctx, subtitle, 66, 680, PAPER);
 }
 
-function drawStatsSlide(ctx, stats, list, year, accent) {
-  const isDown = list === 'down';
-  const kicker = isDown ? 'BILAN • LES DÉCEPTIONS' : 'BILAN • LES COUPS DE CŒUR';
-  const avgText = stats.average == null ? '—' : `${stats.average.toFixed(1).replace('.', ',')}/5`;
+/**
+ * Slide dédiée au 3e carrousel ("stats") : présente un plus grand nombre de métriques
+ * sur une grille éditoriale structurée (6 indicateurs clés).
+ */
+function drawStatsSlide(ctx, slide, stats, year, accent) {
+  const avgText = stats?.average == null ? '—' : `${Number(stats.average).toFixed(1).replace('.', ',')}/5`;
+  const total = stats?.total ?? 0;
+  const rated = stats?.rated ?? 0;
+  const unrated = Math.max(0, total - rated);
+  const topCount = stats?.top ?? 0;
+  const downCount = stats?.down ?? 0;
+
+  const customMetrics = Array.isArray(slide?.metrics) && slide.metrics.length > 0 ? slide.metrics : null;
+
+  const metrics = customMetrics || [
+    { number: String(total), label: 'FILMS UNIQUES VUS', accented: true },
+    { number: avgText, label: 'NOTE MOYENNE', accented: true },
+    { number: String(rated), label: 'FILMS NOTÉS', accented: false },
+    { number: String(unrated), label: 'FILMS NON NOTÉS', accented: false },
+    { number: String(topCount), label: 'COUPS DE CŒUR (≥ 4/5)', accented: false },
+    { number: String(downCount), label: 'DÉCEPTIONS (≤ 2/5)', accented: false },
+  ];
+
+  const sectionTitle = slide?.title || `${year} en chiffres`;
+  const kicker = slide?.kicker || 'STATISTIQUES ANNUELLES';
 
   label(ctx, kicker, 64, 108, 'rgba(245,242,236,0.62)');
-  write(ctx, `${year} en chiffres`, 64, 150, { font: serif(122), color: PAPER, maxWidth: 952, lineHeight: 124 });
+  write(ctx, sectionTitle, 64, 150, { font: serif(114), color: PAPER, maxWidth: 952, lineHeight: 118 });
 
-  // Ordre et angle différenciés entre TOP et DOWN pour éviter un doublon lors de deux posts espacés
-  const blocks = isDown
-    ? [
-        {
-          number: String(stats.down ?? 0),
-          text: 'FILMS NOTÉS ≤ 2/5',
-          accented: true,
-        },
-        {
-          number: avgText,
-          text: `NOTE MOYENNE • ${stats.rated ?? 0} FILMS NOTÉS`,
-          accented: false,
-        },
-        {
-          number: String(stats.total ?? 0),
-          text: 'FILMS UNIQUES VUS DANS L’ANNÉE',
-          accented: false,
-        },
-      ]
-    : [
-        {
-          number: String(stats.top ?? 0),
-          text: 'FILMS NOTÉS ≥ 4/5',
-          accented: true,
-        },
-        {
-          number: avgText,
-          text: `NOTE MOYENNE • ${stats.rated ?? 0} FILMS NOTÉS`,
-          accented: false,
-        },
-        {
-          number: String(stats.total ?? 0),
-          text: 'FILMS UNIQUES VUS DANS L’ANNÉE',
-          accented: false,
-        },
-      ];
+  const cols = 2;
+  const rows = Math.ceil(metrics.length / cols);
+  const gridTop = 315;
+  const gridBottom = 1235;
+  const gridH = gridBottom - gridTop;
+  const rowH = Math.floor(gridH / Math.max(1, rows));
+  const colW = Math.floor(952 / cols);
 
-  const startY = 335;
-  const rowStep = 305;
+  metrics.forEach((m, idx) => {
+    const col = idx % cols;
+    const row = Math.floor(idx / cols);
+    const x = 64 + col * colW + (col === 1 ? 24 : 0);
+    const cellW = colW - 24;
+    const y = gridTop + row * rowH;
 
-  blocks.forEach((block, i) => {
-    const y = startY + i * rowStep;
-
-    if (i > 0) {
-      ctx.fillStyle = 'rgba(245,242,236,0.14)';
-      ctx.fillRect(64, y - 34, 952, 1);
+    if (row > 0 && col === 0) {
+      ctx.fillStyle = 'rgba(245,242,236,0.13)';
+      ctx.fillRect(64, y - 16, 952, 1);
     }
 
-    write(ctx, block.number, 64, y, {
-      font: syne(118),
-      color: block.accented ? accent : PAPER,
-      maxWidth: 952,
-      lineHeight: 124,
+    const numSize = String(m.number ?? '').length >= 6 ? 66 : 82;
+    write(ctx, String(m.number ?? '—'), x, y + 12, {
+      font: syne(numSize),
+      color: m.accented ? accent : PAPER,
+      maxWidth: cellW,
+      lineHeight: numSize + 8,
     });
 
-    write(ctx, block.text, 68, y + 134, {
-      font: sans(26, 700),
+    write(ctx, String(m.label ?? '').toUpperCase(), x, y + 114, {
+      font: sans(22, 700),
       color: 'rgba(245,242,236,0.72)',
-      maxWidth: 944,
-      lineHeight: 36,
+      maxWidth: cellW,
+      lineHeight: 30,
+      maxLines: 2,
     });
   });
 }
@@ -585,17 +592,17 @@ async function draw(slide, meta) {
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('Canvas indisponible');
 
-  const isFullBleed = slide.type === 'solo' || slide.type === 'pair' || slide.type === 'cover';
-  const paper = false;
+  const isFilmCarousel = list === 'top' || list === 'down';
+  const isFullBleed = isFilmCarousel && (slide.type === 'solo' || slide.type === 'pair' || slide.type === 'cover');
 
-  if (!isFullBleed) base(ctx, paper, accent);
+  if (!isFullBleed) base(ctx, accent);
 
   const imgs = await Promise.all((slide.items || []).map((item) => loadPoster(item.film.affiche)));
 
   if (slide.type === 'cover') {
     drawCoverSlide(ctx, slide, imgs, meta);
-  } else if (slide.type === 'stats') {
-    drawStatsSlide(ctx, stats, list, year, accent);
+  } else if (list === 'stats' || slide.type === 'stats') {
+    drawStatsSlide(ctx, slide, stats, year, accent);
   } else if (slide.type === 'pair') {
     const colW = SLIDE_W / 2;
     slide.items.slice(0, 2).forEach((item, i) => drawPairColumn(ctx, item, imgs[i], i * colW, accent));
@@ -620,7 +627,7 @@ async function draw(slide, meta) {
     );
   }
 
-  footer(ctx, list, year, paper, isFullBleed);
+  footer(ctx, list, year, isFullBleed);
   return canvas;
 }
 
