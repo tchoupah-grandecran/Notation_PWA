@@ -15,7 +15,6 @@ const PODIUM_BUBBLES = {
 const serif = (n) => `italic 400 ${n}px "Instrument Serif", Georgia, serif`;
 const sans = (n, weight = 500) => `${weight} ${n}px "DM Sans", Arial, sans-serif`;
 const syne = (n, weight = 800) => `${weight} ${n}px "Syne", Arial, sans-serif`;
-const galinoy = (n, weight = 700) => `${weight} ${n}px "Galinoy", "Syne", Arial, sans-serif`;
 
 const loadPoster = (path) => new Promise((resolve) => {
   if (!path) return resolve(null);
@@ -109,7 +108,7 @@ function normalizedPoster(ctx, img, title, x, y, cellW, fixedH, radius = 8) {
 }
 
 /**
- * Bulle de classement en police Galinoy (1 = Or, 2 = Argent, 3 = Bronze)
+ * Bulle de classement en police Serif (1 = Or, 2 = Argent, 3 = Bronze)
  * placée dans le coin inférieur gauche de l'affiche.
  */
 function drawRankBubble(ctx, rank, x, y, w, h, tier = 'small') {
@@ -119,7 +118,7 @@ function drawRankBubble(ctx, rank, x, y, w, h, tier = 'small') {
   const textColor = podium ? podium.text : PAPER;
   const ringColor = podium ? podium.ring : 'rgba(245,242,236,0.28)';
 
-  const radius = tier === 'large' ? 34 : tier === 'medium' ? 26 : 21;
+  const radius = tier === 'large' ? 35 : tier === 'medium' ? 27 : 22;
   const pad = tier === 'large' ? 14 : 10;
   const cx = x + pad + radius;
   const cy = y + h - pad - radius;
@@ -137,12 +136,12 @@ function drawRankBubble(ctx, rank, x, y, w, h, tier = 'small') {
   const labelStr = `${rank}`;
   const fontSize =
     tier === 'large'
-      ? (labelStr.length >= 2 ? 28 : 34)
+      ? (labelStr.length >= 2 ? 34 : 42)
       : tier === 'medium'
-        ? (labelStr.length >= 2 ? 22 : 27)
-        : (labelStr.length >= 2 ? 18 : 22);
+        ? (labelStr.length >= 2 ? 28 : 34)
+        : (labelStr.length >= 2 ? 23 : 28);
 
-  ctx.font = galinoy(fontSize, 700);
+  ctx.font = serif(fontSize);
   ctx.fillStyle = textColor;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -365,9 +364,9 @@ function drawCoverSlide(ctx, slide, imgs, meta) {
 }
 
 /**
- * Répartit les films sur 3 lignes max (2 sur la 1re ligne, puis 4 + 4 sur les
- * lignes suivantes pour 10 films), bord à bord, avec hauteur normalisée par ligne
- * et bulles de classement en police Galinoy.
+ * Répartit les films sur 3 lignes max (2 sur la 1re ligne centrée, puis 4 + 4 sur les
+ * lignes suivantes pour 10 films), avec espacement homogène, hauteur normalisée
+ * par ligne et bulles de classement en police Serif.
  */
 function drawRecapSlide(ctx, slide, imgs, meta) {
   const { list, year, count } = meta;
@@ -397,19 +396,21 @@ function drawRecapSlide(ctx, slide, imgs, meta) {
   const areaBottom = 1266;
   const areaH = areaBottom - areaTop;
   const rowGap = 8;
+  const colGap = 6;
   const rowCount = rowGroups.length;
   const normalizedRowH = Math.floor((areaH - (rowCount - 1) * rowGap) / rowCount);
 
   let cursorY = areaTop;
   rowGroups.forEach((indices, rowIdx) => {
     const cols = indices.length;
-    const colGap = cols === 2 ? 8 : 6;
     const cellW = Math.floor((SLIDE_W - (cols - 1) * colGap) / cols);
+    const totalRowW = cols * cellW + (cols - 1) * colGap;
+    const startX = Math.round((SLIDE_W - totalRowW) / 2);
     const tier = cols === 2 ? 'large' : cols === 3 ? 'medium' : 'small';
 
     indices.forEach((itemIdx, colIdx) => {
       const item = items[itemIdx];
-      const x = colIdx * (cellW + colGap);
+      const x = startX + colIdx * (cellW + colGap);
       const { drawX, drawY, drawW, drawH } = normalizedPoster(
         ctx,
         imgs[itemIdx],
@@ -563,7 +564,7 @@ async function draw(slide, meta) {
 
 export async function renderSlides(slides, meta) {
   await Promise.all(
-    [serif(40), sans(40), sans(40, 700), syne(40), galinoy(40, 700)].map((font) =>
+    [serif(40), sans(40), sans(40, 700), syne(40)].map((font) =>
       document.fonts.load(font).catch(() => null)
     )
   );
