@@ -59,6 +59,7 @@ function App() {
   const [userEmail, setUserEmail] = useState('');
   const [headerTitle, setHeaderTitle] = useState(DEFAULT_TITLES['home']);
   const [headerRight, setHeaderRight] = useState(null);
+  const [studioTool, setStudioTool] = useState(null);
 
   const {
     userToken,
@@ -152,6 +153,35 @@ function App() {
   const theme    = THEME_COLORS[themeKey];
   const tokens   = THEME_TOKENS(themeKey, prefs.accentPalette, prefs.prideAccentEnabled);
   const appBackground = tokens['--theme-bg'];
+
+  // 2. Réinitialise studioTool quand on change d'onglet principal :
+useEffect(() => {
+  setStudioTool(null);
+  const activeEl = document.activeElement;
+  const isInputFocused = activeEl && (
+    activeEl.tagName === 'INPUT' ||
+    activeEl.tagName === 'TEXTAREA' ||
+    activeEl.isContentEditable
+  );
+  if (!isInputFocused) {
+    window.scrollTo(0, 0);
+  }
+  setScrollY(0);
+  setHeaderTitle(DEFAULT_TITLES[activeTab] || '');
+}, [activeTab]);
+
+// 3. Calcule les variables darkroom spécifiques à l'onglet Studio :
+const isStudioActive = safeTab === 'studio';
+const studioDarkTokens = THEME_TOKENS('dark', prefs.accentPalette, prefs.prideAccentEnabled);
+const activeTokens = isStudioActive ? studioDarkTokens : tokens;
+const activeBackground = isStudioActive ? studioDarkTokens['--theme-bg'] : appBackground;
+const activeTextColor = isStudioActive ? THEME_COLORS.dark.text : theme.text;
+const activeIsDark = isStudioActive ? true : prefs.isDark;
+const activeAccentColor = getThemeAccent(isStudioActive ? 'dark' : themeKey, prefs.accentPalette);
+
+useEffect(() => {
+  document.documentElement.style.setProperty('--theme-bg', activeBackground);
+}, [activeBackground]);
 
   const {
     historyData,
@@ -321,12 +351,13 @@ const safeTab = activeTab === 'studio' && !isOwner ? 'home' : activeTab;
     </div>
   );
 
-  return (
+return (
     <div
-      className="min-h-dvh font-outfit transition-colors duration-700"
-      style={{ background: 'var(--theme-bg)', color: theme.text, ...tokens }}
+      className={`min-h-dvh font-outfit transition-colors duration-700${isStudioActive ? ' dark' : ''}`}
+      data-theme={isStudioActive ? 'dark' : themeKey}
+      style={{ background: 'var(--theme-bg)', color: activeTextColor, ...activeTokens }}
     >
-      <PaperGrain />
+      {!isStudioActive && <PaperGrain />}
       {showOnboarding && (
         <Onboarding spreadsheetId={spreadsheetId} onClose={() => setShowOnboarding(false)} />
       )}
@@ -409,19 +440,21 @@ const safeTab = activeTab === 'studio' && !isOwner ? 'home' : activeTab;
           />
         )}
         {activeTab === 'community' && (
-  <Community
-    userName={prefs.userName}
-    userAvatar={prefs.userAvatar}
-    historyData={historyData}
-    ratingScale={prefs.ratingScale}
-    inviteCode={friendInviteCode}
-    onInviteConsumed={consumeFriendInvite}
-  />
-)}
-        {safeTab === 'studio' && (
+          <Community
+            userName={prefs.userName}
+            userAvatar={prefs.userAvatar}
+            historyData={historyData}
+            ratingScale={prefs.ratingScale}
+            inviteCode={friendInviteCode}
+            onInviteConsumed={consumeFriendInvite}
+          />
+        )}
+        {isStudioActive && (
           <Studio
             historyData={historyData}
             pendingFilm={nextFilm}
+            activeTool={studioTool}
+            onSelectTool={setStudioTool}
             onHeaderRight={handleSetHeaderRight}
             onHeaderTitle={handleSetHeaderTitle}
           />
@@ -429,7 +462,11 @@ const safeTab = activeTab === 'studio' && !isOwner ? 'home' : activeTab;
       </div>
 
       {!showNotation && (
-        <div className="relative z-40">
+        <div
+          className={`relative z-40${isStudioActive ? ' dark' : ''}`}
+          data-theme={isStudioActive ? 'dark' : themeKey}
+          style={isStudioActive ? { ...studioDarkTokens, color: THEME_COLORS.dark.text } : undefined}
+        >
           <AppHeader
             activeTab={safeTab}
             isOwner={isOwner}
@@ -438,8 +475,8 @@ const safeTab = activeTab === 'studio' && !isOwner ? 'home' : activeTab;
             headerTitle={headerTitle}
             headerRight={headerRight}
             hideTopBar={activeTab === 'community'}
-            isDark={prefs.isDark}
-            accentColor={getThemeAccent(themeKey, prefs.accentPalette)}
+            isDark={activeIsDark}
+            accentColor={activeAccentColor}
           />
         </div>
       )}
@@ -449,7 +486,7 @@ const safeTab = activeTab === 'studio' && !isOwner ? 'home' : activeTab;
           film={selectedFilm}
           onClose={() => setSelectedFilm(null)}
           ratingScale={prefs.ratingScale}
-          isDark={prefs.isDark}
+          isDark={activeIsDark}
           token={userToken}
           spreadsheetId={spreadsheetId}
           onFilmUpdated={(updatedFilm) => {
