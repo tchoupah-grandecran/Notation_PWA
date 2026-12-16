@@ -234,6 +234,68 @@ export default function YearlyRankingTool({ historyData = [], onBack }) {
     if (window.confirm(`Vider le ${rankingList.toUpperCase()} ${year} ?`)) update(emptyDraft(rankingList));
   };
 
+  function pickFirst(obj, keys) {
+  if (!obj || typeof obj !== 'object') return undefined;
+  for (const k of keys) {
+    if (obj[k] !== undefined && obj[k] !== null && String(obj[k]).trim() !== '') {
+      return obj[k];
+    }
+  }
+  return undefined;
+}
+
+function parseDurationMinutesRobust(raw) {
+  if (raw == null) return null;
+  if (typeof raw === 'number' && Number.isFinite(raw) && raw > 0) return Math.round(raw);
+  const str = String(raw).toLowerCase().replace(/\s/g, '');
+  if (str.includes('h')) {
+    const [hPart, mPart] = str.split('h');
+    const mins = (parseInt(hPart, 10) || 0) * 60 + (parseInt(mPart, 10) || 0);
+    return mins > 0 ? mins : null;
+  }
+  const match = str.match(/(\d+)/);
+  if (match) {
+    const num = parseInt(match[1], 10);
+    return Number.isFinite(num) && num > 0 ? num : null;
+  }
+  return null;
+}
+
+function isVoFilm(film) {
+  const voFlag = pickFirst(film, ['vo', 'isVO', 'enVO', 'versionOriginale']);
+  if (voFlag === true || voFlag === 1 || String(voFlag).toUpperCase() === 'VO' || String(voFlag).toUpperCase() === 'OUI') {
+    return true;
+  }
+  const lang = String(pickFirst(film, ['langue', 'language', 'lang', 'version']) || '').toUpperCase().trim();
+  if (!lang) return false;
+  if (lang.includes('VO')) return true;
+  if (['VF', 'FRA', 'FR', 'VFQ', 'VFF'].includes(lang)) return false;
+  return true;
+}
+
+function isCapucineFilm(film) {
+  const val = pickFirst(film, ['capucine', 'capucines', 'isCapucine', 'selectionCapucines']);
+  return val === true || val === 1 || String(val).toUpperCase() === '1' || String(val).toUpperCase() === 'OUI' || String(val).toUpperCase() === 'TRUE';
+}
+
+function extractHour(film) {
+  const rawTime = pickFirst(film, ['heure', 'horaire', 'time', 'seanceHeure']);
+  if (rawTime != null) {
+    const match = String(rawTime).match(/(\d{1,2})\s*[:h]/i);
+    if (match) return parseInt(match[1], 10);
+  }
+  return null;
+}
+
+function extractDateParts(film) {
+  const rawDate = String(pickFirst(film, ['date', 'dateSeance', 'jour']) || '').trim();
+  const fr = rawDate.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (fr) return { day: Number(fr[1]), month: Number(fr[2]), year: Number(fr[3]) };
+  const iso = rawDate.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (iso) return { day: Number(iso[3]), month: Number(iso[2]), year: Number(iso[1]) };
+  return null;
+}
+
   return (
     <div className={`td-studio td-${list}`}>
       <header className="td-header">
