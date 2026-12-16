@@ -1,17 +1,24 @@
 import { useEffect, useState } from 'react';
 import { ArrowLeft, ArrowRight, Download, Share2, X } from 'lucide-react';
 import { renderSlides } from './rankingCanvas';
+
 export default function RankingPreview({ plan, list, year, cta, onClose }) {
   const [data, setData] = useState(null), [error, setError] = useState(''), [index, setIndex] = useState(0), [busy, setBusy] = useState(false);
+
   useEffect(() => {
     let cancelled = false, urls = [];
-    renderSlides(plan.slides, { list, year, cta, count: plan.count, stats: plan.stats }).then((files) => {
+    setIndex(0);
+    setData(null);
+    setError('');
+    renderSlides(plan.slides, { list, year, cta, count: plan.count ?? plan.stats?.totalFilms ?? 0, stats: plan.stats }).then((files) => {
       if (cancelled) return;
       urls = files.map(file => URL.createObjectURL(file)); setData({ files, urls });
     }).catch(err => { console.error(err); if (!cancelled) setError('Impossible de préparer les images. Ferme puis réessaie.'); });
     return () => { cancelled = true; urls.forEach(url => URL.revokeObjectURL(url)); };
   }, [plan, list, year, cta]);
+
   const canShare = Boolean(data && navigator.canShare?.({ files: data.files }));
+
   async function exportFiles() {
     if (!data || busy) return;
     setBusy(true); setError('');
@@ -24,6 +31,7 @@ export default function RankingPreview({ plan, list, year, cta, onClose }) {
     } catch (err) { if (err.name !== 'AbortError') setError('Le partage ou le téléchargement a échoué.'); }
     finally { setBusy(false); }
   }
+
   return <div className="td-modal td-preview" role="dialog" aria-modal="true" aria-label="Aperçu du carrousel">
     <header className="td-modal-head"><div><h2>APERÇU</h2><p>{data ? `${index + 1} / ${data.urls.length} · ${list.toUpperCase()} ${year}` : 'Préparation des images…'}</p></div><button type="button" className="td-icon" aria-label="Fermer" onClick={onClose}><X size={20}/></button></header>
     <div className="td-preview-stage" onTouchStart={e => { e.currentTarget.dataset.startX = String(e.touches[0].clientX); }} onTouchEnd={e => { const delta = e.changedTouches[0].clientX - Number(e.currentTarget.dataset.startX || 0); if (Math.abs(delta) > 45) setIndex(i => Math.max(0, Math.min((data?.urls.length || 1) - 1, i + (delta < 0 ? 1 : -1)))); }}>
