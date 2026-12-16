@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ChevronRight, Layers, Film, Ticket, Trophy } from 'lucide-react';
-import '../../Studio.css';
+import '../Studio.css';
 
 export default function StudioHub({ onSelectTool, onLock, pendingFilm, historyData, onHeaderRight }) {
   const [brokenPosters, setBrokenPosters] = useState(() => new Set());
