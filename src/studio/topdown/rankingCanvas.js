@@ -6,6 +6,12 @@ export const SLIDE_H = 1350;
 const COLORS = { top: '#E8B200', down: '#D64032' };
 const DARK = '#0A0A0A', PAPER = '#F5F2EC', INK = '#181717';
 
+const PODIUM_BUBBLES = {
+  1: { fill: '#F2C12E', text: '#14120C', ring: 'rgba(255,244,196,0.65)' },
+  2: { fill: '#D5DAE2', text: '#141619', ring: 'rgba(255,255,255,0.65)' },
+  3: { fill: '#C97A44', text: '#17100B', ring: 'rgba(255,214,182,0.55)' },
+};
+
 const serif = (n) => `italic 400 ${n}px "Instrument Serif", Georgia, serif`;
 const sans = (n, weight = 500) => `${weight} ${n}px "DM Sans", Arial, sans-serif`;
 const syne = (n, weight = 800) => `${weight} ${n}px "Syne", Arial, sans-serif`;
@@ -61,25 +67,73 @@ function write(ctx, input, x, y, options = {}) {
   return y + out.length * lineHeight;
 }
 
-function image(ctx, img, title, x, y, w, h, radius = 12) {
+/**
+ * Dessine l'affiche sans la rogner (ratio d'origine conservé via Math.min),
+ * centrée dans sa zone avec un fond sombre sobre.
+ */
+function uncroppedPoster(ctx, img, title, x, y, w, h, radius = 8) {
   ctx.save();
   ctx.beginPath();
   ctx.roundRect(x, y, w, h, radius);
   ctx.clip();
-  ctx.fillStyle = '#1E1D22';
+  ctx.fillStyle = '#121215';
   ctx.fillRect(x, y, w, h);
+
   if (img?.width && img?.height) {
-    const factor = Math.max(w / img.width, h / img.height);
-    ctx.drawImage(img, x + (w - img.width * factor) / 2, y + (h - img.height * factor) / 2, img.width * factor, img.height * factor);
-  } else {
-    write(ctx, title, x + 12, y + h * 0.24, {
-      font: sans(Math.max(18, Math.min(28, Math.round(w * 0.14))), 700),
-      color: 'rgba(245,242,236,0.78)',
-      maxWidth: w - 24,
-      maxLines: 4,
-      lineHeight: Math.max(22, Math.round(w * 0.17)),
-    });
+    const factor = Math.min(w / img.width, h / img.height);
+    const drawW = img.width * factor;
+    const drawH = img.height * factor;
+    const drawX = x + (w - drawW) / 2;
+    const drawY = y + (h - drawH) / 2;
+    ctx.drawImage(img, drawX, drawY, drawW, drawH);
+    ctx.restore();
+    return { drawX, drawY, drawW, drawH };
   }
+
+  write(ctx, title, x + 10, y + h * 0.25, {
+    font: sans(Math.max(15, Math.min(26, Math.round(w * 0.13))), 700),
+    color: 'rgba(245,242,236,0.78)',
+    maxWidth: w - 20,
+    maxLines: 4,
+    lineHeight: Math.max(19, Math.round(w * 0.16)),
+  });
+  ctx.restore();
+  return { drawX: x, drawY: y, drawW: w, drawH: h };
+}
+
+/**
+ * Dessine une bulle de classement (1 = Or, 2 = Argent, 3 = Bronze, autres = sombre)
+ * dans le coin inférieur gauche de la zone d'affiche.
+ */
+function drawRankBubble(ctx, rank, x, y, w, h, compact = false) {
+  const numericRank = Number(rank);
+  const podium = PODIUM_BUBBLES[numericRank];
+  const fill = podium ? podium.fill : 'rgba(14,14,17,0.88)';
+  const textColor = podium ? podium.text : PAPER;
+  const ringColor = podium ? podium.ring : 'rgba(245,242,236,0.25)';
+
+  const radius = compact ? 22 : 30;
+  const pad = compact ? 10 : 14;
+  const cx = x + pad + radius;
+  const cy = y + h - pad - radius;
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+  ctx.fillStyle = fill;
+  ctx.fill();
+
+  ctx.lineWidth = podium ? 2.5 : 1.5;
+  ctx.strokeStyle = ringColor;
+  ctx.stroke();
+
+  const labelStr = `${rank}`;
+  const fontSize = labelStr.length >= 2 ? (compact ? 19 : 25) : (compact ? 22 : 29);
+  ctx.font = syne(fontSize, 800);
+  ctx.fillStyle = textColor;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(labelStr, cx, cy + 1);
   ctx.restore();
 }
 
@@ -298,61 +352,39 @@ function drawCoverSlide(ctx, slide, imgs, meta) {
 }
 
 function drawRecapSlide(ctx, slide, imgs, meta) {
-  const { list, year, count, accent } = meta;
+  const { list, year, count } = meta;
   const items = slide.items || [];
   const totalItems = items.length;
   const title = `${list === 'top' ? 'TOP' : 'DOWN'} ${count}  •  ${year}`;
 
-  write(ctx, title, 48, 92, { font: serif(92), color: PAPER, maxWidth: 984, lineHeight: 96 });
+  write(ctx, title, 32, 76, { font: serif(88), color: PAPER, maxWidth: SLIDE_W - 64, lineHeight: 92 });
 
   if (totalItems === 0) return;
 
   const columns = totalItems <= 4 ? 2 : totalItems <= 6 ? 3 : 5;
   const rows = Math.ceil(totalItems / columns);
 
-  const areaX = 44;
-  const areaW = SLIDE_W - areaX * 2;
-  const areaTop = 204;
-  const areaBottom = 1256;
+  const areaX = 0;
+  const areaW = SLIDE_W;
+  const areaTop = 182;
+  const areaBottom = 1266;
   const areaH = areaBottom - areaTop;
 
-  const gapX = columns === 5 ? 12 : 20;
-  const metaH = columns === 5 ? 42 : 52;
-  const gapY = rows > 1 ? 18 : 0;
+  const gapX = columns === 5 ? 6 : 10;
+  const gapY = rows > 1 ? 8 : 0;
 
-  const cardW = Math.floor((areaW - (columns - 1) * gapX) / columns);
-  const rawMaxH = Math.floor((areaH - (rows - 1) * gapY) / rows) - metaH;
-  const posterH = Math.max(160, rawMaxH);
-  const rowStride = posterH + metaH + gapY;
-
-  const rankFontSize = columns === 5 ? 36 : columns === 3 ? 48 : 56;
-  const ratingFontSize = columns === 5 ? 20 : 24;
+  const cellW = Math.floor((areaW - (columns - 1) * gapX) / columns);
+  const cellH = Math.floor((areaH - (rows - 1) * gapY) / rows);
+  const compact = columns >= 5;
 
   items.forEach((item, i) => {
     const col = i % columns;
     const row = Math.floor(i / columns);
-    const x = areaX + col * (cardW + gapX);
-    const y = areaTop + row * rowStride;
+    const x = areaX + col * (cellW + gapX);
+    const y = areaTop + row * (cellH + gapY);
 
-    image(ctx, imgs[i], item.film.titre, x, y, cardW, posterH, columns === 5 ? 10 : 14);
-
-    const metaY = y + posterH + 4;
-    write(ctx, `#${item.rank}`, x, metaY, {
-      font: serif(rankFontSize),
-      color: accent,
-      maxWidth: cardW * 0.55,
-      lineHeight: rankFontSize + 2,
-    });
-
-    if (item.film?.rating != null) {
-      write(ctx, ratingLabel(item.film.rating), x + cardW, metaY + Math.round((rankFontSize - ratingFontSize) * 0.45), {
-        font: sans(ratingFontSize, 700),
-        color: 'rgba(245,242,236,0.78)',
-        maxWidth: cardW * 0.48,
-        lineHeight: ratingFontSize + 2,
-        align: 'right',
-      });
-    }
+    const { drawX, drawY, drawW, drawH } = uncroppedPoster(ctx, imgs[i], item.film.titre, x, y, cellW, cellH, compact ? 6 : 10);
+    drawRankBubble(ctx, item.rank, drawX, drawY, drawW, drawH, compact);
   });
 }
 
