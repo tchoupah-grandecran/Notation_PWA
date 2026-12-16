@@ -85,41 +85,65 @@ function bleedPoster(ctx, img, title, x, y, w, h, options = {}) {
   ctx.restore();
 }
 
-function softBlendedPoster(ctx, img, title, x, y, w, h, options = {}) {
-  const { alpha = 0.75, cx = 0.5, cy = 0.5, innerStop = 0.22, outerStop = 0.96 } = options;
-  if (!img?.width || !img?.height) return;
-
+/**
+ * Dessine une affiche nette avec un fondu progressif uniquement sur les côtés
+ * indiqués ('left', 'right', 'top', 'bottom'), afin de créer une jonction
+ * organique avec les affiches voisines sans superposer tout le visuel.
+ */
+function seamBlendedTile(ctx, img, title, x, y, w, h, seamFade = {}) {
   const off = document.createElement('canvas');
   off.width = Math.max(1, Math.round(w));
   off.height = Math.max(1, Math.round(h));
   const octx = off.getContext('2d');
   if (!octx) return;
 
-  const factor = Math.max(off.width / img.width, off.height / img.height);
-  const drawW = img.width * factor;
-  const drawH = img.height * factor;
-  octx.drawImage(img, (off.width - drawW) / 2, (off.height - drawH) / 2, drawW, drawH);
+  bleedPoster(octx, img, title, 0, 0, off.width, off.height, {
+    fontSize: Math.min(44, Math.max(26, Math.round(off.width * 0.07))),
+    maxLines: 3,
+    lineHeight: 42,
+  });
 
-  octx.globalCompositeOperation = 'destination-in';
-  const radius = Math.max(off.width, off.height) * 0.68;
-  const grad = octx.createRadialGradient(
-    off.width * cx,
-    off.height * cy,
-    radius * innerStop,
-    off.width * cx,
-    off.height * cy,
-    radius * outerStop
-  );
-  grad.addColorStop(0, 'rgba(0,0,0,1)');
-  grad.addColorStop(0.55, 'rgba(0,0,0,0.68)');
-  grad.addColorStop(1, 'rgba(0,0,0,0)');
-  octx.fillStyle = grad;
-  octx.fillRect(0, 0, off.width, off.height);
+  octx.save();
+  octx.globalCompositeOperation = 'destination-out';
 
-  ctx.save();
-  ctx.globalAlpha = alpha;
+  if (seamFade.left) {
+    const span = Math.min(off.width * 0.45, seamFade.left);
+    const g = octx.createLinearGradient(0, 0, span, 0);
+    g.addColorStop(0, 'rgba(0,0,0,1)');
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    octx.fillStyle = g;
+    octx.fillRect(0, 0, span, off.height);
+  }
+
+  if (seamFade.right) {
+    const span = Math.min(off.width * 0.45, seamFade.right);
+    const g = octx.createLinearGradient(off.width - span, 0, off.width, 0);
+    g.addColorStop(0, 'rgba(0,0,0,0)');
+    g.addColorStop(1, 'rgba(0,0,0,1)');
+    octx.fillStyle = g;
+    octx.fillRect(off.width - span, 0, span, off.height);
+  }
+
+  if (seamFade.top) {
+    const span = Math.min(off.height * 0.45, seamFade.top);
+    const g = octx.createLinearGradient(0, 0, 0, span);
+    g.addColorStop(0, 'rgba(0,0,0,1)');
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    octx.fillStyle = g;
+    octx.fillRect(0, 0, off.width, span);
+  }
+
+  if (seamFade.bottom) {
+    const span = Math.min(off.height * 0.45, seamFade.bottom);
+    const g = octx.createLinearGradient(0, off.height - span, 0, off.height);
+    g.addColorStop(0, 'rgba(0,0,0,0)');
+    g.addColorStop(1, 'rgba(0,0,0,1)');
+    octx.fillStyle = g;
+    octx.fillRect(0, off.height - span, off.width, span);
+  }
+
+  octx.restore();
   ctx.drawImage(off, x, y);
-  ctx.restore();
 }
 
 function bottomScrim(ctx, x, y, w, h, scrimStart = 0.36, maxAlpha = 0.94) {
@@ -171,33 +195,31 @@ function drawCoverSlide(ctx, slide, imgs, meta) {
   ctx.fillStyle = DARK;
   ctx.fillRect(0, 0, SLIDE_W, SLIDE_H);
 
-  const layers = [
-    { idx: 1, x: -80, y: -60, w: 760, h: 920, alpha: 0.62, cx: 0.45, cy: 0.45 },
-    { idx: 2, x: 400, y: -60, w: 760, h: 920, alpha: 0.62, cx: 0.55, cy: 0.45 },
-    { idx: 3, x: -80, y: 490, w: 760, h: 920, alpha: 0.58, cx: 0.45, cy: 0.55 },
-    { idx: 4, x: 400, y: 490, w: 760, h: 920, alpha: 0.58, cx: 0.55, cy: 0.55 },
-    { idx: 0, x: 110, y: 80, w: 860, h: 1190, alpha: 0.68, cx: 0.5, cy: 0.48 },
+  // Fresque organique : zones adjacentes légèrement chevauchantes avec fondu uniquement aux jonctions
+  const tiles = [
+    { idx: 0, x: 0, y: 0, w: 620, h: 720, seam: { right: 110, bottom: 110 } },
+    { idx: 1, x: 510, y: 0, w: 570, h: 680, seam: { left: 110, bottom: 110 } },
+    { idx: 2, x: 0, y: 610, w: 540, h: 740, seam: { top: 110, right: 110 } },
+    { idx: 3, x: 430, y: 570, w: 650, h: 780, seam: { top: 110, left: 110 } },
   ];
 
-  layers.forEach((layer) => {
-    const item = slide.items?.[layer.idx];
-    if (item) {
-      softBlendedPoster(ctx, imgs[layer.idx], item.film.titre, layer.x, layer.y, layer.w, layer.h, {
-        alpha: layer.alpha,
-        cx: layer.cx,
-        cy: layer.cy,
-        innerStop: 0.18,
-        outerStop: 0.98,
-      });
-    }
-  });
+  const available = slide.items || [];
+  if (available.length > 0) {
+    tiles.forEach((tile, i) => {
+      const item = available[tile.idx] || available[i % available.length];
+      const img = imgs[tile.idx] || imgs[i % Math.max(1, imgs.length)];
+      if (item) {
+        seamBlendedTile(ctx, img, item.film.titre, tile.x, tile.y, tile.w, tile.h, tile.seam);
+      }
+    });
+  }
 
-  const scrim = ctx.createLinearGradient(0, 0, 0, SLIDE_H);
-  scrim.addColorStop(0, 'rgba(10,10,10,0.48)');
-  scrim.addColorStop(0.5, 'rgba(10,10,10,0.34)');
-  scrim.addColorStop(0.85, 'rgba(10,10,10,0.78)');
-  scrim.addColorStop(1, 'rgba(10,10,10,0.95)');
-  ctx.fillStyle = scrim;
+  // Dégradé ciblé pour la lisibilité du titre tout en laissant la fresque vivre autour
+  const leftReadability = ctx.createLinearGradient(0, 0, SLIDE_W * 0.85, SLIDE_H * 0.85);
+  leftReadability.addColorStop(0, 'rgba(10,10,10,0.72)');
+  leftReadability.addColorStop(0.55, 'rgba(10,10,10,0.36)');
+  leftReadability.addColorStop(1, 'rgba(10,10,10,0.12)');
+  ctx.fillStyle = leftReadability;
   ctx.fillRect(0, 0, SLIDE_W, SLIDE_H);
 
   ctx.fillStyle = accent;
