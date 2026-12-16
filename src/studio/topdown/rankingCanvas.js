@@ -328,6 +328,31 @@ function drawCoverSlide(ctx, slide, imgs, meta) {
   if (list === 'stats') {
     ctx.fillStyle = DARK;
     ctx.fillRect(0, 0, SLIDE_W, SLIDE_H);
+
+    const items = slide.items || [];
+    const pieceCount = Math.min(8, items.length);
+    if (pieceCount > 0) {
+      const seedKey = `stats-cover:${year}:${pieceCount}`;
+      const rng = createRng(seedKey);
+      const pieces = buildFluidFrescoPieces(pieceCount, rng);
+      pieces.forEach((piece) => {
+        const item = items[piece.itemIndex];
+        const img = imgs[piece.itemIndex];
+        if (item?.film) {
+          drawFramedOrganicPiece(ctx, piece, img, item.film.titre);
+        }
+      });
+      ctx.fillStyle = 'rgba(10,10,10,0.72)';
+      ctx.fillRect(0, 0, SLIDE_W, SLIDE_H);
+    }
+
+    const readability = ctx.createLinearGradient(0, 0, SLIDE_W * 0.92, SLIDE_H * 0.85);
+    readability.addColorStop(0, 'rgba(10,10,10,0.88)');
+    readability.addColorStop(0.6, 'rgba(10,10,10,0.68)');
+    readability.addColorStop(1, 'rgba(10,10,10,0.52)');
+    ctx.fillStyle = readability;
+    ctx.fillRect(0, 0, SLIDE_W, SLIDE_H);
+
     ctx.fillStyle = accent;
     ctx.fillRect(64, 70, 62, 6);
     label(ctx, 'CARROUSEL STATISTIQUES', 64, 112, PAPER);
@@ -391,8 +416,8 @@ function formatAvgMins(minutes) {
 }
 
 /**
- * Slide du carrousel dédié aux stats ("stats_overview" ou "stats") :
- * grille éditoriale dense (6 métriques clés) exploitant les données du journal.
+ * Slide 1 du carrousel stats ("stats_overview" ou "stats") :
+ * 6 grands chiffres clés structurés en grille éditoriale 2x3.
  */
 function drawStatsOverviewSlide(ctx, slide, stats, year, accent) {
   const s = stats || {};
@@ -462,8 +487,8 @@ function drawStatsOverviewSlide(ctx, slide, stats, year, accent) {
 }
 
 /**
- * Slide secondaire du carrousel "stats" ("stats_habits") :
- * met en avant les habitudes de séance (durée moyenne, salle, siège, jour/horaire, économies).
+ * Slide 2 du carrousel stats ("stats_habits") :
+ * salle, siège, jour/horaire, durée moyenne, langues et économies.
  */
 function drawStatsHabitsSlide(ctx, slide, stats, year, accent) {
   const s = stats || {};
@@ -514,6 +539,91 @@ function drawStatsHabitsSlide(ctx, slide, stats, year, accent) {
       maxLines: 1,
       lineHeight: 28,
       align: 'right',
+    });
+  });
+}
+
+/**
+ * Slide 3 du carrousel stats ("stats_genres_notes") :
+ * visualisations graphiques des genres dominants et de la distribution des notes (1 à 5).
+ */
+function drawStatsGenresNotesSlide(ctx, slide, stats, year, accent) {
+  const s = stats || {};
+  const genres = Array.isArray(s.topGenres) && s.topGenres.length > 0 ? s.topGenres.slice(0, 5) : [];
+  const dist = Array.isArray(s.ratingDistribution) && s.ratingDistribution.length > 0
+    ? s.ratingDistribution
+    : [1, 2, 3, 4, 5].map((rating) => ({ rating, count: 0 }));
+
+  label(ctx, slide?.kicker || 'STATISTIQUES • GENRES & NOTES', 64, 108, 'rgba(245,242,236,0.62)');
+  write(ctx, slide?.title || `Goûts & notes ${year}`, 64, 150, { font: serif(110), color: PAPER, maxWidth: 952, lineHeight: 114 });
+
+  // Bloc haut : Top genres
+  label(ctx, 'GENRES LES PLUS VUS', 64, 305, accent);
+  if (genres.length === 0) {
+    write(ctx, 'Données de genres non renseignées sur cette période.', 64, 355, {
+      font: sans(28),
+      color: 'rgba(245,242,236,0.65)',
+      maxWidth: 952,
+    });
+  } else {
+    const maxGenreCount = Math.max(...genres.map((g) => Number(g.count) || 0), 1);
+    genres.forEach((g, i) => {
+      const y = 358 + i * 78;
+      write(ctx, String(g.name), 64, y, { font: sans(26, 700), color: PAPER, maxWidth: 340, maxLines: 1 });
+      write(ctx, `${g.count}`, 1016, y, { font: syne(26), color: 'rgba(245,242,236,0.78)', align: 'right', maxWidth: 120 });
+
+      const barX = 415;
+      const barW = 540;
+      const barY = y + 6;
+      const barH = 18;
+      ctx.fillStyle = 'rgba(245,242,236,0.12)';
+      ctx.beginPath();
+      ctx.roundRect(barX, barY, barW, barH, 9);
+      ctx.fill();
+
+      const fillW = Math.max(12, Math.round(((Number(g.count) || 0) / maxGenreCount) * barW));
+      ctx.fillStyle = i === 0 ? accent : 'rgba(245,242,236,0.75)';
+      ctx.beginPath();
+      ctx.roundRect(barX, barY, fillW, barH, 9);
+      ctx.fill();
+    });
+  }
+
+  // Bloc bas : Distribution des notes 1 -> 5
+  ctx.fillStyle = 'rgba(245,242,236,0.14)';
+  ctx.fillRect(64, 775, 952, 1);
+  label(ctx, 'DISTRIBUTION DES NOTES', 64, 805, accent);
+
+  const maxRatingCount = Math.max(...dist.map((d) => Number(d.count) || 0), 1);
+  const chartTop = 875;
+  const chartBottom = 1175;
+  const chartMaxBarH = 210;
+  const slotW = Math.floor(952 / dist.length);
+
+  dist.forEach((d, idx) => {
+    const count = Number(d.count) || 0;
+    const cx = 64 + idx * slotW + Math.floor(slotW / 2);
+    const barW = 76;
+    const barH = count > 0 ? Math.max(14, Math.round((count / maxRatingCount) * chartMaxBarH)) : 6;
+    const barY = chartBottom - barH;
+
+    write(ctx, String(count), cx, barY - 34, {
+      font: sans(22, 700),
+      color: 'rgba(245,242,236,0.75)',
+      align: 'center',
+      maxWidth: slotW,
+    });
+
+    ctx.fillStyle = d.rating >= 4 ? accent : 'rgba(245,242,236,0.45)';
+    ctx.beginPath();
+    ctx.roundRect(cx - barW / 2, barY, barW, barH, 10);
+    ctx.fill();
+
+    write(ctx, `${d.rating}/5`, cx, chartBottom + 14, {
+      font: serif(36),
+      color: PAPER,
+      align: 'center',
+      maxWidth: slotW,
     });
   });
 }
@@ -683,6 +793,8 @@ async function draw(slide, meta) {
     drawCoverSlide(ctx, slide, imgs, meta);
   } else if (list === 'stats' && slide.type === 'stats_habits') {
     drawStatsHabitsSlide(ctx, slide, stats, year, accent);
+  } else if (list === 'stats' && slide.type === 'stats_genres_notes') {
+    drawStatsGenresNotesSlide(ctx, slide, stats, year, accent);
   } else if (list === 'stats' && (slide.type === 'stats' || slide.type === 'stats_overview')) {
     drawStatsOverviewSlide(ctx, slide, stats, year, accent);
   } else if (isFilmCarousel && slide.type === 'pair') {
