@@ -364,26 +364,49 @@ function drawCoverSlide(ctx, slide, imgs, meta) {
 }
 
 function drawStatsSlide(ctx, stats, list, year, accent) {
-  label(ctx, 'BILAN DE L’ANNÉE', 64, 108, 'rgba(245,242,236,0.62)');
+  const isDown = list === 'down';
+  const kicker = isDown ? 'BILAN • LES DÉCEPTIONS' : 'BILAN • LES COUPS DE CŒUR';
+  const avgText = stats.average == null ? '—' : `${stats.average.toFixed(1).replace('.', ',')}/5`;
+
+  label(ctx, kicker, 64, 108, 'rgba(245,242,236,0.62)');
   write(ctx, `${year} en chiffres`, 64, 150, { font: serif(122), color: PAPER, maxWidth: 952, lineHeight: 124 });
 
-  const blocks = [
-    {
-      number: String(stats.total),
-      text: 'FILMS UNIQUES VUS',
-      accented: false,
-    },
-    {
-      number: stats.average == null ? '—' : `${stats.average.toFixed(1).replace('.', ',')}/5`,
-      text: `NOTE MOYENNE • ${stats.rated} FILMS NOTÉS`,
-      accented: true,
-    },
-    {
-      number: String(list === 'top' ? stats.top : stats.down),
-      text: list === 'top' ? 'FILMS NOTÉS ≥ 4/5' : 'FILMS NOTÉS ≤ 2/5',
-      accented: false,
-    },
-  ];
+  // Ordre et angle différenciés entre TOP et DOWN pour éviter un doublon lors de deux posts espacés
+  const blocks = isDown
+    ? [
+        {
+          number: String(stats.down ?? 0),
+          text: 'FILMS NOTÉS ≤ 2/5',
+          accented: true,
+        },
+        {
+          number: avgText,
+          text: `NOTE MOYENNE • ${stats.rated ?? 0} FILMS NOTÉS`,
+          accented: false,
+        },
+        {
+          number: String(stats.total ?? 0),
+          text: 'FILMS UNIQUES VUS DANS L’ANNÉE',
+          accented: false,
+        },
+      ]
+    : [
+        {
+          number: String(stats.top ?? 0),
+          text: 'FILMS NOTÉS ≥ 4/5',
+          accented: true,
+        },
+        {
+          number: avgText,
+          text: `NOTE MOYENNE • ${stats.rated ?? 0} FILMS NOTÉS`,
+          accented: false,
+        },
+        {
+          number: String(stats.total ?? 0),
+          text: 'FILMS UNIQUES VUS DANS L’ANNÉE',
+          accented: false,
+        },
+      ];
 
   const startY = 335;
   const rowStep = 305;
