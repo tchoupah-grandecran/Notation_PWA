@@ -64,3 +64,25 @@ export function getPosterUrl(url) {
   const base = import.meta.env.DEV ? '/tmdb-proxy' : '/api/proxy-image';
   return `${base}?url=${encodeURIComponent(url)}`;
 }
+
+// Filled slots, then the slides: cover, pairs (10→3), solos (2, 1), recap, CTA.
+export function buildSlidePlan(slots, films, list) {
+  const items = slots.map((slot, i) => {
+    const film = findFilm(films, slot);
+    return film && { index: i, rank: rankOf(i, list, films.length), film, comment: slot.comment.trim() };
+  });
+  const pick = (indexes) => indexes.map((i) => items[i]).filter(Boolean);
+  const pairs = [[9, 8], [7, 6], [5, 4], [3, 2]].map(pick).filter((g) => g.length);
+  const solos = [[1], [0]].map(pick).filter((g) => g.length);
+  const all = items.filter(Boolean);
+  return {
+    count: all.length,
+    slides: [
+      { type: 'cover' },
+      ...pairs.map((group) => ({ type: 'pair', items: group })),
+      ...solos.map((group) => ({ type: 'solo', items: group })),
+      { type: 'recap', items: all },
+      { type: 'cta' },
+    ],
+  };
+}

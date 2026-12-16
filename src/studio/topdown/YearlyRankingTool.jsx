@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
 import { ArrowDown, ArrowUp, ChevronLeft, Plus, X } from 'lucide-react';
 import FilmPicker from './FilmPicker';
-import { findFilm, getPosterUrl, getYearFilms, getYears, rankOf } from './rankingData';
+import RankingPreview from './RankingPreview';
+import { buildSlidePlan, findFilm, getPosterUrl, getYearFilms, getYears, rankOf } from './rankingData';
 import { emptyDraft, loadDraft, saveDraft } from './rankingStorage';
 import '../../Studio.css';
 
@@ -14,6 +15,7 @@ export default function YearlyRankingTool({ historyData = [], onBack }) {
   const [pickerSlot, setPickerSlot] = useState(null);
   const [cache, setCache] = useState({});
   const [saveFailed, setSaveFailed] = useState(false);
+  const [showPreview, setShowPreview] = useState(false);
 
   const years = useMemo(() => getYears(historyData), [historyData]);
   const now = new Date().getFullYear();
@@ -23,6 +25,7 @@ export default function YearlyRankingTool({ historyData = [], onBack }) {
   const draftOf = (name) => cache[`${year}:${name}`] ?? loadDraft(year, name);
   const draft = draftOf(list);
   const other = list === 'top' ? 'down' : 'top';
+  const plan = buildSlidePlan(draft.slots, films, list);
 
   const update = (patch) => {
     const next = { ...draft, ...patch };
@@ -93,8 +96,13 @@ export default function YearlyRankingTool({ historyData = [], onBack }) {
         <label className="block text-sm text-white/60">Texte de la slide finale
           <input value={draft.cta} maxLength={90} onChange={(e) => update({ cta: e.target.value })} className="mt-1 w-full rounded-xl border border-white/10 bg-white/5 px-3 py-3 text-base text-white" />
         </label>
+        <button type="button" disabled={plan.count < 2} onClick={() => setShowPreview(true)} className="w-full rounded-2xl bg-white py-4 text-sm font-bold text-black disabled:opacity-40">
+          {plan.count < 2 ? 'Choisis au moins 2 films' : 'Préparer le carrousel'}
+        </button>
         <button type="button" onClick={() => window.confirm(`Vider le ${LISTS[list]} ${year} ?`) && update(emptyDraft())} className="w-full rounded-2xl border border-white/10 py-3 text-sm text-white/50">Réinitialiser le {LISTS[list]}</button>
       </main>
+
+      {showPreview && <RankingPreview plan={plan} list={list} year={year} cta={draft.cta} onClose={() => setShowPreview(false)} />}
 
       {pickerSlot !== null && (
         <FilmPicker films={films} list={list} usedBy={usedBy} onClose={() => setPickerSlot(null)}
