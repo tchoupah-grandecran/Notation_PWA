@@ -1,16 +1,12 @@
 /* ─────────────────────────────────────────────────────────────────────────────
    STUDIO FONTS
-   Syne + DM Sans are scoped to .rw-slide and canvas-rendered slides only.
-   The app chrome (hub cards, headers, lock screen) uses Galinoy + Outfit
-   from the global stylesheet.
+   Syne + DM Sans remain scoped to .rw-slide and canvas-rendered slides.
+   The Studio Hub chrome uses Galinoy + Outfit from index.css.
 ───────────────────────────────────────────────────────────────────────────── */
 @import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400;1,9..40,700&display=swap');
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&family=Instrument+Serif:ital@0;1&family=Limelight&display=swap');
 
-/* ─── SLIDE TYPOGRAPHY SCOPE ────────────────────────────────────────────────
-   All .rw-slide descendants inherit Syne as the display face and DM Sans as
-   the text face. This keeps slide fonts completely isolated from the chrome.
-─────────────────────────────────────────────────────────────────────────────*/
+/* ─── SLIDE TYPOGRAPHY SCOPE ────────────────────────────────────────────────── */
 .rw-slide,
 .rw-slide * {
   --slide-font-display: 'Syne', sans-serif;
@@ -21,7 +17,7 @@
 .rw-slide .font-sans   { font-family: var(--slide-font-body)    !important; }
 .rw-slide .font-outfit { font-family: var(--slide-font-body)    !important; }
 
-/* ─── BASE CAROUSEL ──────────────────────────────────────────────────────── */
+/* ─── BASE CAROUSEL ────────────────────────────────────────────────────────── */
 .rw-carousel-wrapper {
   position:      relative;
   overflow:      hidden;
@@ -49,12 +45,12 @@
   overflow:   hidden;
 }
 
-/* ─── PAPER GRAIN (SVG noise overlay on each slide) ─────────────────────── */
+/* ─── PAPER GRAIN (SVG noise overlay on each slide) ───────────────────────── */
 .rw-slide::before {
-  content:    '';
-  position:   absolute;
-  inset:      0;
-  z-index:    50;
+  content:        '';
+  position:       absolute;
+  inset:          0;
+  z-index:        50;
   pointer-events: none;
   background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   background-size: 160px 160px;
@@ -62,11 +58,11 @@
 #rw-slide-1::before,
 #rw-slide-4::before,
 #rw-slide-5::before,
-#rw-slide-6::before { opacity: 0.05; mix-blend-mode: overlay;   }
+#rw-slide-6::before { opacity: 0.05; mix-blend-mode: overlay; }
 #rw-slide-2::before,
 #rw-slide-3::before  { opacity: 0.05; mix-blend-mode: multiply; }
 
-/* ─── SLIDE BACKGROUNDS ──────────────────────────────────────────────────── */
+/* ─── SLIDE BACKGROUNDS ────────────────────────────────────────────────────── */
 #rw-slide-1,
 #rw-slide-5,
 #rw-slide-6 { background: #0A0A0A; }
@@ -74,7 +70,7 @@
 #rw-slide-3 { background: #F5F2EC; }
 #rw-slide-4 { background: linear-gradient(180deg, #0D0D0D 0%, #111 100%); }
 
-/* ─── AMBIENT GLOWS ──────────────────────────────────────────────────────── */
+/* ─── AMBIENT GLOWS ────────────────────────────────────────────────────────── */
 .rw-glow-a {
   position:      absolute;
   bottom:        -80px;
@@ -98,7 +94,7 @@
   z-index:       1;
 }
 
-/* ─── SLIDE 1 TYPOGRAPHY ─────────────────────────────────────────────────── */
+/* ─── SLIDE 1 TYPOGRAPHY ───────────────────────────────────────────────────── */
 .rw-s1-title           { position: absolute; top: 25px; left: 16px; z-index: 30; }
 .rw-s1-title-main      { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 25px; line-height: 1; color: #E8B200; letter-spacing: -0.2px; text-transform: uppercase; }
 .rw-s1-title-sub       { display: block; font-family: 'DM Sans', sans-serif; font-weight: 300; font-size: 10px; color: rgba(255,255,255,0.25); letter-spacing: 0.15em; text-transform: uppercase; margin-top: 3px; }
@@ -109,7 +105,7 @@
 .rw-s1-subline         { font-family: 'DM Sans', sans-serif; font-weight: 400; font-size: 12px; color: rgba(255,255,255,0.38); letter-spacing: 0.01em; margin-top: 6px; min-height: 16px; line-height: 1.4; }
 .rw-s1-subline strong  { color: rgba(255,255,255,0.72); font-weight: 600; }
 
-/* ─── SLIDE 3 STATS TYPOGRAPHY ───────────────────────────────────────────── */
+/* ─── SLIDE 3 STATS TYPOGRAPHY ─────────────────────────────────────────────── */
 .rw-s3-content         { position: absolute; top: 60px; bottom: 0; left: 0; right: 22px; display: flex; flex-direction: column; padding: 0 16px 14px; z-index: 10; overflow: hidden; }
 .rw-s3-field-label     { font-family: 'DM Sans', sans-serif; font-size: 8.5px; font-weight: 600; color: rgba(30,30,30,0.35); letter-spacing: 0.13em; text-transform: uppercase; margin-bottom: 3px; }
 .rw-s3-big-num         { font-family: 'Syne', sans-serif; font-weight: 800; line-height: 0.88; display: flex; align-items: baseline; }
@@ -117,7 +113,244 @@
 .rw-s3-rating-num .rw-unit { font-size: 28px; font-weight: 400; letter-spacing: -0.5px; color: #E8B200; margin-left: 4px; }
 .rw-s3-dur-num         { font-size: 72px; letter-spacing: -3px; color: #1E1E1E; }
 
-/* ─── ANIMATIONS ─────────────────────────────────────────────────────────── */
+/* ─────────────────────────────────────────────────────────────────────────────
+   STUDIO HUB — ANTICHAMBRE / LABORATOIRE PHOTO SOMBRE
+   Reprend les codes éditoriaux de l'app (Galinoy + Outfit, --theme-*)
+   dans un écrin sombre calibré pour la préparation visuelle.
+─────────────────────────────────────────────────────────────────────────────*/
+.studio-hub {
+  color-scheme: dark;
+  --lab-bg: #070708;
+  --lab-surface: #0e0e11;
+  --lab-surface-elevated: #141418;
+  --lab-ink: #f5f2ec;
+  --lab-ink-muted: rgba(245, 242, 236, 0.62);
+  --lab-ink-subtle: rgba(245, 242, 236, 0.38);
+  --lab-hairline: rgba(255, 255, 255, 0.08);
+  --lab-hairline-strong: rgba(255, 255, 255, 0.16);
+  --lab-accent: var(--theme-accent, #f4c95d);
+  --lab-accent-gradient: var(
+    --theme-accent-gradient,
+    linear-gradient(120deg, #f4c95d 0%, #f05a47 55%, #a78bfa 100%)
+  );
+
+  position: relative;
+  min-height: 100dvh;
+  background:
+    radial-gradient(
+      ellipse 75% 42% at 50% 0%,
+      color-mix(in srgb, var(--lab-accent) 9%, transparent) 0%,
+      transparent 70%
+    ),
+    var(--lab-bg);
+  color: var(--lab-ink);
+  font-family: var(--font-outfit, 'Outfit', sans-serif);
+  isolation: isolate;
+}
+
+/* Grain discret façon tirage / papier de labo */
+.studio-hub__grain {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  opacity: 0.04;
+  mix-blend-mode: screen;
+  background-image: var(
+    --theme-grain-url,
+    url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")
+  );
+  background-size: 180px 180px;
+}
+
+.studio-hub__inner {
+  position: relative;
+  z-index: 2;
+}
+
+/* En-têtes de section éditoriaux */
+.studio-hub__section-head {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.studio-hub__section-label {
+  font-family: var(--font-outfit, 'Outfit', sans-serif);
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--lab-ink-subtle);
+  white-space: nowrap;
+}
+
+.studio-hub__section-rule {
+  height: 1px;
+  flex: 1;
+  background: linear-gradient(90deg, var(--lab-hairline-strong), transparent);
+}
+
+/* Carte principale (Récap mensuel) */
+.studio-hub__hero-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  min-height: 290px;
+  max-height: 440px;
+  padding: 1.5rem;
+  overflow: hidden;
+  border-radius: 1.5rem;
+  background: var(--lab-surface);
+  border: 1px solid var(--lab-hairline);
+  box-shadow:
+    0 24px 60px -18px rgba(0, 0, 0, 0.8),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.06);
+  transition:
+    border-color 0.35s ease,
+    box-shadow 0.35s ease,
+    transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@media (min-width: 640px) {
+  .studio-hub__hero-card {
+    padding: 2rem;
+    aspect-ratio: 16 / 10;
+  }
+}
+
+.studio-hub__hero-wrap:hover .studio-hub__hero-card {
+  border-color: color-mix(in srgb, var(--lab-accent) 45%, transparent);
+  box-shadow:
+    0 28px 70px -16px rgba(0, 0, 0, 0.9),
+    0 0 0 1px color-mix(in srgb, var(--lab-accent) 18%, transparent),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.1);
+}
+
+.studio-hub__hero-wrap:active .studio-hub__hero-card {
+  transform: scale(0.99);
+}
+
+/* Mosaïque d'affiches en planche-contact sombre */
+.studio-hub__contact-sheet {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  opacity: 0.22;
+  filter: grayscale(35%) contrast(1.06);
+  transition: opacity 0.5s ease, filter 0.5s ease, transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.studio-hub__hero-wrap:hover .studio-hub__contact-sheet {
+  opacity: 0.36;
+  filter: grayscale(10%) contrast(1.08);
+}
+
+.studio-hub__hero-vignette {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background:
+    linear-gradient(180deg, rgba(7, 7, 8, 0.55) 0%, rgba(7, 7, 8, 0.35) 45%, rgba(7, 7, 8, 0.92) 100%),
+    radial-gradient(circle at 18% 85%, color-mix(in srgb, var(--lab-accent) 14%, transparent), transparent 60%);
+}
+
+/* Cartes créations rapides */
+.studio-hub__quick-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  aspect-ratio: 9 / 16;
+  width: 168px;
+  scroll-snap-align: start;
+  overflow: hidden;
+  border-radius: 1.25rem;
+  padding: 1rem;
+  background: var(--lab-surface);
+  border: 1px solid var(--lab-hairline);
+  box-shadow: 0 16px 36px -14px rgba(0, 0, 0, 0.75);
+  transition:
+    border-color 0.3s ease,
+    transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 0.3s ease;
+}
+
+@media (min-width: 768px) {
+  .studio-hub__quick-card {
+    width: 100%;
+    aspect-ratio: 4 / 5;
+    padding: 1.35rem;
+    border-radius: 1.5rem;
+  }
+}
+
+.studio-hub__quick-card:hover {
+  border-color: color-mix(in srgb, var(--lab-accent) 42%, transparent);
+  transform: translateY(-2px);
+  box-shadow: 0 22px 44px -14px rgba(0, 0, 0, 0.85);
+}
+
+.studio-hub__quick-card:active {
+  transform: scale(0.985);
+}
+
+.studio-hub__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.32rem 0.75rem;
+  border-radius: 9999px;
+  font-family: var(--font-outfit, 'Outfit', sans-serif);
+  font-size: 0.625rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--theme-action-ink, #0b0b0d);
+  background: var(--lab-accent);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+}
+
+.studio-hub__icon-badge {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 9999px;
+  background: rgba(14, 14, 17, 0.72);
+  border: 1px solid var(--lab-hairline-strong);
+  backdrop-filter: blur(10px);
+  color: var(--lab-ink-muted);
+  transition: color 0.25s ease, border-color 0.25s ease, transform 0.25s ease;
+}
+
+.group:hover .studio-hub__icon-badge {
+  color: var(--lab-accent);
+  border-color: color-mix(in srgb, var(--lab-accent) 45%, transparent);
+}
+
+.studio-hub__title-serif {
+  font-family: var(--font-galinoy, 'galinoy', serif);
+  font-style: italic;
+  font-weight: 400;
+  font-variant-numeric: oldstyle-nums;
+  color: var(--lab-ink);
+}
+
+.studio-hub__gradient-word {
+  background-image: var(--lab-accent-gradient);
+  background-size: 180% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* ─── ANIMATIONS ───────────────────────────────────────────────────────────── */
 @keyframes studio-shine {
   0%   { transform: translateX(-250%) skewX(-30deg); opacity: 0; }
   10%  { opacity: 1; }
@@ -126,8 +359,8 @@
 }
 
 @keyframes title-glow {
-  0%,  100% { opacity: 0.8; filter: brightness(1); }
-  50%        { opacity: 1;   filter: brightness(1.3) drop-shadow(0 0 5px rgba(232,178,0,0.5)); }
+  0%, 100% { opacity: 0.9; filter: brightness(1); }
+  50%      { opacity: 1;   filter: brightness(1.15); }
 }
 
 @keyframes gradient-x {
@@ -142,38 +375,22 @@
 }
 
 .animate-studio-shine { animation: studio-shine 5s infinite ease-in-out; }
-.animate-title-glow   { animation: title-glow   3s infinite ease-in-out; }
-.animate-gradient-x   { animation: gradient-x   4s ease infinite; background-size: 200% auto; }
+.animate-title-glow   { animation: title-glow   3.6s infinite ease-in-out; }
+.animate-gradient-x   { animation: gradient-x   5s ease infinite; }
 .animate-bubble       { animation: bubble-in    0.35s cubic-bezier(0.34,1.56,0.64,1) both; }
 
 @media (prefers-reduced-motion: reduce) {
-  .studio-hub.animate-in,
-  .studio-hub .animate-title-glow,
-  .studio-hub .animate-gradient-x {
-    animation: none !important;
-    opacity: 1;
-    transform: none;
-  }
-
+  .studio-hub,
   .studio-hub *,
   .studio-hub *::before,
   .studio-hub *::after {
-    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
 
-/* ─── STUDIO CHROME OVERRIDE
-   Ensure hub/chrome elements stay on Galinoy + Outfit, never inheriting
-   slide fonts. Tailwind classes font-galinoy and font-outfit map to the
-   global custom fonts defined in tailwind.config.js / global CSS.
-─────────────────────────────────────────────────────────────────────────────*/
-.studio-hub,
-.studio-hub * {
-  /* nothing forced — rely on Tailwind utility classes in JSX */
-}
-
-/* Arrow nav buttons inside the carousel (chrome sitting over slides) */
 .rw-arrow {
-  font-family: inherit; /* inherits Outfit from the page body */
+  font-family: inherit;
 }
