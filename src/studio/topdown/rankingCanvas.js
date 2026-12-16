@@ -61,7 +61,7 @@ function write(ctx, input, x, y, options = {}) {
   return y + out.length * lineHeight;
 }
 
-function image(ctx, img, title, x, y, w, h, radius = 14) {
+function image(ctx, img, title, x, y, w, h, radius = 12) {
   ctx.save();
   ctx.beginPath();
   ctx.roundRect(x, y, w, h, radius);
@@ -72,10 +72,10 @@ function image(ctx, img, title, x, y, w, h, radius = 14) {
     const factor = Math.max(w / img.width, h / img.height);
     ctx.drawImage(img, x + (w - img.width * factor) / 2, y + (h - img.height * factor) / 2, img.width * factor, img.height * factor);
   } else {
-    write(ctx, title, x + 14, y + h * 0.25, {
+    write(ctx, title, x + 12, y + h * 0.24, {
       font: sans(Math.max(18, Math.min(28, Math.round(w * 0.14))), 700),
       color: 'rgba(245,242,236,0.78)',
-      maxWidth: w - 28,
+      maxWidth: w - 24,
       maxLines: 4,
       lineHeight: Math.max(22, Math.round(w * 0.17)),
     });
@@ -301,33 +301,32 @@ function drawRecapSlide(ctx, slide, imgs, meta) {
   const { list, year, count, accent } = meta;
   const items = slide.items || [];
   const totalItems = items.length;
-  const title = `${list === 'top' ? 'TOP' : 'DOWN'} ${count}`;
+  const title = `${list === 'top' ? 'TOP' : 'DOWN'} ${count}  •  ${year}`;
 
-  label(ctx, 'LE CLASSEMENT COMPLET', 64, 108, 'rgba(245,242,236,0.68)');
-  write(ctx, `${title} de ${year}`, 64, 148, { font: serif(104), color: PAPER, maxWidth: 952, lineHeight: 108 });
+  write(ctx, title, 48, 92, { font: serif(92), color: PAPER, maxWidth: 984, lineHeight: 96 });
 
   if (totalItems === 0) return;
 
   const columns = totalItems <= 4 ? 2 : totalItems <= 6 ? 3 : 5;
   const rows = Math.ceil(totalItems / columns);
 
-  const areaX = 64;
-  const areaW = 952;
-  const areaTop = 296;
-  const areaBottom = 1236;
+  const areaX = 44;
+  const areaW = SLIDE_W - areaX * 2;
+  const areaTop = 204;
+  const areaBottom = 1256;
   const areaH = areaBottom - areaTop;
 
-  const gapX = columns === 5 ? 16 : 26;
-  const metaH = columns === 5 ? 64 : 74;
-  const gapY = rows > 1 ? 26 : 0;
+  const gapX = columns === 5 ? 12 : 20;
+  const metaH = columns === 5 ? 42 : 52;
+  const gapY = rows > 1 ? 18 : 0;
 
   const cardW = Math.floor((areaW - (columns - 1) * gapX) / columns);
-  const maxPosterH = Math.floor((areaH - (rows - 1) * gapY) / rows) - metaH;
-  const posterH = Math.max(150, Math.min(Math.round(cardW * 1.42), maxPosterH));
+  const rawMaxH = Math.floor((areaH - (rows - 1) * gapY) / rows) - metaH;
+  const posterH = Math.max(160, rawMaxH);
   const rowStride = posterH + metaH + gapY;
 
-  const rankFontSize = columns === 5 ? 40 : columns === 3 ? 52 : 60;
-  const ratingFontSize = columns === 5 ? 21 : 25;
+  const rankFontSize = columns === 5 ? 36 : columns === 3 ? 48 : 56;
+  const ratingFontSize = columns === 5 ? 20 : 24;
 
   items.forEach((item, i) => {
     const col = i % columns;
@@ -335,22 +334,23 @@ function drawRecapSlide(ctx, slide, imgs, meta) {
     const x = areaX + col * (cardW + gapX);
     const y = areaTop + row * rowStride;
 
-    image(ctx, imgs[i], item.film.titre, x, y, cardW, posterH, columns === 5 ? 12 : 16);
+    image(ctx, imgs[i], item.film.titre, x, y, cardW, posterH, columns === 5 ? 10 : 14);
 
-    const rankY = y + posterH + 8;
-    write(ctx, `#${item.rank}`, x, rankY, {
+    const metaY = y + posterH + 4;
+    write(ctx, `#${item.rank}`, x, metaY, {
       font: serif(rankFontSize),
       color: accent,
-      maxWidth: cardW,
-      lineHeight: rankFontSize + 4,
+      maxWidth: cardW * 0.55,
+      lineHeight: rankFontSize + 2,
     });
 
     if (item.film?.rating != null) {
-      write(ctx, ratingLabel(item.film.rating), x, rankY + rankFontSize + 2, {
+      write(ctx, ratingLabel(item.film.rating), x + cardW, metaY + Math.round((rankFontSize - ratingFontSize) * 0.45), {
         font: sans(ratingFontSize, 700),
         color: 'rgba(245,242,236,0.78)',
-        maxWidth: cardW,
-        lineHeight: ratingFontSize + 4,
+        maxWidth: cardW * 0.48,
+        lineHeight: ratingFontSize + 2,
+        align: 'right',
       });
     }
   });
