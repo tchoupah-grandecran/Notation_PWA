@@ -66,12 +66,20 @@ function image(ctx, img, title, x, y, w, h, radius = 14) {
   ctx.beginPath();
   ctx.roundRect(x, y, w, h, radius);
   ctx.clip();
-  ctx.fillStyle = '#252428';
+  ctx.fillStyle = '#1E1D22';
   ctx.fillRect(x, y, w, h);
-  if (img) {
+  if (img?.width && img?.height) {
     const factor = Math.max(w / img.width, h / img.height);
     ctx.drawImage(img, x + (w - img.width * factor) / 2, y + (h - img.height * factor) / 2, img.width * factor, img.height * factor);
-  } else write(ctx, title, x + 20, y + h / 2 - 35, { font: sans(30, 700), maxWidth: w - 40, maxLines: 3, lineHeight: 36 });
+  } else {
+    write(ctx, title, x + 14, y + h * 0.25, {
+      font: sans(Math.max(18, Math.min(28, Math.round(w * 0.14))), 700),
+      color: 'rgba(245,242,236,0.78)',
+      maxWidth: w - 28,
+      maxLines: 4,
+      lineHeight: Math.max(22, Math.round(w * 0.17)),
+    });
+  }
   ctx.restore();
 }
 
@@ -141,10 +149,6 @@ function footer(ctx, list, year, paper, overlay = false) {
   label(ctx, `${list.toUpperCase()}  •  ${year}`, 64, 1294, textColor);
 }
 
-/**
- * Génère des formes libres et organiques (courbes continues et sinusoïdes)
- * qui couvrent toute la slide avec des tailles variables.
- */
 function buildFluidFrescoPieces(pieceCount, rng) {
   const count = Math.max(1, Math.min(10, pieceCount));
   const pieces = [];
@@ -243,7 +247,6 @@ function drawFramedOrganicPiece(ctx, piece, img, title) {
     lineHeight: 44,
   });
 
-  // Bordure franche et nette le long de la forme organique
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
   ctx.lineWidth = piece.borderWidth * 2;
@@ -278,7 +281,6 @@ function drawCoverSlide(ctx, slide, imgs, meta) {
     });
   }
 
-  // Dégradé doux uniquement pour assurer la lecture de l'année et du titre
   const readability = ctx.createLinearGradient(0, 0, SLIDE_W * 0.88, SLIDE_H * 0.72);
   readability.addColorStop(0, 'rgba(10,10,10,0.72)');
   readability.addColorStop(0.55, 'rgba(10,10,10,0.34)');
@@ -293,6 +295,65 @@ function drawCoverSlide(ctx, slide, imgs, meta) {
   write(ctx, String(year), 62, 220, { font: serif(248), color: accent, maxWidth: 950, lineHeight: 236 });
   write(ctx, title, 64, 480, { font: serif(164), color: PAPER, maxWidth: 950 });
   label(ctx, subtitle, 66, 680, PAPER);
+}
+
+function drawRecapSlide(ctx, slide, imgs, meta) {
+  const { list, year, count, accent } = meta;
+  const items = slide.items || [];
+  const totalItems = items.length;
+  const title = `${list === 'top' ? 'TOP' : 'DOWN'} ${count}`;
+
+  label(ctx, 'LE CLASSEMENT COMPLET', 64, 108, 'rgba(245,242,236,0.68)');
+  write(ctx, `${title} de ${year}`, 64, 148, { font: serif(104), color: PAPER, maxWidth: 952, lineHeight: 108 });
+
+  if (totalItems === 0) return;
+
+  const columns = totalItems <= 4 ? 2 : totalItems <= 6 ? 3 : 5;
+  const rows = Math.ceil(totalItems / columns);
+
+  const areaX = 64;
+  const areaW = 952;
+  const areaTop = 296;
+  const areaBottom = 1236;
+  const areaH = areaBottom - areaTop;
+
+  const gapX = columns === 5 ? 16 : 26;
+  const metaH = columns === 5 ? 64 : 74;
+  const gapY = rows > 1 ? 26 : 0;
+
+  const cardW = Math.floor((areaW - (columns - 1) * gapX) / columns);
+  const maxPosterH = Math.floor((areaH - (rows - 1) * gapY) / rows) - metaH;
+  const posterH = Math.max(150, Math.min(Math.round(cardW * 1.42), maxPosterH));
+  const rowStride = posterH + metaH + gapY;
+
+  const rankFontSize = columns === 5 ? 40 : columns === 3 ? 52 : 60;
+  const ratingFontSize = columns === 5 ? 21 : 25;
+
+  items.forEach((item, i) => {
+    const col = i % columns;
+    const row = Math.floor(i / columns);
+    const x = areaX + col * (cardW + gapX);
+    const y = areaTop + row * rowStride;
+
+    image(ctx, imgs[i], item.film.titre, x, y, cardW, posterH, columns === 5 ? 12 : 16);
+
+    const rankY = y + posterH + 8;
+    write(ctx, `#${item.rank}`, x, rankY, {
+      font: serif(rankFontSize),
+      color: accent,
+      maxWidth: cardW,
+      lineHeight: rankFontSize + 4,
+    });
+
+    if (item.film?.rating != null) {
+      write(ctx, ratingLabel(item.film.rating), x, rankY + rankFontSize + 2, {
+        font: sans(ratingFontSize, 700),
+        color: 'rgba(245,242,236,0.78)',
+        maxWidth: cardW,
+        lineHeight: ratingFontSize + 4,
+      });
+    }
+  });
 }
 
 function drawSoloSlide(ctx, slide, img, accent) {
@@ -372,7 +433,7 @@ function drawPairColumn(ctx, item, img, x, accent) {
 }
 
 async function draw(slide, meta) {
-  const { list, year, stats, count, cta } = meta;
+  const { list, year, stats, cta } = meta;
   const accent = COLORS[list] || COLORS.top;
   const canvas = document.createElement('canvas');
   canvas.width = SLIDE_W;
@@ -381,15 +442,14 @@ async function draw(slide, meta) {
   if (!ctx) throw new Error('Canvas indisponible');
 
   const isFullBleed = slide.type === 'solo' || slide.type === 'pair' || slide.type === 'cover';
-  const paper = !isFullBleed && (slide.type === 'stats' || slide.type === 'recap');
+  const paper = !isFullBleed && slide.type === 'stats';
 
   if (!isFullBleed) base(ctx, paper, accent);
 
   const imgs = await Promise.all((slide.items || []).map((item) => loadPoster(item.film.affiche)));
-  const title = `${list === 'top' ? 'TOP' : 'DOWN'} ${count}`;
 
   if (slide.type === 'cover') {
-    drawCoverSlide(ctx, slide, imgs, { list, year, count, accent });
+    drawCoverSlide(ctx, slide, imgs, meta);
   } else if (slide.type === 'stats') {
     write(ctx, `${year} en chiffres`, 64, 140, { font: serif(110), color: INK, maxWidth: 945 });
     const blocks = [
@@ -414,18 +474,7 @@ async function draw(slide, meta) {
     write(ctx, `#${item.rank} • ${item.film.titre}`, 65, 145, { font: serif(85), color: accent, maxWidth: 930, maxLines: 3, lineHeight: 90 });
     write(ctx, item.comment, 65, 520, { font: sans(52), color: PAPER, maxWidth: 940, maxLines: 10, lineHeight: 72 });
   } else if (slide.type === 'recap') {
-    write(ctx, `${title} de ${year}`, 64, 124, { font: serif(108), color: INK, maxWidth: 950 });
-    const columns = slide.items.length <= 4 ? 2 : slide.items.length <= 6 ? 3 : 5;
-    const rows = Math.ceil(slide.items.length / columns);
-    const gap = columns === 5 ? 14 : 23;
-    const width = Math.floor((945 - (columns - 1) * gap) / columns);
-    const h = Math.min(columns === 5 ? 286 : 340, Math.floor((940 - (rows - 1) * 70) / rows) - 55);
-    slide.items.forEach((item, i) => {
-      const x = 66 + (i % columns) * (width + gap);
-      const y = 315 + Math.floor(i / columns) * (h + 80);
-      image(ctx, imgs[i], item.film.titre, x, y, width, h);
-      write(ctx, `#${item.rank}`, x, y + h + 10, { font: serif(43), color: accent, maxWidth: width });
-    });
+    drawRecapSlide(ctx, slide, imgs, meta);
   } else if (slide.type === 'cta') {
     label(ctx, 'ET TOI ?', 65, 165, accent);
     write(
