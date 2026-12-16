@@ -85,6 +85,32 @@ function bleedPoster(ctx, img, title, x, y, w, h, options = {}) {
   ctx.restore();
 }
 
+function blendedPoster(ctx, img, title, x, y, w, h, options = {}) {
+  const { alpha = 1, fadeEdges = true } = options;
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  bleedPoster(ctx, img, title, x, y, w, h, { fontSize: 40, maxLines: 3, lineHeight: 46 });
+
+  if (fadeEdges) {
+    const hGrad = ctx.createLinearGradient(x, 0, x + w, 0);
+    hGrad.addColorStop(0, 'rgba(10,10,10,0.85)');
+    hGrad.addColorStop(0.18, 'rgba(10,10,10,0)');
+    hGrad.addColorStop(0.82, 'rgba(10,10,10,0)');
+    hGrad.addColorStop(1, 'rgba(10,10,10,0.85)');
+    ctx.fillStyle = hGrad;
+    ctx.fillRect(x, y, w, h);
+
+    const vGrad = ctx.createLinearGradient(0, y, 0, y + h);
+    vGrad.addColorStop(0, 'rgba(10,10,10,0.75)');
+    vGrad.addColorStop(0.22, 'rgba(10,10,10,0)');
+    vGrad.addColorStop(0.78, 'rgba(10,10,10,0)');
+    vGrad.addColorStop(1, 'rgba(10,10,10,0.85)');
+    ctx.fillStyle = vGrad;
+    ctx.fillRect(x, y, w, h);
+  }
+  ctx.restore();
+}
+
 function bottomScrim(ctx, x, y, w, h, scrimStart = 0.36, maxAlpha = 0.94) {
   const grad = ctx.createLinearGradient(0, y, 0, y + h);
   grad.addColorStop(0, 'rgba(10,10,10,0)');
@@ -124,6 +150,54 @@ function footer(ctx, list, year, paper, overlay = false) {
   ctx.fillStyle = paper ? 'rgba(24,23,23,0.13)' : 'rgba(245,242,236,0.17)';
   ctx.fillRect(64, 1275, 952, 1);
   label(ctx, `${list.toUpperCase()}  •  ${year}`, 64, 1294, textColor);
+}
+
+function drawCoverSlide(ctx, slide, imgs, meta) {
+  const { list, year, count, accent } = meta;
+  const title = `${list === 'top' ? 'TOP' : 'DOWN'} ${count}`;
+  const subtitle = list === 'top' ? 'MES FILMS PRÉFÉRÉS' : 'MES PLUS GRANDES DÉCEPTIONS';
+
+  ctx.fillStyle = DARK;
+  ctx.fillRect(0, 0, SLIDE_W, SLIDE_H);
+
+  const bgPanels = [
+    { idx: 1, x: 0, y: 0, w: 580, h: 740, alpha: 0.72 },
+    { idx: 2, x: 500, y: 0, w: 580, h: 740, alpha: 0.72 },
+    { idx: 3, x: 0, y: 610, w: 580, h: 740, alpha: 0.68 },
+    { idx: 4, x: 500, y: 610, w: 580, h: 740, alpha: 0.68 },
+  ];
+  bgPanels.forEach((panel) => {
+    const item = slide.items?.[panel.idx];
+    if (item) {
+      blendedPoster(ctx, imgs[panel.idx], item.film.titre, panel.x, panel.y, panel.w, panel.h, {
+        alpha: panel.alpha,
+        fadeEdges: true,
+      });
+    }
+  });
+
+  if (slide.items?.[0]) {
+    blendedPoster(ctx, imgs[0], slide.items[0].film.titre, 130, 70, 820, 1140, {
+      alpha: 0.88,
+      fadeEdges: true,
+    });
+  }
+
+  const scrim = ctx.createLinearGradient(0, 0, 0, SLIDE_H);
+  scrim.addColorStop(0, 'rgba(10,10,10,0.55)');
+  scrim.addColorStop(0.45, 'rgba(10,10,10,0.42)');
+  scrim.addColorStop(0.82, 'rgba(10,10,10,0.82)');
+  scrim.addColorStop(1, 'rgba(10,10,10,0.96)');
+  ctx.fillStyle = scrim;
+  ctx.fillRect(0, 0, SLIDE_W, SLIDE_H);
+
+  ctx.fillStyle = accent;
+  ctx.fillRect(64, 70, 62, 6);
+
+  label(ctx, 'MON ANNÉE CINÉ', 64, 112, PAPER);
+  write(ctx, String(year), 62, 220, { font: serif(248), color: accent, maxWidth: 950, lineHeight: 236 });
+  write(ctx, title, 64, 480, { font: serif(164), color: PAPER, maxWidth: 950 });
+  label(ctx, subtitle, 66, 680, PAPER);
 }
 
 function drawSoloSlide(ctx, slide, img, accent) {
@@ -211,7 +285,7 @@ async function draw(slide, meta) {
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('Canvas indisponible');
 
-  const isFullBleed = slide.type === 'solo' || slide.type === 'pair';
+  const isFullBleed = slide.type === 'solo' || slide.type === 'pair' || slide.type === 'cover';
   const paper = !isFullBleed && (slide.type === 'stats' || slide.type === 'recap');
 
   if (!isFullBleed) base(ctx, paper, accent);
@@ -220,13 +294,7 @@ async function draw(slide, meta) {
   const title = `${list === 'top' ? 'TOP' : 'DOWN'} ${count}`;
 
   if (slide.type === 'cover') {
-    label(ctx, 'MON ANNÉE CINÉ', 64, 112, PAPER);
-    write(ctx, String(year), 62, 226, { font: serif(248), color: accent, maxWidth: 950, lineHeight: 240 });
-    write(ctx, title, 64, 490, { font: serif(164), color: PAPER, maxWidth: 950 });
-    label(ctx, list === 'top' ? 'MES FILMS PRÉFÉRÉS' : 'MES PLUS GRANDES DÉCEPTIONS', 66, 690, PAPER);
-    const coverItems = slide.items.slice(0, 3);
-    const positions = [[65, 775], [360, 765], [655, 785]];
-    coverItems.forEach((item, i) => image(ctx, imgs[i], item.film.titre, positions[i][0], positions[i][1], 265, 405));
+    drawCoverSlide(ctx, slide, imgs, { list, year, count, accent });
   } else if (slide.type === 'stats') {
     write(ctx, `${year} en chiffres`, 64, 140, { font: serif(110), color: INK, maxWidth: 945 });
     const blocks = [
