@@ -26,7 +26,7 @@ export function Studio({
         onClick={onLock}
         aria-label="Verrouiller l’Atelier"
         title="Verrouiller l’Atelier"
-        className="flex h-11 w-11 items-center justify-center rounded-full border border-white/10 bg-[#121216]/90 text-[#F5F2EC]/80 backdrop-blur-md transition-all hover:border-red-400/40 hover:text-red-300 active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lab-accent)]"
+        className="flex h-11 w-11 items-center justify-center rounded-full border border-white/10 bg-[#101013]/90 text-[#F4F1EA]/80 backdrop-blur-md transition-all hover:border-red-400/40 hover:text-red-300 active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lab-accent)]"
       >
         <svg
           aria-hidden="true"
@@ -65,7 +65,7 @@ export function Studio({
     });
   };
 
-  const bgImage =
+  const posterSrc =
     pendingFilm?.affiche && !heroPosterBroken ? getPosterUrl(pendingFilm.affiche) : null;
 
   const recentPosters = (historyData || [])
@@ -75,46 +75,104 @@ export function Studio({
     .slice(0, 16);
 
   return (
-    <div className="studio-hub animate-in fade-in duration-500">
+    <div className="studio-hub animate-in fade-in duration-300">
       <div className="studio-hub__grain" aria-hidden="true" />
 
       <main
-        className="studio-hub__inner space-y-10 pb-16"
-        style={{ paddingTop: 'calc(var(--header-total-height, 96px) + 1.5rem)' }}
+        className="studio-hub__inner mx-auto w-full max-w-[820px] space-y-8 px-5 pb-16"
+        style={{ paddingTop: 'calc(var(--header-total-height, 96px) + 1.25rem)' }}
       >
-        {/* ── ÉVÉNEMENT DU MOIS (RÉCAP MENSUEL) ── */}
-        <section
-          className="mx-auto w-full max-w-[960px] px-6"
-          aria-labelledby="hub-recap-heading"
-        >
-          <div className="studio-hub__section-head">
-            <h2 id="hub-recap-heading" className="studio-hub__section-label">
-              L&apos;événement du mois
+        {/* ── 1. ACCÈS RAPIDE : STORY SÉANCE ── */}
+        <section aria-labelledby="hub-instant-label">
+          <div className="studio-hub__eyebrow">
+            <h2 id="hub-instant-label" className="studio-hub__eyebrow-text">
+              Accès rapide · Séance
             </h2>
-            <span className="studio-hub__section-rule" aria-hidden="true" />
+            <span className="studio-hub__eyebrow-rule" aria-hidden="true" />
+          </div>
+
+          <button
+            type="button"
+            onClick={() => handleSelectTool('seance')}
+            aria-label={
+              pendingFilm
+                ? `Créer une story pour ${pendingFilm.titre}`
+                : 'Créer une story de séance'
+            }
+            className="studio-hub__instant-card group text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lab-accent)]"
+          >
+            <div className="relative z-10 flex min-w-0 flex-1 flex-col justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <span className="studio-hub__pill">
+                  <Ticket size={11} strokeWidth={2.75} aria-hidden="true" />
+                  Story 9:16
+                </span>
+                {pendingFilm?.date && (
+                  <span className="text-[11px] font-medium text-[#F4F1EA]/45">
+                    {pendingFilm.date}
+                  </span>
+                )}
+              </div>
+
+              <div>
+                <h3 className="studio-hub__serif text-3xl leading-[0.98] sm:text-4xl">
+                  Story Séance
+                </h3>
+                <p className="mt-1 line-clamp-1 text-xs text-[#F4F1EA]/65 sm:text-sm">
+                  {pendingFilm?.titre
+                    ? `Annoncer « ${pendingFilm.titre} »`
+                    : 'Préparer une carte de séance à partager.'}
+                </p>
+              </div>
+            </div>
+
+            <div className="relative z-10 flex shrink-0 items-center gap-3">
+              {posterSrc && (
+                <div className="h-24 w-16 overflow-hidden rounded-xl border border-white/10 bg-[#141419] shadow-lg sm:h-28 sm:w-[76px]">
+                  <img
+                    src={posterSrc}
+                    alt=""
+                    crossOrigin="anonymous"
+                    onError={() => setHeroPosterBroken(true)}
+                    className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                  />
+                </div>
+              )}
+
+              <span className="studio-hub__icon-ring" aria-hidden="true">
+                <ChevronRight
+                  size={17}
+                  strokeWidth={2.2}
+                  className="transition-transform group-hover:translate-x-0.5"
+                />
+              </span>
+            </div>
+          </button>
+        </section>
+
+        {/* ── 2. RITUEL MENSUEL : RÉCAP' MENSUEL ── */}
+        <section aria-labelledby="hub-monthly-label">
+          <div className="studio-hub__eyebrow">
+            <h2 id="hub-monthly-label" className="studio-hub__eyebrow-text">
+              Chaque mois · Rewind
+            </h2>
+            <span className="studio-hub__eyebrow-rule" aria-hidden="true" />
           </div>
 
           <button
             type="button"
             onClick={() => handleSelectTool('recap')}
             aria-label="Créer le récapitulatif mensuel"
-            className="studio-hub__hero-wrap group relative block w-full rounded-3xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lab-accent)] focus-visible:ring-offset-4 focus-visible:ring-offset-[var(--lab-bg)]"
+            className="studio-hub__monthly-wrap group relative block w-full rounded-3xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lab-accent)]"
           >
-            {/* Feuillets empilés en arrière-plan (effet planche / tirage) */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-x-3 -bottom-2.5 h-full rounded-3xl border border-white/[0.06] bg-[#0b0b0e] transition-transform duration-300 group-hover:translate-y-0.5"
-            />
-
-            <div className="studio-hub__hero-card">
-              {/* Planche-contact d'affiches */}
+            <div className="studio-hub__monthly-card">
               {recentPosters.length > 0 && (
                 <div className="studio-hub__contact-sheet" aria-hidden="true">
-                  <div className="absolute inset-0 -left-[15%] -top-[20%] flex h-[145%] w-[135%] -rotate-6 gap-2.5">
+                  <div className="absolute inset-0 -left-[12%] -top-[18%] flex h-[140%] w-[130%] -rotate-6 gap-2.5">
                     {Array.from({ length: 4 }).map((_, colIdx) => (
                       <div
                         key={colIdx}
-                        className={`flex flex-1 flex-col gap-2.5 ${colIdx % 2 !== 0 ? 'pt-10' : ''}`}
+                        className={`flex flex-1 flex-col gap-2.5 ${colIdx % 2 !== 0 ? 'pt-9' : ''}`}
                       >
                         {Array.from({ length: 4 }).map((__, rowIdx) => {
                           const poster =
@@ -126,10 +184,10 @@ export function Studio({
                             >
                               <img
                                 src={poster}
-                                className="h-full w-full object-cover"
-                                crossOrigin="anonymous"
                                 alt=""
+                                crossOrigin="anonymous"
                                 onError={() => markPosterBroken(poster)}
+                                className="h-full w-full object-cover"
                               />
                             </div>
                           );
@@ -140,189 +198,81 @@ export function Studio({
                 </div>
               )}
 
-              <div className="studio-hub__hero-vignette" aria-hidden="true" />
+              <div className="studio-hub__monthly-vignette" aria-hidden="true" />
 
-              {/* Barre supérieure */}
-              <div className="relative z-10 flex items-start justify-between gap-4">
-                <span className="studio-hub__badge">
-                  <Layers size={11} strokeWidth={2.75} aria-hidden="true" />
-                  Récap à partager
+              <div className="relative z-10 flex items-center justify-between gap-3">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-black/55 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#F4F1EA]/80 backdrop-blur-md">
+                  <Layers size={11} strokeWidth={2.4} aria-hidden="true" />
+                  Fresque mensuelle
                 </span>
 
-                <span className="studio-hub__icon-badge" aria-hidden="true">
+                <span className="studio-hub__icon-ring" aria-hidden="true">
                   <Film size={16} strokeWidth={1.6} />
                 </span>
               </div>
 
-              {/* Contenu éditorial bas */}
-              <div className="relative z-10 flex items-end justify-between gap-6">
+              <div className="relative z-10 flex items-end justify-between gap-4">
                 <div>
-                  <div className="mb-2 flex items-center gap-2.5">
-                    <span
-                      className="h-[1.5px] w-7 rounded-full"
-                      style={{ backgroundColor: 'var(--lab-accent)' }}
-                      aria-hidden="true"
-                    />
-                    <span
-                      className="text-[10px] font-bold uppercase tracking-[0.28em]"
-                      style={{ color: 'var(--lab-accent)' }}
-                    >
-                      Rewind exclusif
-                    </span>
-                  </div>
-
-                  <h3 className="studio-hub__title-serif mb-2 text-4xl leading-[0.95] sm:text-5xl">
+                  <h3 className="studio-hub__serif text-4xl leading-[0.95] sm:text-5xl">
                     Récap&apos;{' '}
                     <span className="studio-hub__gradient-word animate-gradient-x animate-title-glow">
                       Mensuel
                     </span>
                   </h3>
-
-                  <p className="max-w-md text-xs leading-relaxed text-[#F5F2EC]/70 sm:text-sm">
-                    Assemblez votre{' '}
-                    <span className="font-medium text-[#F5F2EC]">fresque narrative</span> et
-                    partagez vos temps forts du mois.
+                  <p className="mt-2 max-w-md text-xs leading-relaxed text-[#F4F1EA]/65 sm:text-sm">
+                    Assemblez vos séances, notes et temps forts du mois.
                   </p>
                 </div>
 
-                <span
-                  aria-hidden="true"
-                  className="mb-1 hidden h-10 w-10 flex-shrink-0 place-items-center rounded-full border border-white/10 bg-white/[0.03] text-[#F5F2EC]/75 transition-all group-hover:translate-x-1 group-hover:border-[var(--lab-accent)]/40 group-hover:text-[var(--lab-accent)] sm:grid"
-                >
-                  <ChevronRight size={18} strokeWidth={2.2} />
+                <span className="studio-hub__icon-ring hidden sm:grid" aria-hidden="true">
+                  <ChevronRight
+                    size={17}
+                    strokeWidth={2.2}
+                    className="transition-transform group-hover:translate-x-0.5"
+                  />
                 </span>
               </div>
             </div>
           </button>
         </section>
 
-        {/* ── CRÉATIONS RAPIDES ── */}
-        <section className="mx-auto w-full max-w-[960px]" aria-labelledby="hub-quick-heading">
-          <div className="studio-hub__section-head px-6">
-            <h2 id="hub-quick-heading" className="studio-hub__section-label">
-              Créations rapides
+        {/* ── 3. BILAN ANNUEL : TOP / DOWN ANNUEL ── */}
+        <section aria-labelledby="hub-annual-label">
+          <div className="studio-hub__eyebrow">
+            <h2 id="hub-annual-label" className="studio-hub__eyebrow-text">
+              Chaque année · Bilan
             </h2>
-            <span className="studio-hub__section-rule" aria-hidden="true" />
+            <span className="studio-hub__eyebrow-rule" aria-hidden="true" />
           </div>
 
-          <div className="relative">
-            <div className="grid grid-flow-col auto-cols-[168px] snap-x snap-mandatory gap-4 overflow-x-auto px-6 pb-3 scrollbar-hide md:grid-flow-row md:auto-cols-auto md:grid-cols-2 md:gap-5 md:overflow-visible">
-              {/* Story Séance */}
-              <button
-                type="button"
-                onClick={() => handleSelectTool('seance')}
-                aria-label={
-                  pendingFilm
-                    ? `Créer une story pour ${pendingFilm.titre}`
-                    : 'Créer une story de séance'
-                }
-                className="studio-hub__quick-card group text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lab-accent)]"
-              >
-                {bgImage ? (
-                  <>
-                    <img
-                      src={bgImage}
-                      className="absolute inset-0 z-0 h-full w-full object-cover opacity-45 saturate-75 transition-transform duration-700 group-hover:scale-105"
-                      alt=""
-                      crossOrigin="anonymous"
-                      onError={() => setHeroPosterBroken(true)}
-                    />
-                    <div
-                      className="absolute inset-0 z-[1]"
-                      style={{
-                        background:
-                          'linear-gradient(180deg, rgba(14,14,17,0.55) 0%, rgba(14,14,17,0.78) 55%, rgba(8,8,10,0.96) 100%)',
-                      }}
-                    />
-                  </>
-                ) : (
-                  <div
-                    className="absolute inset-0 z-0"
-                    style={{
-                      background:
-                        'radial-gradient(circle at 80% 15%, color-mix(in srgb, var(--lab-accent) 12%, transparent), transparent 60%), linear-gradient(160deg, #131317 0%, #09090b 100%)',
-                    }}
-                  />
-                )}
-
-                <div className="relative z-10 flex h-full flex-col justify-between">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[9px] font-semibold uppercase tracking-[0.22em] text-[#F5F2EC]/45">
-                      01 · Format 9:16
-                    </span>
-                    <span className="studio-hub__icon-badge !h-8 !w-8">
-                      <Ticket size={15} strokeWidth={1.6} />
-                    </span>
-                  </div>
-
-                  <div>
-                    <h3 className="studio-hub__title-serif mb-1 text-2xl leading-[1.02] sm:text-[1.75rem]">
-                      Story
-                      <br />
-                      Séance
-                    </h3>
-                    <p className="line-clamp-2 text-xs leading-snug text-[#F5F2EC]/65">
-                      {pendingFilm
-                        ? `Annoncer « ${pendingFilm.titre} »`
-                        : 'Annoncer votre prochaine séance.'}
-                    </p>
-                  </div>
-                </div>
-              </button>
-
-              {/* TOP / DOWN annuel */}
-              <button
-                type="button"
-                onClick={() => handleSelectTool('topdown')}
-                aria-label="Créer le TOP / DOWN annuel"
-                className="studio-hub__quick-card group text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lab-accent)]"
-              >
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 z-0"
-                  style={{
-                    background:
-                      'radial-gradient(circle at 85% 20%, color-mix(in srgb, var(--lab-accent) 10%, transparent), transparent 62%), linear-gradient(160deg, #131317 0%, #09090b 100%)',
-                  }}
-                />
-
-                <div className="relative z-10 flex h-full flex-col justify-between">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[9px] font-semibold uppercase tracking-[0.22em] text-[#F5F2EC]/45">
-                      02 · Bilan
-                    </span>
-                    <span className="studio-hub__icon-badge !h-8 !w-8">
-                      <Trophy size={15} strokeWidth={1.6} />
-                    </span>
-                  </div>
-
-                  <div>
-                    <h3 className="studio-hub__title-serif mb-1 text-2xl leading-[1.02] sm:text-[1.75rem]">
-                      TOP / DOWN
-                      <br />
-                      Annuel
-                    </h3>
-                    <p className="line-clamp-2 text-xs leading-snug text-[#F5F2EC]/65">
-                      Vos meilleurs et vos pires films de l&apos;année.
-                    </p>
-                  </div>
-                </div>
-              </button>
-            </div>
-
-            {/* Fondu de défilement horizontal sur mobile */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-y-0 right-0 z-20 flex w-12 items-center justify-end pr-2 md:hidden"
-              style={{
-                background: 'linear-gradient(90deg, transparent 0%, var(--lab-bg) 88%)',
-              }}
-            >
-              <span className="grid h-7 w-7 place-items-center rounded-full border border-white/10 bg-[#121216]/90 text-[#F5F2EC]/75 backdrop-blur-md">
-                <ChevronRight size={14} />
+          <button
+            type="button"
+            onClick={() => handleSelectTool('topdown')}
+            aria-label="Créer le TOP / DOWN annuel"
+            className="studio-hub__annual-card group text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lab-accent)]"
+          >
+            <div className="flex min-w-0 items-center gap-4">
+              <span className="studio-hub__icon-ring" aria-hidden="true">
+                <Trophy size={16} strokeWidth={1.6} />
               </span>
+
+              <div className="min-w-0">
+                <h3 className="studio-hub__serif text-2xl leading-none sm:text-3xl">
+                  TOP / DOWN Annuel
+                </h3>
+                <p className="mt-1 truncate text-xs text-[#F4F1EA]/55 sm:text-sm">
+                  Vos meilleurs et vos pires films de l&apos;année.
+                </p>
+              </div>
             </div>
-          </div>
+
+            <ChevronRight
+              size={17}
+              strokeWidth={2.2}
+              aria-hidden="true"
+              className="shrink-0 text-[#F4F1EA]/50 transition-transform group-hover:translate-x-0.5 group-hover:text-[var(--lab-accent)]"
+            />
+          </button>
         </section>
       </main>
     </div>

@@ -114,20 +114,22 @@
 .rw-s3-dur-num         { font-size: 72px; letter-spacing: -3px; color: #1E1E1E; }
 
 /* ─────────────────────────────────────────────────────────────────────────────
-   STUDIO HUB — ANTICHAMBRE / LABORATOIRE PHOTO SOMBRE
-   Reprend les codes éditoriaux de l'app (Galinoy + Outfit, --theme-*)
-   dans un écrin sombre calibré pour la préparation visuelle.
+   STUDIO HUB — CHAMBRE NOIRE / ANTICHAMBRE PHOTO
+   Fond sombre continu sans bord crème, hiérarchie par fréquence d'usage :
+   1. Story Séance (accès direct)
+   2. Récap' Mensuel (rituel du mois)
+   3. TOP / DOWN Annuel (bilan annuel)
 ─────────────────────────────────────────────────────────────────────────────*/
 .studio-hub {
   color-scheme: dark;
-  --lab-bg: #070708;
-  --lab-surface: #0e0e11;
-  --lab-surface-elevated: #141418;
-  --lab-ink: #f5f2ec;
-  --lab-ink-muted: rgba(245, 242, 236, 0.62);
-  --lab-ink-subtle: rgba(245, 242, 236, 0.38);
-  --lab-hairline: rgba(255, 255, 255, 0.08);
-  --lab-hairline-strong: rgba(255, 255, 255, 0.16);
+  --lab-bg: #060607;
+  --lab-card: #0c0c0f;
+  --lab-card-hover: #121216;
+  --lab-ink: #f4f1ea;
+  --lab-muted: rgba(244, 241, 234, 0.62);
+  --lab-subtle: rgba(244, 241, 234, 0.38);
+  --lab-line: rgba(255, 255, 255, 0.08);
+  --lab-line-bright: rgba(255, 255, 255, 0.16);
   --lab-accent: var(--theme-accent, #f4c95d);
   --lab-accent-gradient: var(
     --theme-accent-gradient,
@@ -138,9 +140,9 @@
   min-height: 100dvh;
   background:
     radial-gradient(
-      ellipse 75% 42% at 50% 0%,
-      color-mix(in srgb, var(--lab-accent) 9%, transparent) 0%,
-      transparent 70%
+      ellipse 80% 38% at 50% 4%,
+      color-mix(in srgb, var(--lab-accent) 10%, transparent) 0%,
+      transparent 72%
     ),
     var(--lab-bg);
   color: var(--lab-ink);
@@ -148,13 +150,12 @@
   isolation: isolate;
 }
 
-/* Grain discret façon tirage / papier de labo */
 .studio-hub__grain {
   position: fixed;
   inset: 0;
   pointer-events: none;
   z-index: 1;
-  opacity: 0.04;
+  opacity: 0.035;
   mix-blend-mode: screen;
   background-image: var(
     --theme-grain-url,
@@ -168,173 +169,196 @@
   z-index: 2;
 }
 
-/* En-têtes de section éditoriaux */
-.studio-hub__section-head {
+.studio-hub__eyebrow {
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  margin-bottom: 1rem;
+  margin-bottom: 0.875rem;
 }
 
-.studio-hub__section-label {
-  font-family: var(--font-outfit, 'Outfit', sans-serif);
-  font-size: 0.65rem;
+.studio-hub__eyebrow-text {
+  font-size: 0.625rem;
   font-weight: 700;
   letter-spacing: 0.24em;
   text-transform: uppercase;
-  color: var(--lab-ink-subtle);
+  color: var(--lab-subtle);
   white-space: nowrap;
 }
 
-.studio-hub__section-rule {
+.studio-hub__eyebrow-rule {
   height: 1px;
   flex: 1;
-  background: linear-gradient(90deg, var(--lab-hairline-strong), transparent);
+  background: linear-gradient(90deg, var(--lab-line-bright), transparent);
 }
 
-/* Carte principale (Récap mensuel) */
-.studio-hub__hero-card {
+/* 1. Accès rapide : Story Séance */
+.studio-hub__instant-card {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 1rem;
+  width: 100%;
+  min-height: 132px;
+  padding: 1.15rem 1.25rem;
+  overflow: hidden;
+  border-radius: 1.5rem;
+  background: var(--lab-card);
+  border: 1px solid color-mix(in srgb, var(--lab-accent) 28%, var(--lab-line));
+  box-shadow:
+    0 20px 48px -16px rgba(0, 0, 0, 0.85),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.06);
+  transition:
+    border-color 0.25s ease,
+    background-color 0.25s ease,
+    transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@media (min-width: 640px) {
+  .studio-hub__instant-card {
+    min-height: 152px;
+    padding: 1.4rem 1.6rem;
+  }
+}
+
+.studio-hub__instant-card:hover {
+  background: var(--lab-card-hover);
+  border-color: color-mix(in srgb, var(--lab-accent) 55%, transparent);
+}
+
+.studio-hub__instant-card:active {
+  transform: scale(0.99);
+}
+
+/* 2. Rituel mensuel : Récap' Mensuel */
+.studio-hub__monthly-card {
   position: relative;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   width: 100%;
   aspect-ratio: 4 / 3;
-  min-height: 290px;
-  max-height: 440px;
-  padding: 1.5rem;
+  min-height: 250px;
+  max-height: 360px;
+  padding: 1.35rem 1.35rem 1.5rem;
   overflow: hidden;
   border-radius: 1.5rem;
-  background: var(--lab-surface);
-  border: 1px solid var(--lab-hairline);
+  background: var(--lab-card);
+  border: 1px solid var(--lab-line);
   box-shadow:
-    0 24px 60px -18px rgba(0, 0, 0, 0.8),
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.06);
+    0 22px 54px -18px rgba(0, 0, 0, 0.88),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.05);
   transition:
-    border-color 0.35s ease,
-    box-shadow 0.35s ease,
-    transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+    border-color 0.3s ease,
+    transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 @media (min-width: 640px) {
-  .studio-hub__hero-card {
-    padding: 2rem;
-    aspect-ratio: 16 / 10;
+  .studio-hub__monthly-card {
+    aspect-ratio: 16 / 9;
+    padding: 1.75rem 1.85rem;
   }
 }
 
-.studio-hub__hero-wrap:hover .studio-hub__hero-card {
-  border-color: color-mix(in srgb, var(--lab-accent) 45%, transparent);
-  box-shadow:
-    0 28px 70px -16px rgba(0, 0, 0, 0.9),
-    0 0 0 1px color-mix(in srgb, var(--lab-accent) 18%, transparent),
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.1);
+.studio-hub__monthly-wrap:hover .studio-hub__monthly-card {
+  border-color: color-mix(in srgb, var(--lab-accent) 42%, transparent);
 }
 
-.studio-hub__hero-wrap:active .studio-hub__hero-card {
+.studio-hub__monthly-wrap:active .studio-hub__monthly-card {
   transform: scale(0.99);
 }
 
-/* Mosaïque d'affiches en planche-contact sombre */
 .studio-hub__contact-sheet {
   position: absolute;
   inset: 0;
   z-index: 0;
   overflow: hidden;
-  opacity: 0.22;
-  filter: grayscale(35%) contrast(1.06);
-  transition: opacity 0.5s ease, filter 0.5s ease, transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
+  opacity: 0.2;
+  filter: grayscale(40%) contrast(1.06);
+  transition: opacity 0.45s ease, filter 0.45s ease;
 }
 
-.studio-hub__hero-wrap:hover .studio-hub__contact-sheet {
-  opacity: 0.36;
-  filter: grayscale(10%) contrast(1.08);
+.studio-hub__monthly-wrap:hover .studio-hub__contact-sheet {
+  opacity: 0.32;
+  filter: grayscale(15%) contrast(1.08);
 }
 
-.studio-hub__hero-vignette {
+.studio-hub__monthly-vignette {
   position: absolute;
   inset: 0;
   z-index: 1;
   background:
-    linear-gradient(180deg, rgba(7, 7, 8, 0.55) 0%, rgba(7, 7, 8, 0.35) 45%, rgba(7, 7, 8, 0.92) 100%),
-    radial-gradient(circle at 18% 85%, color-mix(in srgb, var(--lab-accent) 14%, transparent), transparent 60%);
+    linear-gradient(180deg, rgba(6, 6, 7, 0.62) 0%, rgba(6, 6, 7, 0.35) 45%, rgba(6, 6, 7, 0.94) 100%),
+    radial-gradient(circle at 15% 88%, color-mix(in srgb, var(--lab-accent) 13%, transparent), transparent 60%);
 }
 
-/* Cartes créations rapides */
-.studio-hub__quick-card {
+/* 3. Bilan annuel : TOP / DOWN Annuel */
+.studio-hub__annual-card {
   position: relative;
   display: flex;
-  flex-direction: column;
+  align-items: center;
   justify-content: space-between;
-  aspect-ratio: 9 / 16;
-  width: 168px;
-  scroll-snap-align: start;
+  gap: 1rem;
+  width: 100%;
+  padding: 1.1rem 1.25rem;
   overflow: hidden;
   border-radius: 1.25rem;
-  padding: 1rem;
-  background: var(--lab-surface);
-  border: 1px solid var(--lab-hairline);
-  box-shadow: 0 16px 36px -14px rgba(0, 0, 0, 0.75);
+  background: var(--lab-card);
+  border: 1px solid var(--lab-line);
   transition:
-    border-color 0.3s ease,
-    transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1),
-    box-shadow 0.3s ease;
+    border-color 0.25s ease,
+    background-color 0.25s ease,
+    transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-@media (min-width: 768px) {
-  .studio-hub__quick-card {
-    width: 100%;
-    aspect-ratio: 4 / 5;
-    padding: 1.35rem;
-    border-radius: 1.5rem;
+@media (min-width: 640px) {
+  .studio-hub__annual-card {
+    padding: 1.25rem 1.5rem;
   }
 }
 
-.studio-hub__quick-card:hover {
-  border-color: color-mix(in srgb, var(--lab-accent) 42%, transparent);
-  transform: translateY(-2px);
-  box-shadow: 0 22px 44px -14px rgba(0, 0, 0, 0.85);
+.studio-hub__annual-card:hover {
+  background: var(--lab-card-hover);
+  border-color: var(--lab-line-bright);
 }
 
-.studio-hub__quick-card:active {
-  transform: scale(0.985);
+.studio-hub__annual-card:active {
+  transform: scale(0.99);
 }
 
-.studio-hub__badge {
+.studio-hub__pill {
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
-  padding: 0.32rem 0.75rem;
+  gap: 0.35rem;
+  padding: 0.3rem 0.7rem;
   border-radius: 9999px;
-  font-family: var(--font-outfit, 'Outfit', sans-serif);
   font-size: 0.625rem;
   font-weight: 800;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--theme-action-ink, #0b0b0d);
+  color: var(--theme-action-ink, #09090b);
   background: var(--lab-accent);
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
 }
 
-.studio-hub__icon-badge {
+.studio-hub__icon-ring {
   display: grid;
   place-items: center;
   width: 2.25rem;
   height: 2.25rem;
   border-radius: 9999px;
-  background: rgba(14, 14, 17, 0.72);
-  border: 1px solid var(--lab-hairline-strong);
-  backdrop-filter: blur(10px);
-  color: var(--lab-ink-muted);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--lab-line-bright);
+  color: var(--lab-muted);
+  flex-shrink: 0;
   transition: color 0.25s ease, border-color 0.25s ease, transform 0.25s ease;
 }
 
-.group:hover .studio-hub__icon-badge {
+.group:hover .studio-hub__icon-ring {
   color: var(--lab-accent);
   border-color: color-mix(in srgb, var(--lab-accent) 45%, transparent);
 }
 
-.studio-hub__title-serif {
+.studio-hub__serif {
   font-family: var(--font-galinoy, 'galinoy', serif);
   font-style: italic;
   font-weight: 400;
