@@ -85,32 +85,40 @@ function bleedPoster(ctx, img, title, x, y, w, h, options = {}) {
   ctx.restore();
 }
 
-function blendedPoster(ctx, img, title, x, y, w, h, options = {}) {
-  const { alpha = 1, fadeEdges = true, edgeSpan = 0.24, edgePeak = 0.92 } = options;
+function softBlendedPoster(ctx, img, title, x, y, w, h, options = {}) {
+  const { alpha = 0.75, cx = 0.5, cy = 0.5, innerStop = 0.22, outerStop = 0.96 } = options;
+  if (!img?.width || !img?.height) return;
+
+  const off = document.createElement('canvas');
+  off.width = Math.max(1, Math.round(w));
+  off.height = Math.max(1, Math.round(h));
+  const octx = off.getContext('2d');
+  if (!octx) return;
+
+  const factor = Math.max(off.width / img.width, off.height / img.height);
+  const drawW = img.width * factor;
+  const drawH = img.height * factor;
+  octx.drawImage(img, (off.width - drawW) / 2, (off.height - drawH) / 2, drawW, drawH);
+
+  octx.globalCompositeOperation = 'destination-in';
+  const radius = Math.max(off.width, off.height) * 0.68;
+  const grad = octx.createRadialGradient(
+    off.width * cx,
+    off.height * cy,
+    radius * innerStop,
+    off.width * cx,
+    off.height * cy,
+    radius * outerStop
+  );
+  grad.addColorStop(0, 'rgba(0,0,0,1)');
+  grad.addColorStop(0.55, 'rgba(0,0,0,0.68)');
+  grad.addColorStop(1, 'rgba(0,0,0,0)');
+  octx.fillStyle = grad;
+  octx.fillRect(0, 0, off.width, off.height);
+
   ctx.save();
   ctx.globalAlpha = alpha;
-  bleedPoster(ctx, img, title, x, y, w, h, { fontSize: 40, maxLines: 3, lineHeight: 46 });
-
-  if (fadeEdges) {
-    const span = Math.min(0.45, Math.max(0.08, edgeSpan));
-    const peak = Math.min(1, Math.max(0, edgePeak));
-
-    const hGrad = ctx.createLinearGradient(x, 0, x + w, 0);
-    hGrad.addColorStop(0, `rgba(10,10,10,${peak})`);
-    hGrad.addColorStop(span, 'rgba(10,10,10,0)');
-    hGrad.addColorStop(1 - span, 'rgba(10,10,10,0)');
-    hGrad.addColorStop(1, `rgba(10,10,10,${peak})`);
-    ctx.fillStyle = hGrad;
-    ctx.fillRect(x, y, w, h);
-
-    const vGrad = ctx.createLinearGradient(0, y, 0, y + h);
-    vGrad.addColorStop(0, `rgba(10,10,10,${peak})`);
-    vGrad.addColorStop(span, 'rgba(10,10,10,0)');
-    vGrad.addColorStop(1 - span, 'rgba(10,10,10,0)');
-    vGrad.addColorStop(1, `rgba(10,10,10,${peak})`);
-    ctx.fillStyle = vGrad;
-    ctx.fillRect(x, y, w, h);
-  }
+  ctx.drawImage(off, x, y);
   ctx.restore();
 }
 
@@ -163,31 +171,32 @@ function drawCoverSlide(ctx, slide, imgs, meta) {
   ctx.fillStyle = DARK;
   ctx.fillRect(0, 0, SLIDE_W, SLIDE_H);
 
-  const panels = [
-    { idx: 1, x: 0, y: 0, w: 620, h: 780, alpha: 0.72, edgeSpan: 0.24, edgePeak: 0.9 },
-    { idx: 2, x: 460, y: 0, w: 620, h: 780, alpha: 0.72, edgeSpan: 0.24, edgePeak: 0.9 },
-    { idx: 0, x: 150, y: 120, w: 780, h: 1100, alpha: 0.72, edgeSpan: 0.3, edgePeak: 0.95 },
-    { idx: 3, x: 0, y: 580, w: 620, h: 770, alpha: 0.68, edgeSpan: 0.24, edgePeak: 0.9 },
-    { idx: 4, x: 460, y: 580, w: 620, h: 770, alpha: 0.68, edgeSpan: 0.24, edgePeak: 0.9 },
+  const layers = [
+    { idx: 1, x: -80, y: -60, w: 760, h: 920, alpha: 0.62, cx: 0.45, cy: 0.45 },
+    { idx: 2, x: 400, y: -60, w: 760, h: 920, alpha: 0.62, cx: 0.55, cy: 0.45 },
+    { idx: 3, x: -80, y: 490, w: 760, h: 920, alpha: 0.58, cx: 0.45, cy: 0.55 },
+    { idx: 4, x: 400, y: 490, w: 760, h: 920, alpha: 0.58, cx: 0.55, cy: 0.55 },
+    { idx: 0, x: 110, y: 80, w: 860, h: 1190, alpha: 0.68, cx: 0.5, cy: 0.48 },
   ];
 
-  panels.forEach((panel) => {
-    const item = slide.items?.[panel.idx];
+  layers.forEach((layer) => {
+    const item = slide.items?.[layer.idx];
     if (item) {
-      blendedPoster(ctx, imgs[panel.idx], item.film.titre, panel.x, panel.y, panel.w, panel.h, {
-        alpha: panel.alpha,
-        fadeEdges: true,
-        edgeSpan: panel.edgeSpan,
-        edgePeak: panel.edgePeak,
+      softBlendedPoster(ctx, imgs[layer.idx], item.film.titre, layer.x, layer.y, layer.w, layer.h, {
+        alpha: layer.alpha,
+        cx: layer.cx,
+        cy: layer.cy,
+        innerStop: 0.18,
+        outerStop: 0.98,
       });
     }
   });
 
   const scrim = ctx.createLinearGradient(0, 0, 0, SLIDE_H);
-  scrim.addColorStop(0, 'rgba(10,10,10,0.52)');
-  scrim.addColorStop(0.45, 'rgba(10,10,10,0.38)');
-  scrim.addColorStop(0.82, 'rgba(10,10,10,0.82)');
-  scrim.addColorStop(1, 'rgba(10,10,10,0.96)');
+  scrim.addColorStop(0, 'rgba(10,10,10,0.48)');
+  scrim.addColorStop(0.5, 'rgba(10,10,10,0.34)');
+  scrim.addColorStop(0.85, 'rgba(10,10,10,0.78)');
+  scrim.addColorStop(1, 'rgba(10,10,10,0.95)');
   ctx.fillStyle = scrim;
   ctx.fillRect(0, 0, SLIDE_W, SLIDE_H);
 
