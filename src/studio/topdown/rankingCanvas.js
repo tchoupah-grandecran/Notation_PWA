@@ -142,162 +142,134 @@ function footer(ctx, list, year, paper, overlay = false) {
 }
 
 /**
- * Construit un maillage organique décalé (sans alignement en grille) avec
- * des frontières courbes et un fondu progressif sur les côtés en contact.
+ * Génère des formes libres et organiques (courbes continues et sinusoïdes)
+ * qui couvrent toute la slide sans rigole noire entre les affiches : chaque
+ * affiche est dessinée en pleine netteté dans une forme ondulée qui fusionne
+ * par chevauchement doux avec la précédente.
  */
-function buildOrganicFresco(pieceCount, rng) {
+function buildFluidFrescoPieces(pieceCount, rng) {
   const count = Math.max(1, Math.min(10, pieceCount));
-  const rowCount = count <= 3 ? 2 : count <= 7 ? 3 : 4;
-
-  const rowWeights = Array.from({ length: rowCount }, () => 0.72 + rng() * 0.58);
-  const rowSum = rowWeights.reduce((a, b) => a + b, 0);
-
-  const yStops = [0];
-  let accY = 0;
-  for (let r = 0; r < rowCount; r++) {
-    accY += (rowWeights[r] / rowSum) * SLIDE_H;
-    yStops.push(r === rowCount - 1 ? SLIDE_H : Math.round(accY));
-  }
-
-  // Chaque bande a son propre découpage horizontal décalé (pas de colonnes fixes)
-  let remaining = count;
-  const bands = [];
-  for (let r = 0; r < rowCount; r++) {
-    const rowsLeft = rowCount - r;
-    const maxCols = Math.min(3, remaining - (rowsLeft - 1));
-    const minCols = Math.max(1, Math.ceil(remaining / rowsLeft) - (rowsLeft > 1 ? 1 : 0));
-    const cols = rowsLeft === 1 ? remaining : Math.min(maxCols, Math.max(minCols, rng() < 0.55 ? 3 : 2));
-    remaining -= cols;
-
-    const colWeights = Array.from({ length: cols }, () => 0.65 + rng() * 0.75);
-    const colSum = colWeights.reduce((a, b) => a + b, 0);
-    const xStops = [0];
-    let accX = 0;
-    for (let c = 0; c < cols; c++) {
-      accX += (colWeights[c] / colSum) * SLIDE_W;
-      // Décale légèrement les points intérieurs pour casser l'alignement vertical
-      const jitter = c === cols - 1 ? 0 : (rng() - 0.5) * 90;
-      xStops.push(c === cols - 1 ? SLIDE_W : Math.max(140, Math.min(SLIDE_W - 140, Math.round(accX + jitter))));
-    }
-
-    bands.push({
-      r,
-      y0: yStops[r],
-      y1: yStops[r + 1],
-      cols,
-      xStops,
-      waveYTop: r === 0 ? 0 : (rng() - 0.5) * 90,
-      waveYBot: r === rowCount - 1 ? 0 : (rng() - 0.5) * 90,
-    });
-  }
-
   const pieces = [];
+
+  // Répartition organique des centres et rayons/enveloppes sur 1080x1350
+  const rows = count <= 4 ? 2 : count <= 7 ? 3 : 4;
+  const rowH = SLIDE_H / rows;
+
   let idx = 0;
-  bands.forEach((band) => {
-    for (let c = 0; c < band.cols; c++) {
-      if (idx >= count) break;
-      const x0 = band.xStops[c];
-      const x1 = band.xStops[c + 1];
-      const hasLeft = c > 0;
-      const hasRight = c < band.cols - 1;
-      const hasTop = band.r > 0;
-      const hasBottom = band.r < rowCount - 1;
+  for (let r = 0; r < rows && idx < count; r++) {
+    const remainingRows = rows - r;
+    const remainingItems = count - idx;
+    const colsInRow = Math.max(1, Math.min(3, Math.ceil(remainingItems / remainingRows) + (rng() < 0.35 ? 1 : 0)));
+    const actualCols = Math.min(colsInRow, remainingItems);
 
-      const bleed = 95;
-      const bx0 = hasLeft ? Math.max(0, x0 - bleed) : 0;
-      const bx1 = hasRight ? Math.min(SLIDE_W, x1 + bleed) : SLIDE_W;
-      const by0 = hasTop ? Math.max(0, band.y0 - bleed) : 0;
-      const by1 = hasBottom ? Math.min(SLIDE_H, band.y1 + bleed) : SLIDE_H;
+    // Poids de largeur variables pour créer des affiches plus larges ou plus étroites
+    const weights = Array.from({ length: actualCols }, () => 0.65 + rng() * 0.85);
+    const wSum = weights.reduce((a, b) => a + b, 0);
 
-      const curveXTop = (rng() - 0.5) * 70;
-      const curveXBot = (rng() - 0.5) * 70;
-      const curveYLeft = (rng() - 0.5) * 70;
-      const curveYRight = (rng() - 0.5) * 70;
+    let cursorX = 0;
+    for (let c = 0; c < actualCols && idx < count; c++) {
+      const spanW = (weights[c] / wSum) * SLIDE_W;
+      const centerX = cursorX + spanW * 0.5 + (rng() - 0.5) * 90;
+      const centerY = (r + 0.5) * rowH + (rng() - 0.5) * 110;
+
+      // Rayon de base large pour que les formes se rejoignent et fusionnent sans trou
+      const rx = Math.max(240, spanW * (0.72 + rng() * 0.32));
+      const ry = Math.max(260, rowH * (0.72 + rng() * 0.32));
+
+      const phase1 = rng() * Math.PI * 2;
+      const phase2 = rng() * Math.PI * 2;
+      const freq1 = 2 + Math.floor(rng() * 2);
+      const freq2 = 3 + Math.floor(rng() * 3);
+      const amp1 = 0.12 + rng() * 0.12;
+      const amp2 = 0.06 + rng() * 0.08;
 
       pieces.push({
         itemIndex: idx,
-        bounds: { x: bx0, y: by0, w: bx1 - bx0, h: by1 - by0 },
-        core: { x0, y0: band.y0, x1, y1: band.y1 },
-        curves: { curveXTop, curveXBot, curveYLeft, curveYRight },
-        fade: {
-          left: hasLeft ? 130 : 0,
-          right: hasRight ? 130 : 0,
-          top: hasTop ? 130 : 0,
-          bottom: hasBottom ? 130 : 0,
-        },
+        cx: centerX,
+        cy: centerY,
+        rx,
+        ry,
+        phase1,
+        phase2,
+        freq1,
+        freq2,
+        amp1,
+        amp2,
+        feather: 42 + rng() * 28,
       });
+
+      cursorX += spanW;
       idx += 1;
     }
-  });
+  }
 
   return pieces;
 }
 
-function drawOrganicPiece(ctx, piece, img, title) {
-  const { x, y, w, h } = piece.bounds;
-  const { x0, y0, x1, y1 } = piece.core;
-  const { curveXTop, curveXBot, curveYLeft, curveYRight } = piece.curves;
+function traceWavyBlobPath(ctx, piece, scale = 1) {
+  const steps = 48;
+  const pts = [];
+  for (let i = 0; i <= steps; i++) {
+    const theta = (i / steps) * Math.PI * 2;
+    const wave =
+      1 +
+      piece.amp1 * Math.sin(theta * piece.freq1 + piece.phase1) +
+      piece.amp2 * Math.cos(theta * piece.freq2 + piece.phase2);
+    const px = piece.cx + Math.cos(theta) * piece.rx * wave * scale;
+    const py = piece.cy + Math.sin(theta) * piece.ry * wave * scale;
+    pts.push({ x: px, y: py });
+  }
 
-  const off = document.createElement('canvas');
-  off.width = Math.max(1, Math.round(w));
-  off.height = Math.max(1, Math.round(h));
-  const octx = off.getContext('2d');
-  if (!octx) return;
+  ctx.beginPath();
+  for (let i = 0; i < pts.length - 1; i++) {
+    const curr = pts[i];
+    const next = pts[i + 1];
+    const midX = (curr.x + next.x) * 0.5;
+    const midY = (curr.y + next.y) * 0.5;
+    if (i === 0) ctx.moveTo(midX, midY);
+    else ctx.quadraticCurveTo(curr.x, curr.y, midX, midY);
+  }
+  ctx.closePath();
+}
 
-  // Dessine l'affiche nette sur toute la zone débordante de la pièce
-  bleedPoster(octx, img, title, 0, 0, off.width, off.height, {
-    fontSize: Math.min(44, Math.max(24, Math.round(off.width * 0.075))),
+function drawFusedOrganicPiece(ctx, piece, img, title, isFirst) {
+  // Dessine l'affiche en pleine netteté dans sa forme organique ondulée
+  ctx.save();
+  traceWavyBlobPath(ctx, piece, 1);
+  ctx.clip();
+
+  const bx = Math.max(0, Math.floor(piece.cx - piece.rx * 1.35));
+  const by = Math.max(0, Math.floor(piece.cy - piece.ry * 1.35));
+  const bw = Math.min(SLIDE_W - bx, Math.ceil(piece.rx * 2.7));
+  const bh = Math.min(SLIDE_H - by, Math.ceil(piece.ry * 2.7));
+
+  bleedPoster(ctx, img, title, bx, by, Math.max(1, bw), Math.max(1, bh), {
+    fontSize: 42,
     maxLines: 3,
-    lineHeight: 40,
+    lineHeight: 44,
   });
 
-  // Applique un masque progressif sur les bords qui rencontrent d'autres affiches
-  octx.save();
-  octx.globalCompositeOperation = 'destination-out';
+  // Pour fusionner avec l'affiche précédente sans créer de bande noire :
+  // on n'efface pas vers le noir ; on ajoute une bordure intérieure légèrement
+  // estompée vers la transparence uniquement sur les pièces suivantes
+  if (!isFirst) {
+    ctx.save();
+    ctx.globalCompositeOperation = 'destination-out';
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    ctx.lineWidth = piece.feather;
+    ctx.strokeStyle = 'rgba(0,0,0,0.45)';
+    traceWavyBlobPath(ctx, piece, 0.99);
+    ctx.stroke();
 
-  const lx0 = x0 - x;
-  const lx1 = x1 - x;
-  const ly0 = y0 - y;
-  const ly1 = y1 - y;
-
-  if (piece.fade.left > 0) {
-    const span = piece.fade.left;
-    const g = octx.createLinearGradient(lx0 - span * 0.4, 0, lx0 + span * 0.65, 0);
-    g.addColorStop(0, 'rgba(0,0,0,1)');
-    g.addColorStop(1, 'rgba(0,0,0,0)');
-    octx.fillStyle = g;
-    octx.fillRect(0, 0, lx0 + span * 0.65 + Math.abs(curveYLeft), off.height);
+    ctx.lineWidth = piece.feather * 0.45;
+    ctx.strokeStyle = 'rgba(0,0,0,0.75)';
+    traceWavyBlobPath(ctx, piece, 0.995);
+    ctx.stroke();
+    ctx.restore();
   }
 
-  if (piece.fade.right > 0) {
-    const span = piece.fade.right;
-    const g = octx.createLinearGradient(lx1 + span * 0.4, 0, lx1 - span * 0.65, 0);
-    g.addColorStop(0, 'rgba(0,0,0,1)');
-    g.addColorStop(1, 'rgba(0,0,0,0)');
-    octx.fillStyle = g;
-    octx.fillRect(lx1 - span * 0.65 - Math.abs(curveYRight), 0, off.width, off.height);
-  }
-
-  if (piece.fade.top > 0) {
-    const span = piece.fade.top;
-    const g = octx.createLinearGradient(0, ly0 - span * 0.4, 0, ly0 + span * 0.65);
-    g.addColorStop(0, 'rgba(0,0,0,1)');
-    g.addColorStop(1, 'rgba(0,0,0,0)');
-    octx.fillStyle = g;
-    octx.fillRect(0, 0, off.width, ly0 + span * 0.65 + Math.abs(curveXTop));
-  }
-
-  if (piece.fade.bottom > 0) {
-    const span = piece.fade.bottom;
-    const g = octx.createLinearGradient(0, ly1 + span * 0.4, 0, ly1 - span * 0.65);
-    g.addColorStop(0, 'rgba(0,0,0,1)');
-    g.addColorStop(1, 'rgba(0,0,0,0)');
-    octx.fillStyle = g;
-    octx.fillRect(0, ly1 - span * 0.65 - Math.abs(curveXBot), off.width, off.height);
-  }
-
-  octx.restore();
-  ctx.drawImage(off, x, y);
+  ctx.restore();
 }
 
 function drawCoverSlide(ctx, slide, imgs, meta) {
@@ -314,21 +286,21 @@ function drawCoverSlide(ctx, slide, imgs, meta) {
   const rng = createRng(seedKey);
 
   if (pieceCount > 0) {
-    const pieces = buildOrganicFresco(pieceCount, rng);
-    pieces.forEach((piece) => {
+    const pieces = buildFluidFrescoPieces(pieceCount, rng);
+    pieces.forEach((piece, index) => {
       const item = items[piece.itemIndex];
       const img = imgs[piece.itemIndex];
       if (item) {
-        drawOrganicPiece(ctx, piece, img, item.film.titre);
+        drawFusedOrganicPiece(ctx, piece, img, item.film.titre, index === 0);
       }
     });
   }
 
-  // Voile progressif pour garder la typographie bien lisible sans noyer la fresque
-  const readability = ctx.createLinearGradient(0, 0, SLIDE_W * 0.92, SLIDE_H * 0.78);
-  readability.addColorStop(0, 'rgba(10,10,10,0.82)');
-  readability.addColorStop(0.55, 'rgba(10,10,10,0.48)');
-  readability.addColorStop(1, 'rgba(10,10,10,0.16)');
+  // Dégradé doux uniquement pour assurer la lecture de l'année et du titre
+  const readability = ctx.createLinearGradient(0, 0, SLIDE_W * 0.88, SLIDE_H * 0.72);
+  readability.addColorStop(0, 'rgba(10,10,10,0.72)');
+  readability.addColorStop(0.55, 'rgba(10,10,10,0.34)');
+  readability.addColorStop(1, 'rgba(10,10,10,0.08)');
   ctx.fillStyle = readability;
   ctx.fillRect(0, 0, SLIDE_W, SLIDE_H);
 
