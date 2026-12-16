@@ -1364,22 +1364,3 @@ export default function RecapTool({ onBack, historyData }) {
     </div>
   );
 }
-
-// ─────────────────────────────────────────────────────────────────────────────
-// STORY SÉANCE — CONSTANTS
-// ─────────────────────────────────────────────────────────────────────────────
-const STORY_W = 1080;
-const STORY_H = 1920;
-const GOLD    = '#E8B200';
-const FONT    = 'system-ui,-apple-system,sans-serif';
-
-const EXPECTATIONS = [
-  { label: 'Traîné',   sub: 'On m\'a forcé',           barHex: 'rgba(255,255,255,0.35)' },
-  { label: 'Intrigué', sub: 'Le trailer m\'a accroché',  barHex: '#93C5FD' },
-  { label: 'Chaud',    sub: 'Belle envie',               barHex: '#C084FC' },
-  { label: 'Impatient', sub: 'Je ne pense qu\'à ça',         barHex: '#FB923C' },
-  { label: 'Hanté',    sub: 'OMG mais enfin', barHex: GOLD },
-];
-
-// ─────────────────────────────────────────────────────────────────────────────
-// STORY SÉANCE — CANVAS RENDERER

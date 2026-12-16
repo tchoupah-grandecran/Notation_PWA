@@ -1,59 +1,36 @@
 import { useEffect, useState } from 'react';
-import { Download, Share2, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Download, Share2, X } from 'lucide-react';
 import { renderSlides } from './rankingCanvas';
-
 export default function RankingPreview({ plan, list, year, cta, onClose }) {
-  const [result, setResult] = useState(null);
-  const [error, setError] = useState('');
-
+  const [data, setData] = useState(null), [error, setError] = useState(''), [index, setIndex] = useState(0), [busy, setBusy] = useState(false);
   useEffect(() => {
-    let cancelled = false;
-    let urls = [];
-    renderSlides(plan.slides, { list, year, cta, count: plan.count })
-      .then((files) => {
-        if (cancelled) return;
-        urls = files.map((file) => URL.createObjectURL(file));
-        setResult({ files, urls });
-      })
-      .catch((err) => { console.error(err); if (!cancelled) setError('Impossible de préparer les images. Ferme et réessaie.'); });
-    return () => { cancelled = true; urls.forEach((url) => URL.revokeObjectURL(url)); };
-    // Rendu unique à l'ouverture de l'aperçu.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  const canShare = result && navigator.canShare?.({ files: result.files });
-
-  const exportFiles = async () => {
+    let cancelled = false, urls = [];
+    renderSlides(plan.slides, { list, year, cta, count: plan.count, stats: plan.stats }).then((files) => {
+      if (cancelled) return;
+      urls = files.map(file => URL.createObjectURL(file)); setData({ files, urls });
+    }).catch(err => { console.error(err); if (!cancelled) setError('Impossible de préparer les images. Ferme puis réessaie.'); });
+    return () => { cancelled = true; urls.forEach(url => URL.revokeObjectURL(url)); };
+  }, [plan, list, year, cta]);
+  const canShare = Boolean(data && navigator.canShare?.({ files: data.files }));
+  async function exportFiles() {
+    if (!data || busy) return;
+    setBusy(true); setError('');
     try {
-      if (canShare) return await navigator.share({ files: result.files });
-      for (const [i, url] of result.urls.entries()) {
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = result.files[i].name;
-        link.click();
-        await new Promise((resolve) => setTimeout(resolve, 400));
+      if (canShare) await navigator.share({ files: data.files });
+      else for (let i = 0; i < data.files.length; i++) {
+        const link = document.createElement('a'); link.href = data.urls[i]; link.download = data.files[i].name; document.body.append(link); link.click(); link.remove();
+        await new Promise(resolve => setTimeout(resolve, 300));
       }
-    } catch (err) {
-      if (err.name !== 'AbortError') setError('Le partage a échoué. Réessaie.');
-    }
-  };
-
-  return (
-    <div role="dialog" aria-modal="true" aria-label="Aperçu du carrousel" className="fixed inset-0 z-[200] flex flex-col bg-[#0C0C0E] font-outfit text-white">
-      <div className="flex items-center justify-between px-4 pt-[calc(env(safe-area-inset-top)+1rem)]">
-        <p className="text-sm text-white/60">{result ? `${result.urls.length} slides, fais défiler` : 'Préparation des images…'}</p>
-        <button type="button" onClick={onClose} aria-label="Fermer" className="grid h-11 w-11 place-items-center rounded-full bg-white/5"><X size={18} /></button>
-      </div>
-      <div className="flex min-h-0 flex-1 snap-x snap-mandatory items-center gap-4 overflow-x-auto px-6 py-4">
-        {result?.urls.map((url, i) => <img key={url} src={url} alt={`Slide ${i + 1}`} className="max-h-full max-w-[85vw] snap-center rounded-xl border border-white/10" />)}
-      </div>
-      <div className="px-4 pb-[calc(env(safe-area-inset-bottom)+1rem)]">
-        {error && <p role="alert" className="mb-2 text-sm text-red-400">{error}</p>}
-        <button type="button" disabled={!result} onClick={exportFiles} className="flex w-full items-center justify-center gap-2 rounded-2xl bg-white py-4 text-sm font-bold text-black disabled:opacity-40">
-          {canShare ? <Share2 size={16} /> : <Download size={16} />}
-          {canShare ? 'Partager' : 'Télécharger'}
-        </button>
-      </div>
+    } catch (err) { if (err.name !== 'AbortError') setError('Le partage ou le téléchargement a échoué.'); }
+    finally { setBusy(false); }
+  }
+  return <div className="td-modal td-preview" role="dialog" aria-modal="true" aria-label="Aperçu du carrousel">
+    <header className="td-modal-head"><div><h2>APERÇU</h2><p>{data ? `${index + 1} / ${data.urls.length} · ${list.toUpperCase()} ${year}` : 'Préparation des images…'}</p></div><button type="button" className="td-icon" aria-label="Fermer" onClick={onClose}><X size={20}/></button></header>
+    <div className="td-preview-stage" onTouchStart={e => { e.currentTarget.dataset.startX = String(e.touches[0].clientX); }} onTouchEnd={e => { const delta = e.changedTouches[0].clientX - Number(e.currentTarget.dataset.startX || 0); if (Math.abs(delta) > 45) setIndex(i => Math.max(0, Math.min((data?.urls.length || 1) - 1, i + (delta < 0 ? 1 : -1)))); }}>
+      {data ? <img src={data.urls[index]} alt={`Slide ${index + 1} sur ${data.urls.length}`} /> : <p role="status">Génération du carrousel…</p>}
     </div>
-  );
+    <div className="td-preview-nav"><button type="button" aria-label="Slide précédente" disabled={!data || index === 0} onClick={() => setIndex(i => i - 1)}><ArrowLeft size={21}/></button><div className="td-dots">{data?.urls.map((url, i) => <button type="button" key={url} aria-label={`Voir la slide ${i + 1}`} aria-current={i === index ? 'true' : undefined} className={i === index ? 'selected' : ''} onClick={() => setIndex(i)} />)}</div><button type="button" aria-label="Slide suivante" disabled={!data || index === data.urls.length - 1} onClick={() => setIndex(i => i + 1)}><ArrowRight size={21}/></button></div>
+    {error && <p className="td-error" role="alert">{error}</p>}
+    <div className="td-preview-actions"><button type="button" className="td-outline" onClick={onClose}>Modifier</button><button type="button" className="td-primary" disabled={!data || busy} onClick={exportFiles}>{canShare ? <Share2 size={18}/> : <Download size={18}/>} {busy ? 'Export…' : canShare ? 'Partager' : 'Exporter'}</button></div>
+  </div>;
 }
