@@ -143,15 +143,12 @@ function footer(ctx, list, year, paper, overlay = false) {
 
 /**
  * Génère des formes libres et organiques (courbes continues et sinusoïdes)
- * qui couvrent toute la slide sans rigole noire entre les affiches : chaque
- * affiche est dessinée en pleine netteté dans une forme ondulée qui fusionne
- * par chevauchement doux avec la précédente.
+ * qui couvrent toute la slide avec des tailles variables.
  */
 function buildFluidFrescoPieces(pieceCount, rng) {
   const count = Math.max(1, Math.min(10, pieceCount));
   const pieces = [];
 
-  // Répartition organique des centres et rayons/enveloppes sur 1080x1350
   const rows = count <= 4 ? 2 : count <= 7 ? 3 : 4;
   const rowH = SLIDE_H / rows;
 
@@ -162,7 +159,6 @@ function buildFluidFrescoPieces(pieceCount, rng) {
     const colsInRow = Math.max(1, Math.min(3, Math.ceil(remainingItems / remainingRows) + (rng() < 0.35 ? 1 : 0)));
     const actualCols = Math.min(colsInRow, remainingItems);
 
-    // Poids de largeur variables pour créer des affiches plus larges ou plus étroites
     const weights = Array.from({ length: actualCols }, () => 0.65 + rng() * 0.85);
     const wSum = weights.reduce((a, b) => a + b, 0);
 
@@ -172,7 +168,6 @@ function buildFluidFrescoPieces(pieceCount, rng) {
       const centerX = cursorX + spanW * 0.5 + (rng() - 0.5) * 90;
       const centerY = (r + 0.5) * rowH + (rng() - 0.5) * 110;
 
-      // Rayon de base large pour que les formes se rejoignent et fusionnent sans trou
       const rx = Math.max(240, spanW * (0.72 + rng() * 0.32));
       const ry = Math.max(260, rowH * (0.72 + rng() * 0.32));
 
@@ -195,7 +190,7 @@ function buildFluidFrescoPieces(pieceCount, rng) {
         freq2,
         amp1,
         amp2,
-        feather: 42 + rng() * 28,
+        borderWidth: 6,
       });
 
       cursorX += spanW;
@@ -232,8 +227,7 @@ function traceWavyBlobPath(ctx, piece, scale = 1) {
   ctx.closePath();
 }
 
-function drawFusedOrganicPiece(ctx, piece, img, title, isFirst) {
-  // Dessine l'affiche en pleine netteté dans sa forme organique ondulée
+function drawFramedOrganicPiece(ctx, piece, img, title) {
   ctx.save();
   traceWavyBlobPath(ctx, piece, 1);
   ctx.clip();
@@ -249,25 +243,13 @@ function drawFusedOrganicPiece(ctx, piece, img, title, isFirst) {
     lineHeight: 44,
   });
 
-  // Pour fusionner avec l'affiche précédente sans créer de bande noire :
-  // on n'efface pas vers le noir ; on ajoute une bordure intérieure légèrement
-  // estompée vers la transparence uniquement sur les pièces suivantes
-  if (!isFirst) {
-    ctx.save();
-    ctx.globalCompositeOperation = 'destination-out';
-    ctx.lineJoin = 'round';
-    ctx.lineCap = 'round';
-    ctx.lineWidth = piece.feather;
-    ctx.strokeStyle = 'rgba(0,0,0,0.45)';
-    traceWavyBlobPath(ctx, piece, 0.99);
-    ctx.stroke();
-
-    ctx.lineWidth = piece.feather * 0.45;
-    ctx.strokeStyle = 'rgba(0,0,0,0.75)';
-    traceWavyBlobPath(ctx, piece, 0.995);
-    ctx.stroke();
-    ctx.restore();
-  }
+  // Bordure franche et nette le long de la forme organique
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  ctx.lineWidth = piece.borderWidth * 2;
+  ctx.strokeStyle = DARK;
+  traceWavyBlobPath(ctx, piece, 1);
+  ctx.stroke();
 
   ctx.restore();
 }
@@ -287,11 +269,11 @@ function drawCoverSlide(ctx, slide, imgs, meta) {
 
   if (pieceCount > 0) {
     const pieces = buildFluidFrescoPieces(pieceCount, rng);
-    pieces.forEach((piece, index) => {
+    pieces.forEach((piece) => {
       const item = items[piece.itemIndex];
       const img = imgs[piece.itemIndex];
       if (item) {
-        drawFusedOrganicPiece(ctx, piece, img, item.film.titre, index === 0);
+        drawFramedOrganicPiece(ctx, piece, img, item.film.titre);
       }
     });
   }
