@@ -2,12 +2,25 @@ import { useEffect, useState } from 'react';
 import { ChevronRight, Layers, Film, Ticket, Trophy } from 'lucide-react';
 import '../Studio.css';
 
-export default function StudioHub({ onSelectTool, onLock, pendingFilm, historyData, onHeaderRight }) {
+export function Studio({
+  onSelectTool,
+  onLock,
+  pendingFilm,
+  historyData,
+  onHeaderRight,
+  onHeaderTitle,
+}) {
   const [brokenPosters, setBrokenPosters] = useState(() => new Set());
   const [heroPosterBroken, setHeroPosterBroken] = useState(false);
 
   useEffect(() => {
-    onHeaderRight?.(
+    onHeaderTitle?.('Atelier');
+  }, [onHeaderTitle]);
+
+  useEffect(() => {
+    if (!onLock || !onHeaderRight) return undefined;
+
+    onHeaderRight(
       <button
         type="button"
         onClick={onLock}
@@ -15,14 +28,26 @@ export default function StudioHub({ onSelectTool, onLock, pendingFilm, historyDa
         title="Verrouiller l’Atelier"
         className="flex h-11 w-11 items-center justify-center rounded-full border border-white/10 bg-[#121216]/90 text-[#F5F2EC]/80 backdrop-blur-md transition-all hover:border-red-400/40 hover:text-red-300 active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lab-accent)]"
       >
-        <svg aria-hidden="true" className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+        <svg
+          aria-hidden="true"
+          className="h-4 w-4"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.2"
+        >
           <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
           <path d="M7 11V7a5 5 0 0 1 10 0v4" />
         </svg>
       </button>
     );
-    return () => onHeaderRight?.(null);
+
+    return () => onHeaderRight(null);
   }, [onLock, onHeaderRight]);
+
+  const handleSelectTool = (tool) => {
+    onSelectTool?.(tool);
+  };
 
   const getPosterUrl = (url) => {
     if (!url) return '';
@@ -40,7 +65,9 @@ export default function StudioHub({ onSelectTool, onLock, pendingFilm, historyDa
     });
   };
 
-  const bgImage = pendingFilm?.affiche && !heroPosterBroken ? getPosterUrl(pendingFilm.affiche) : null;
+  const bgImage =
+    pendingFilm?.affiche && !heroPosterBroken ? getPosterUrl(pendingFilm.affiche) : null;
+
   const recentPosters = (historyData || [])
     .filter((f) => f.affiche)
     .map((f) => getPosterUrl(f.affiche))
@@ -56,7 +83,10 @@ export default function StudioHub({ onSelectTool, onLock, pendingFilm, historyDa
         style={{ paddingTop: 'calc(var(--header-total-height, 96px) + 1.5rem)' }}
       >
         {/* ── ÉVÉNEMENT DU MOIS (RÉCAP MENSUEL) ── */}
-        <section className="mx-auto w-full max-w-[960px] px-6" aria-labelledby="hub-recap-heading">
+        <section
+          className="mx-auto w-full max-w-[960px] px-6"
+          aria-labelledby="hub-recap-heading"
+        >
           <div className="studio-hub__section-head">
             <h2 id="hub-recap-heading" className="studio-hub__section-label">
               L&apos;événement du mois
@@ -66,7 +96,7 @@ export default function StudioHub({ onSelectTool, onLock, pendingFilm, historyDa
 
           <button
             type="button"
-            onClick={() => onSelectTool('recap')}
+            onClick={() => handleSelectTool('recap')}
             aria-label="Créer le récapitulatif mensuel"
             className="studio-hub__hero-wrap group relative block w-full rounded-3xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lab-accent)] focus-visible:ring-offset-4 focus-visible:ring-offset-[var(--lab-bg)]"
           >
@@ -87,7 +117,8 @@ export default function StudioHub({ onSelectTool, onLock, pendingFilm, historyDa
                         className={`flex flex-1 flex-col gap-2.5 ${colIdx % 2 !== 0 ? 'pt-10' : ''}`}
                       >
                         {Array.from({ length: 4 }).map((__, rowIdx) => {
-                          const poster = recentPosters[(colIdx * 4 + rowIdx) % recentPosters.length];
+                          const poster =
+                            recentPosters[(colIdx * 4 + rowIdx) % recentPosters.length];
                           return (
                             <div
                               key={rowIdx}
@@ -148,7 +179,9 @@ export default function StudioHub({ onSelectTool, onLock, pendingFilm, historyDa
                   </h3>
 
                   <p className="max-w-md text-xs leading-relaxed text-[#F5F2EC]/70 sm:text-sm">
-                    Assemblez votre <span className="font-medium text-[#F5F2EC]">fresque narrative</span> et partagez vos temps forts du mois.
+                    Assemblez votre{' '}
+                    <span className="font-medium text-[#F5F2EC]">fresque narrative</span> et
+                    partagez vos temps forts du mois.
                   </p>
                 </div>
 
@@ -177,8 +210,12 @@ export default function StudioHub({ onSelectTool, onLock, pendingFilm, historyDa
               {/* Story Séance */}
               <button
                 type="button"
-                onClick={() => onSelectTool('seance')}
-                aria-label={pendingFilm ? `Créer une story pour ${pendingFilm.titre}` : 'Créer une story de séance'}
+                onClick={() => handleSelectTool('seance')}
+                aria-label={
+                  pendingFilm
+                    ? `Créer une story pour ${pendingFilm.titre}`
+                    : 'Créer une story de séance'
+                }
                 className="studio-hub__quick-card group text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lab-accent)]"
               >
                 {bgImage ? (
@@ -225,7 +262,9 @@ export default function StudioHub({ onSelectTool, onLock, pendingFilm, historyDa
                       Séance
                     </h3>
                     <p className="line-clamp-2 text-xs leading-snug text-[#F5F2EC]/65">
-                      {pendingFilm ? `Annoncer « ${pendingFilm.titre} »` : 'Annoncer votre prochaine séance.'}
+                      {pendingFilm
+                        ? `Annoncer « ${pendingFilm.titre} »`
+                        : 'Annoncer votre prochaine séance.'}
                     </p>
                   </div>
                 </div>
@@ -234,7 +273,7 @@ export default function StudioHub({ onSelectTool, onLock, pendingFilm, historyDa
               {/* TOP / DOWN annuel */}
               <button
                 type="button"
-                onClick={() => onSelectTool('topdown')}
+                onClick={() => handleSelectTool('topdown')}
                 aria-label="Créer le TOP / DOWN annuel"
                 className="studio-hub__quick-card group text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lab-accent)]"
               >
@@ -289,3 +328,5 @@ export default function StudioHub({ onSelectTool, onLock, pendingFilm, historyDa
     </div>
   );
 }
+
+export default Studio;
