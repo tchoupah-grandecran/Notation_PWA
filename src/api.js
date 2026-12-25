@@ -1158,13 +1158,6 @@ export const getMovieDetailsWithCast = async (tmdbId, titre) => {
   return null;
 };
 
-export const getSessionTime = (film) => {
-  const [day, month, year] = String(film?.date || '').split('/').map(Number);
-  if (!year) return NaN;
-  const [hours = 0, minutes = 0] = normalizeTime(film.heure).split(':').map(Number);
-  return new Date(year, month - 1, day, hours, minutes).getTime();
-};
-
 // Réservations futures, que l'e-mail soit lu ou non.
 export const getUpcomingSessions = async (token) => {
   if (!token) return [];
