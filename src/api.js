@@ -1157,3 +1157,46 @@ export const getMovieDetailsWithCast = async (tmdbId, titre) => {
   }
   return null;
 };
+
+export const getSessionTime = (film) => {
+  const [day, month, year] = String(film?.date || '').split('/').map(Number);
+  if (!year) return NaN;
+  const [hours = 0, minutes = 0] = normalizeTime(film.heure).split(':').map(Number);
+  return new Date(year, month - 1, day, hours, minutes).getTime();
+};
+
+// Réservations futures, que l'e-mail soit lu ou non.
+export const getUpcomingSessions = async (token) => {
+  if (!token) return [];
+  const headers = { Authorization: `Bearer ${token}` };
+  const base = 'https://gmail.googleapis.com/gmail/v1/users/me/messages';
+
+  const lists = await Promise.all(GMAIL_SCAN_QUERIES.map(async (scan) => {
+    const query = encodeURIComponent(scan.replace(' is:unread', ''));
+    const res = await fetch(`${base}?q=${query}&maxResults=20`, { headers });
+    const data = await readGoogleApiResponse(res, 'Impossible de rechercher les réservations.');
+    return data.messages || [];
+  }));
+  const ids = [...new Set(lists.flat().map((m) => m.id))];
+
+  const results = await Promise.allSettled(ids.map(async (id) => {
+    const res = await fetch(`${base}/${id}`, { headers });
+    const { payload } = await readGoogleApiResponse(res, 'Impossible de lire une réservation.');
+    const html = decodeEmailBody(findAllEmailParts(payload, 'text/html')[0]);
+    const plain = decodeEmailBody(findAllEmailParts(payload, 'text/plain')[0]);
+    const parsed = parseCinemaEmail(html, plain, {
+      from: extractHeader(payload, 'From'),
+      subject: extractHeader(payload, 'Subject'),
+    });
+    return parsed && getSessionTime(parsed) > Date.now() ? { ...parsed, messageId: id } : null;
+  }));
+
+  const unique = new Map();
+  results.forEach((r) => r.value && unique.set(getMessageFingerprint(r.value), r.value));
+  const upcoming = [...unique.values()].sort((a, b) => getSessionTime(a) - getSessionTime(b));
+
+  return Promise.all(upcoming.map(async (film) => ({
+    ...film,
+    ...(await getMovieDataFromTMDB(film.titre?.trim())),
+  })));
+};

@@ -1,0 +1,94 @@
+.atelier {
+  --ink: #f2f2f2;
+  --muted: #a3a3a3;
+  --line: #2a2a2a;
+  color-scheme: dark;
+  min-height: 100dvh;
+  max-width: 880px;
+  margin: 0 auto;
+  padding: calc(var(--header-total-height, 96px) + 12px) 20px 32px;
+  color: var(--ink);
+  font-family: 'Outfit', sans-serif;
+}
+.atelier button:focus-visible,
+.atelier select:focus-visible,
+.atelier-lock:focus-visible { outline: 2px solid var(--theme-accent, #e8b200); outline-offset: 2px; }
+
+.atelier-hero { display: grid; gap: 16px; }
+
+/* Le tirage : marge papier fine, hauteur adaptée à l'écran */
+.atelier-print {
+  justify-self: center;
+  padding: 6px;
+  border-radius: 2px;
+  background: #e9e7e2;
+}
+.atelier-image {
+  display: grid;
+  place-items: center;
+  height: clamp(240px, calc(100dvh - 330px), 480px);
+  aspect-ratio: 9 / 16;
+  overflow: hidden;
+  background: #111;
+  color: var(--muted);
+  text-align: center;
+  font-size: 13px;
+}
+.atelier-image img { width: 100%; height: 100%; object-fit: cover; }
+.atelier-image span { padding: 16px; }
+
+.atelier-info { display: grid; gap: 8px; min-width: 0; }
+.atelier-info h2 { font-family: 'galinoy', serif; font-style: italic; font-size: 28px; line-height: 1.1; }
+.atelier-info p { color: var(--muted); font-size: 14px; }
+.atelier select {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #141414;
+  color: var(--ink);
+}
+.atelier-primary {
+  min-height: 48px;
+  border-radius: 8px;
+  background: var(--theme-action-bg, #e8b200);
+  color: var(--theme-action-ink, #111);
+  font-weight: 600;
+}
+.atelier-primary:disabled { opacity: 0.5; }
+.atelier-link { text-decoration: underline; color: var(--ink); }
+
+.atelier-others { margin-top: 32px; }
+.atelier-others h2 { margin-bottom: 4px; font-size: 16px; font-weight: 600; }
+.atelier-others li + li { border-top: 1px solid var(--line); }
+.atelier-others button {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 12px 0;
+  text-align: left;
+}
+.atelier-thumb { width: 44px; height: 60px; flex: none; overflow: hidden; border-radius: 2px; background: #1c1c1c; }
+.atelier-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.atelier-label { display: grid; flex: 1; }
+.atelier-label strong { font-weight: 500; }
+.atelier-label small { color: var(--muted); font-size: 13px; }
+
+.atelier-lock {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid #333;
+  border-radius: 8px;
+}
+
+@media (min-width: 768px) {
+  .atelier { display: grid; grid-template-columns: auto 1fr; gap: 40px; align-content: start; }
+  .atelier-hero { display: contents; }
+  .atelier-print { grid-row: span 2; align-self: start; }
+  .atelier-info { align-content: start; }
+  .atelier-others { grid-column: 2; margin-top: 0; }
+}
