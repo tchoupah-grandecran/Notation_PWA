@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Lock } from 'lucide-react';
 import SeanceStoryTool from '../studio/seance/SeanceStoryTool';
 import RecapTool from '../studio/monthly/MonthlyRecapTool';
-import YearlyRankingTool from '../studio/TopDown/YearlyRankingTool';
+import YearlyRankingTool from '../studio/topdown/YearlyRankingTool';
 import '../Studio.css';
 import '../StudioHome.css';
 
