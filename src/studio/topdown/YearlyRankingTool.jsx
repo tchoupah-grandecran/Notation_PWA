@@ -296,179 +296,109 @@ function extractDateParts(film) {
   return null;
 }
 
-  return (
+return (
     <div className={`td-studio td-${list}`}>
-      <header className="td-header">
-        <button type="button" className="td-icon" onClick={onBack} aria-label="Retour au Studio">
+      <div className="td-bar">
+        <button type="button" className="td-icon" onClick={onBack} aria-label="Retour à l’Atelier">
           <ChevronLeft size={22} />
         </button>
-        <h1>MON ANNÉE CINÉ</h1>
-        <select
-          aria-label="Année"
-          value={year}
-          onChange={(e) => {
-            setChosenYear(Number(e.target.value));
-            setEditorIndex(null);
-          }}
-        >
-          {(years.length ? years : [year]).map((y) => (
-            <option key={y} value={y}>{y}</option>
-          ))}
+        <select aria-label="Année" value={year} onChange={(e) => { setChosenYear(Number(e.target.value)); setEditorIndex(null); }}>
+          {(years.length ? years : [year]).map((y) => <option key={y} value={y}>{y}</option>)}
         </select>
-      </header>
+        <span>{films.length} films vus</span>
+      </div>
 
       <main className="td-main">
-        <p className="td-subtitle">{films.length} films uniques vus en {year}</p>
-
         <div className="td-tabs" role="group" aria-label="Type de carrousel">
-          <button type="button" className={list === 'top' ? 'active' : ''} aria-pressed={list === 'top'} onClick={() => setList('top')}>
-            TOP
-          </button>
-          <button type="button" className={list === 'down' ? 'active' : ''} aria-pressed={list === 'down'} onClick={() => setList('down')}>
-            DOWN
-          </button>
-          <button type="button" className={list === 'stats' ? 'active' : ''} aria-pressed={list === 'stats'} onClick={() => setList('stats')}>
-            STATS
-          </button>
+          {[['top', 'Top'], ['down', 'Down'], ['stats', 'Bilan']].map(([id, label]) => (
+            <button key={id} type="button" className={list === id ? 'active' : ''} aria-pressed={list === id} onClick={() => setList(id)}>{label}</button>
+          ))}
         </div>
-
         <p className="td-hint">
-          {list === 'top'
-            ? 'Tes films notés 4/5 ou plus'
-            : list === 'down'
-              ? 'Tes films notés 2/5 ou moins'
-              : 'Bilan chiffré, habitudes, Capucines, durées & genres'}
+          {isStatsMode ? 'Tes habitudes de l’année' : list === 'top' ? 'Films notés 4/5 ou plus. Touche une vue pour la modifier.' : 'Films notés 2/5 ou moins. Touche une vue pour la modifier.'}
         </p>
 
         {!isStatsMode && saveFailed && <p className="td-error" role="alert">Sauvegarde impossible sur cet appareil.</p>}
         {!isStatsMode && eligibilityErrors && (
-          <p className="td-error" role="alert">
-            Certains films du brouillon ne respectent plus les critères ou sont introuvables. Remplace-les avant l'export.
-          </p>
+          <p className="td-error" role="alert">Certains films ne respectent plus les critères ou sont introuvables. Remplace-les avant l’export.</p>
         )}
 
         {isStatsMode ? (
-          <div className="td-stats-summary">
-            <div className="td-row">
-              <span className="td-row-info">
-                <strong>{statsData.stats.totalFilms} films vus</strong>
-                <small>
-                  Moyenne {statsData.stats.average ? `${statsData.stats.average.toFixed(1).replace('.', ',')}/5` : '—'} • {statsData.stats.voPct}% VO • {statsData.stats.capucinesCount} Capucines
-                </small>
-              </span>
-            </div>
-            {statsData.stats.longestFilms[0] && (
-              <div className="td-row">
-                <span className="td-row-info">
-                  <strong>Plus long : {statsData.stats.longestFilms[0].titre}</strong>
-                  <small>{Math.floor(statsData.stats.longestFilms[0].minutes / 60)}h{String(statsData.stats.longestFilms[0].minutes % 60).padStart(2, '0')}</small>
-                </span>
-              </div>
-            )}
-            {statsData.stats.shortestFilms[0] && (
-              <div className="td-row">
-                <span className="td-row-info">
-                  <strong>Plus court : {statsData.stats.shortestFilms[0].titre}</strong>
-                  <small>{Math.floor(statsData.stats.shortestFilms[0].minutes / 60)}h{String(statsData.stats.shortestFilms[0].minutes % 60).padStart(2, '0')}</small>
-                </span>
-              </div>
-            )}
-          </div>
+          <dl className="td-stats">
+            {[
+              ['Films vus', statsData.stats.totalFilms],
+              ['Moyenne', statsData.stats.average ? `${statsData.stats.average.toFixed(1).replace('.', ',')}/5` : '—'],
+              ['En VO', `${statsData.stats.voPct} %`],
+              ['Capucines', statsData.stats.capucinesCount],
+              ['Le plus long', statsData.stats.longestFilms[0]?.titre || '—'],
+              ['Le plus court', statsData.stats.shortestFilms[0]?.titre || '—'],
+            ].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+          </dl>
         ) : (
-          <>
-            <ol className="td-list">
-              {slots.map((slot, i) => {
-                const film = findFilm(films, slot);
-                const rank = rankOf(i, rankingList, films.length);
-                return (
-                  <li
-                    key={`${filmKey(film)}:${i}`}
-                    className="td-row"
-                    draggable
-                    onDragStart={(e) => {
-                      setDragIndex(i);
-                      e.dataTransfer.effectAllowed = 'move';
-                    }}
-                    onDragOver={(e) => e.preventDefault()}
-                    onDrop={(e) => {
-                      e.preventDefault();
-                      if (dragIndex !== null) move(dragIndex, i);
-                      setDragIndex(null);
-                    }}
-                    onDragEnd={() => setDragIndex(null)}
-                  >
-                    <button type="button" className="td-row-main" onClick={() => setEditorIndex(i)} aria-label={`Modifier le film au rang ${rank}`}>
+          <ol className="td-contact">
+            {slots.map((slot, i) => {
+              const film = findFilm(films, slot);
+              const rank = rankOf(i, rankingList, films.length);
+              return (
+                <li
+                  key={`${filmKey(film)}:${i}`}
+                  draggable
+                  onDragStart={(e) => { setDragIndex(i); e.dataTransfer.effectAllowed = 'move'; }}
+                  onDragOver={(e) => e.preventDefault()}
+                  onDrop={(e) => { e.preventDefault(); if (dragIndex !== null) move(dragIndex, i); setDragIndex(null); }}
+                  onDragEnd={() => setDragIndex(null)}
+                >
+                  <button type="button" onClick={() => setEditorIndex(i)} aria-label={`Modifier ${film?.titre || 'le film'}, rang ${rank}`}>
+                    <span className="td-view">
+                      {film?.affiche && <img src={getPosterUrl(film.affiche)} alt="" />}
                       <span className="td-rank">{rank}</span>
-                      {film?.affiche ? (
-                        <img className="td-row-poster" src={getPosterUrl(film.affiche)} alt="" />
-                      ) : (
-                        <div className="td-poster-missing td-row-poster" aria-hidden="true" />
-                      )}
-                      <span className="td-row-info">
-                        <strong>{film?.titre || 'Film introuvable'}</strong>
-                        <small>{film?.rating == null ? 'Sans note' : `${String(film.rating).replace('.', ',')}/5`}</small>
-                      </span>
-                      {slot.comment && <MessageCircle size={17} className="td-comment-mark" aria-label="Avec commentaire" />}
-                    </button>
-                    <span className="td-drag" aria-label="Glisser pour déplacer">
-                      <GripVertical size={20} />
+                      {slot.comment && <MessageCircle size={16} className="td-comment-mark" aria-label="Avec commentaire" />}
                     </span>
-                  </li>
-                );
-              })}
-            </ol>
-
-            {canAdd && (
-              <button type="button" className="td-add" onClick={() => setPickerIndex(slots.length)}>
-                <Plus size={19} /> Ajouter un film <span>#{rankOf(slots.length, rankingList, films.length)}</span>
-              </button>
-            )}
-          </>
+                    <span className="td-name">{film?.titre || 'Film introuvable'}</span>
+                  </button>
+                </li>
+              );
+            })}
+            {Array.from({ length: Math.max(0, currentLimit - slots.length) }).map((_, n) => {
+              const rank = rankOf(slots.length + n, rankingList, films.length);
+              return (
+                <li key={`vide-${n}`}>
+                  <button type="button" className="td-blank" disabled={n > 0 || !canAdd} onClick={() => setPickerIndex(slots.length)} aria-label={`Ajouter le film au rang ${rank}`}>
+                    <span className="td-view">
+                      {n === 0 && <Plus size={26} />}
+                      <span className="td-rank">{rank}</span>
+                    </span>
+                    <span className="td-name">{n === 0 ? 'Ajouter' : ''}</span>
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
         )}
 
-        {!films.length && <p className="td-empty">Aucun film dans l'historique pour cette année.</p>}
+        {!films.length && <p className="td-empty">Aucun film dans l’historique pour cette année.</p>}
 
-        <label className="td-field td-cta">
+        <label className="td-field">
           Question finale (facultative)
           <textarea rows={2} maxLength={90} value={draft.cta} onChange={(e) => update({ cta: e.target.value })} />
           <span className="td-count">{draft.cta.length}/90</span>
         </label>
 
-        {!isStatsMode && (
-          <button type="button" className="td-reset" onClick={reset}>
-            Réinitialiser ce classement
-          </button>
-        )}
+        {!isStatsMode && <button type="button" className="td-reset" onClick={reset}>Réinitialiser ce classement</button>}
       </main>
 
       <footer className="td-bottom">
-        <button
-          type="button"
-          className="td-primary"
-          disabled={!activePlan.valid}
-          onClick={() => setPreview(true)}
-        >
+        <button type="button" className="td-primary" disabled={!activePlan.valid} onClick={() => setPreview(true)}>
           {isStatsMode
-            ? films.length
-              ? `Voir mon carrousel stats (${films.length} films)`
-              : 'Aucun film cette année'
-            : slots.length < 2
-              ? 'Choisis au moins 2 films'
-              : eligibilityErrors
-                ? 'Vérifie les films sélectionnés'
-                : `Voir mon carrousel (${slots.length} films)`}
+            ? films.length ? 'Voir le carrousel' : 'Aucun film cette année'
+            : slots.length < 2 ? 'Choisis au moins 2 films'
+              : eligibilityErrors ? 'Vérifie les films sélectionnés'
+                : `Voir le carrousel (${slots.length} films)`}
         </button>
       </footer>
 
       {!isStatsMode && pickerIndex !== null && (
-        <FilmPicker
-          films={films}
-          list={rankingList}
-          rank={rankOf(pickerIndex, rankingList, films.length)}
-          usedBy={usedBy}
-          onPick={pick}
-          onClose={() => setPickerIndex(null)}
-        />
+        <FilmPicker films={films} list={rankingList} rank={rankOf(pickerIndex, rankingList, films.length)} usedBy={usedBy} onPick={pick} onClose={() => setPickerIndex(null)} />
       )}
 
       {!isStatsMode && editorIndex !== null && slots[editorIndex] && (
@@ -482,22 +412,12 @@ function extractDateParts(film) {
           onComment={(comment) => update({ slots: slots.map((slot, i) => (i === editorIndex ? { ...slot, comment } : slot)) })}
           onRemove={() => remove(editorIndex)}
           onMove={move}
-          onChangeFilm={() => {
-            setPickerIndex(editorIndex);
-            setEditorIndex(null);
-          }}
+          onChangeFilm={() => { setPickerIndex(editorIndex); setEditorIndex(null); }}
         />
       )}
 
       {preview && (
-        <RankingPreview
-          plan={activePlan}
-          list={list}
-          year={year}
-          cta={draft.cta}
-          stats={isStatsMode ? statsData.stats : undefined}
-          onClose={() => setPreview(false)}
-        />
+        <RankingPreview plan={activePlan} list={list} year={year} cta={draft.cta} stats={isStatsMode ? statsData.stats : undefined} onClose={() => setPreview(false)} />
       )}
     </div>
   );
