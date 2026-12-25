@@ -335,45 +335,17 @@ return (
             ].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
           </dl>
         ) : (
-          <ol className="td-contact">
-            {slots.map((slot, i) => {
-              const film = findFilm(films, slot);
-              const rank = rankOf(i, rankingList, films.length);
-              return (
-                <li
-                  key={`${filmKey(film)}:${i}`}
-                  draggable
-                  onDragStart={(e) => { setDragIndex(i); e.dataTransfer.effectAllowed = 'move'; }}
-                  onDragOver={(e) => e.preventDefault()}
-                  onDrop={(e) => { e.preventDefault(); if (dragIndex !== null) move(dragIndex, i); setDragIndex(null); }}
-                  onDragEnd={() => setDragIndex(null)}
-                >
-                  <button type="button" onClick={() => setEditorIndex(i)} aria-label={`Modifier ${film?.titre || 'le film'}, rang ${rank}`}>
-                    <span className="td-view">
-                      {film?.affiche && <img src={getPosterUrl(film.affiche)} alt="" />}
-                      <span className="td-rank">{rank}</span>
-                      {slot.comment && <MessageCircle size={16} className="td-comment-mark" aria-label="Avec commentaire" />}
-                    </span>
-                    <span className="td-name">{film?.titre || 'Film introuvable'}</span>
-                  </button>
-                </li>
-              );
-            })}
-            {Array.from({ length: Math.max(0, currentLimit - slots.length) }).map((_, n) => {
-              const rank = rankOf(slots.length + n, rankingList, films.length);
-              return (
-                <li key={`vide-${n}`}>
-                  <button type="button" className="td-blank" disabled={n > 0 || !canAdd} onClick={() => setPickerIndex(slots.length)} aria-label={`Ajouter le film au rang ${rank}`}>
-                    <span className="td-view">
-                      {n === 0 && <Plus size={26} />}
-                      <span className="td-rank">{rank}</span>
-                    </span>
-                    <span className="td-name">{n === 0 ? 'Ajouter' : ''}</span>
-                  </button>
-                </li>
-              );
-            })}
-          </ol>
+          <PuzzleBoard
+  key={`${year}-${list}`}
+  films={films}
+  list={rankingList}
+  slots={slots}
+  limit={currentLimit}
+  usedBy={usedBy}
+  onChange={(next) => { update({ slots: next }); setEditorIndex(null); }}
+  onEdit={setEditorIndex}
+  onBrowse={() => setPickerIndex(slots.length)}
+/>
         )}
 
         {!films.length && <p className="td-empty">Aucun film dans l’historique pour cette année.</p>}
