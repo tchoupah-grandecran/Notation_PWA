@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ChevronRight, Lock } from 'lucide-react';
+import { Lock } from 'lucide-react';
 import SeanceStoryTool from '../studio/seance/SeanceStoryTool';
 import RecapTool from '../studio/monthly/MonthlyRecapTool';
 import YearlyRankingTool from '../studio/topdown/YearlyRankingTool';
@@ -80,43 +80,44 @@ export function Studio({ pendingFilm, pendingFilms, isScanning, activeTool, onSe
   return (
     <main className="atelier">
       <section className="atelier-hero" aria-busy={searching}>
-        <div className="atelier-print">
-          <div className="atelier-image">
+        <div className="atelier-easel">
+          <div className="atelier-print">
             {poster
-              ? <img src={poster} alt={`Affiche de ${film.titre}`} crossOrigin="anonymous" />
-              : <span>{searching ? 'Recherche de tes réservations…' : film ? 'Affiche indisponible' : 'Aucune séance en attente'}</span>}
+              ? <img key={poster} src={poster} alt={`Affiche de ${film.titre}`} crossOrigin="anonymous" />
+              : <span>{searching ? 'Recherche de tes réservations…' : film ? 'Affiche indisponible' : 'Le margeur est libre'}</span>}
           </div>
         </div>
 
-        <div className="atelier-info">
-          {film && (
-            <>
-              <h2>{film.titre}</h2>
-              <p>{[film.date, film.heure, film.salle, film.cinema].filter(Boolean).join(', ')}</p>
-              {sessions.length > 1 && (
-                <select aria-label="Changer de séance" value={filmKey(film)} onChange={(e) => setSelectedKey(e.target.value)}>
-                  {sessions.map((s) => <option key={filmKey(s)} value={filmKey(s)}>{s.titre} ({s.date})</option>)}
-                </select>
-              )}
-            </>
-          )}
-          <button type="button" className="atelier-primary" disabled={searching} onClick={() => open('seance')}>
-            {film || searching ? 'Créer la story' : 'Choisir un film'}
-          </button>
-        </div>
+        {film && (
+          <div className="atelier-caption">
+            <h2>{film.titre}</h2>
+            <p>{[film.date, film.heure, film.salle].filter(Boolean).join(', ')}</p>
+            {sessions.length > 1 && (
+              <select aria-label="Changer de séance" value={filmKey(film)} onChange={(e) => setSelectedKey(e.target.value)}>
+                {sessions.map((s) => <option key={filmKey(s)} value={filmKey(s)}>{s.titre} ({s.date})</option>)}
+              </select>
+            )}
+          </div>
+        )}
+
+        <button type="button" className="atelier-primary" disabled={searching} onClick={() => open('seance')}>
+          {film || searching ? 'Créer la story' : 'Choisir un film'}
+        </button>
       </section>
 
       <section className="atelier-others" aria-labelledby="atelier-others-title">
-        <h2 id="atelier-others-title">Autres créations</h2>
-        <ul>
+        <h2 id="atelier-others-title">Sur la planche contact</h2>
+        <ul className="atelier-strip">
           {OTHER_TOOLS.map((tool, i) => (
             <li key={tool.id}>
               <button type="button" onClick={() => open(tool.id)}>
-                <span className="atelier-thumb">
-                  {thumbs[i] && <img src={posterUrl(thumbs[i].affiche)} alt="" crossOrigin="anonymous" />}
+                <span className="atelier-frame" aria-hidden="true">
+                  {thumbs.slice(i * 3, i * 3 + 3).map((f, n) => (
+                    <img key={n} src={posterUrl(f.affiche)} alt="" crossOrigin="anonymous" />
+                  ))}
                 </span>
-                <span className="atelier-label"><strong>{tool.name}</strong><small>{tool.detail}</small></span>
-                <ChevronRight size={18} aria-hidden="true" />
+                <strong>{tool.name}</strong>
+                <small>{tool.detail}</small>
               </button>
             </li>
           ))}
