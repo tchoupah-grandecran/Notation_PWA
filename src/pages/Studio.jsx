@@ -5,7 +5,7 @@ import RecapTool from '../studio/monthly/MonthlyRecapTool';
 import YearlyRankingTool from '../studio/topdown/YearlyRankingTool';
 import { getUpcomingSessions, getSessionTime } from '../api';
 import '../Studio.css';
-import './StudioHome.css';
+import '../StudioHome.css';
 
 const TITLES = { seance: 'Story Séance', recap: 'Récap du mois', topdown: 'TOP / DOWN' };
 
