@@ -8,6 +8,7 @@ import { buildStatsCarouselData } from './rankingCanvas';
 import { emptyDraft, loadDraft, saveDraft } from './rankingStorage';
 import '../../Studio.css';
 import './YearlyRankingTool.css';
+import { PuzzleBoard } from './PuzzleBoard';
 
 function parseDurationMinutes(duree) {
   if (!duree) return null;
