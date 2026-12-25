@@ -386,6 +386,8 @@ return (
           onRemove={() => remove(editorIndex)}
           onMove={move}
           onChangeFilm={() => { setPickerIndex(editorIndex); setEditorIndex(null); }}
+          historyData={historyData}
+          year={year}
         />
       )}
 

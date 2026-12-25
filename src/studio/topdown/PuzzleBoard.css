@@ -18,3 +18,12 @@
 .pz-ghost{position:fixed;z-index:150;pointer-events:none;width:92px;height:138px;background:#2a2925;transform:translate(-50%,-70%) rotate(4deg);box-shadow:0 22px 34px #000c}
 @media(min-width:768px){.td-tray{bottom:80px;justify-content:safe center}}
 @media(prefers-reduced-motion:reduce){.pz li,.pz img,.pz-circle{animation:none!important;transition:none}}
+/* Réserve compacte et repliable */
+.td-studio:has(.td-tray){padding-bottom:250px}
+.td-studio:has(.pz-closed){padding-bottom:200px}
+.td-tray{gap:6px;padding:8px 12px}
+.td-tray button{width:42px;height:63px}
+.td-tray .pz-toggle{width:28px;background:none}
+.td-tray.pz-closed{left:auto;right:12px;padding:0;border:1px solid #3a3834;border-radius:6px}
+.td-tray.pz-closed > :not(.pz-toggle){display:none}
+.td-tray.pz-closed .pz-toggle{width:auto;height:40px;padding:0 14px;font-size:13px}

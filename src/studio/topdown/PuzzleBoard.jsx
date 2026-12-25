@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { MessageCircle, Search } from 'lucide-react';
+import { ChevronDown, MessageCircle, Search } from 'lucide-react';
 import { filmKey, findFilm, getPosterUrl, isEligible, rankOf } from './rankingData';
 import './PuzzleBoard.css';
 
 export default function PuzzleBoard({ films, list, slots, limit, usedBy, onChange, onEdit, onBrowse }) {
   const [drag, setDrag] = useState(null);
+  const [open, setOpen] = useState(true);
   const justDragged = useRef(false);
   const cleanup = useRef(() => {});
   useEffect(() => () => cleanup.current(), []);
@@ -48,7 +49,7 @@ export default function PuzzleBoard({ films, list, slots, limit, usedBy, onChang
 
     const show = () => setDrag({ source, image, over, ...point });
     const autoScroll = () => {
-      const step = point.y < 130 ? -10 : source.slot !== undefined && point.y > window.innerHeight - 290 ? 10 : 0;
+      const step = point.y < 130 ? -10 : source.slot !== undefined && point.y > window.innerHeight - 240 ? 10 : 0;
       if (step) window.scrollBy(0, step);
       frame = requestAnimationFrame(autoScroll);
     };
@@ -143,7 +144,10 @@ export default function PuzzleBoard({ films, list, slots, limit, usedBy, onChang
         })}
       </ol>
 
-      <section className="td-tray" aria-label="Réserve de films">
+      <section className={`td-tray ${open ? '' : 'pz-closed'}`} aria-label="Réserve de films">
+        <button type="button" className="pz-toggle" onClick={() => setOpen(!open)} aria-expanded={open} aria-label={open ? 'Ranger la réserve' : 'Ouvrir la réserve'}>
+          {open ? <ChevronDown size={18} /> : `Réserve (${reserve.length})`}
+        </button>
         <button type="button" className="pz-search" onClick={onBrowse} disabled={full} aria-label="Rechercher un film">
           <Search size={20} />
         </button>
