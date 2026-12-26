@@ -738,13 +738,13 @@ function PosterExamples({ label, films = [], onSelectFilm }) {
             key={film.key}
             type="button"
             onClick={() => onSelectFilm?.(film.latestRatedSession || film.latestSession)}
-            className="w-[74px] sm:w-[86px] flex-shrink-0 self-start text-left"
+            className="w-[30%] min-w-[100px] max-w-[150px] flex-shrink-0 self-start text-left"
             aria-label={'Ouvrir la fiche de ' + film.title}
           >
             <div className="aspect-[2/3] overflow-hidden rounded-md bg-[var(--theme-surface)]">
               <SmartPoster afficheInitiale={film.poster} titre={film.title} className="w-full h-full object-cover" />
             </div>
-            <span className="block font-outfit text-[10px] leading-tight mt-1.5 line-clamp-2">{film.title}</span>
+            <span className="block font-outfit text-[11px] leading-tight mt-2 line-clamp-2">{film.title}</span>
           </button>
         ))}
       </div>
@@ -1096,6 +1096,9 @@ export function Dashboard({
   const avgDuration = metric.avgDuration;
   const favoriteSeat = metric.favoriteSeat ? [metric.favoriteSeat.name, metric.favoriteSeat.count] : null;
   const topRoom = metric.topRoom ? [metric.topRoom.name, metric.topRoom.count] : null;
+  const topRoomLabel = topRoom?.[0]
+    ? (/^salle\b/i.test(topRoom[0]) ? topRoom[0] : 'salle ' + topRoom[0])
+    : null;
   const parsedFavoriteSeat = favoriteSeat && favoriteSeat[0] !== 'Libre'
     ? String(favoriteSeat[0]).trim().match(/^([A-M])\s*(\d{1,2})$/i)
     : null;
@@ -1155,7 +1158,6 @@ export function Dashboard({
     ? selectPosterExamples((film) => film.genres.includes(topGenreName))
     : [];
   const voFilmExamples = selectPosterExamples((film) => film.language === 'vo');
-  const vfFilmExamples = selectPosterExamples((film) => film.language === 'vf');
   const profileFilm = genreFilmExamples[0] || leadFilm;
   const capucinesCount = summary.capucineCount;
   const capucinesTotalForPeriod = getCapucinesTotalForPeriod(
@@ -1504,10 +1506,9 @@ return (
             </div>
           </div>
 
-          <div className="grid sm:grid-cols-3 gap-5 mt-8 pt-5 border-t" style={{ borderColor: 'color-mix(in srgb, var(--theme-border) 40%, transparent)' }}>
+          <div className="grid sm:grid-cols-2 gap-6 mt-8 pt-5 border-t" style={{ borderColor: 'color-mix(in srgb, var(--theme-border) 40%, transparent)' }}>
             <PosterExamples label={topGenreName ? 'Quelques affiches · ' + topGenreName : 'Affiches de la période'} films={genreFilmExamples} onSelectFilm={setSelectedFilm} />
             <PosterExamples label="Séances en VO" films={voFilmExamples} onSelectFilm={setSelectedFilm} />
-            <PosterExamples label="Séances en VF" films={vfFilmExamples} onSelectFilm={setSelectedFilm} />
           </div>
         </section>
 
@@ -1561,7 +1562,7 @@ return (
                 <div>
                   <p className="font-outfit text-[11px] opacity-55">Dans ton journal, le {favDay === '--' ? 'moment reste à découvrir' : favDay + (favTime !== '--' ? ', plutôt en ' + favTime.toLowerCase() : '')}.</p>
                   <h3 className="font-galinoy italic text-[clamp(31px,7vw,50px)] leading-[.92] mt-2">{topGenres[0]?.name || 'Une séance de cinéma'}</h3>
-                  <p className="font-outfit text-[13px] opacity-70 mt-3">{[topRoom ? 'salle ' + topRoom[0] : null, favoriteSeat ? favoriteSeat[0] === 'Libre' ? 'place libre' : 'siège ' + favoriteSeat[0] : null].filter(Boolean).join(' · ') || 'Ta salle et ta place restent à découvrir'}</p>
+                  <p className="font-outfit text-[13px] opacity-70 mt-3">{[topRoomLabel, favoriteSeat ? favoriteSeat[0] === 'Libre' ? 'place libre' : 'siège ' + favoriteSeat[0] : null].filter(Boolean).join(' · ') || 'Ta salle et ta place restent à découvrir'}</p>
                 </div>
                 <div className="relative w-[230px] max-w-full justify-self-center sm:justify-self-end" role="img" aria-label={favoriteSeatPosition ? 'Ton siège favori, ' + favoriteSeatPosition.row + favoriteSeatPosition.seat + ', se situe près du centre de la salle' : favoriteSeat?.[0] === 'Libre' ? 'Ton placement favori est libre' : 'Emplacement du siège favori non disponible'}>
                   <svg viewBox="0 0 280 150" className="w-full h-auto overflow-visible" aria-hidden="true">
@@ -1578,7 +1579,6 @@ return (
                       <circle cx={72 + ((Number(favoriteSeatPosition.seat) - 1) / 19) * 136} cy={48 + ((favoriteSeatPosition.row.charCodeAt(0) - 65) / 12) * 76} r="4" fill="var(--theme-accent)" />
                     </g>}
                   </svg>
-                  {favoriteSeatPosition && <p className="font-outfit text-[11px] text-right opacity-65 mt-[-8px]">{favoriteSeatPosition.row}{favoriteSeatPosition.seat} · près du centre</p>}
                 </div>
               </div>
             </div>

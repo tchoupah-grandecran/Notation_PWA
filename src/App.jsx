@@ -20,6 +20,12 @@ import Notation from './pages/Notation';
 import { AtelierLight } from './studio/AtelierShell';
 import { UI_LAYERS } from './uiLayers';
 
+const unwrapFilmSource = (film) => {
+  let source = film;
+  while (source?.source && source.source !== source) source = source.source;
+  return source;
+};
+
 /* ─── Grain overlay ───────────────────────────────────────────────── */
 const PaperGrain = () => (
   <div
@@ -468,7 +474,7 @@ useEffect(() => { if (activeTab !== 'studio') lastTabRef.current = activeTab; },
 
       {selectedFilm && (
         <FilmDetailModal
-          film={selectedFilm?.source || selectedFilm}
+          film={unwrapFilmSource(selectedFilm)}
           onClose={() => setSelectedFilm(null)}
           ratingScale={prefs.ratingScale}
           isDark={activeIsDark}
