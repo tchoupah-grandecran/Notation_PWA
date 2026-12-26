@@ -58,8 +58,10 @@ export function AppHeader({
 
   const desktopContentHeight = (expanded ? LOGO_ROW_H : 0) + (hideTopBar ? 0 : TITLE_ROW_H);
   const desktopTotalHeight = desktopContentHeight + (hideTopBar ? 0 : TAIL_H);
-  const mobileOpaqueHeight = hideTopBar ? 0 : 64;
-  const mobileTotalHeight = hideTopBar ? 0 : 76;
+  const hasMobileActions = Boolean(headerRight) || activeTab === 'history';
+  const mobileContentHeight = (hasMobileActions ? 40 : 0) + (headerTitle ? 40 : 0);
+  const mobileOpaqueHeight = hideTopBar ? 0 : mobileContentHeight;
+  const mobileTotalHeight = hideTopBar ? 0 : mobileContentHeight + 4;
   const cssVars = `
     :root {
       --header-opaque-height: calc(env(safe-area-inset-top, 0px) + ${desktopContentHeight}px);
@@ -90,7 +92,7 @@ export function AppHeader({
           className="fixed inset-x-0 top-0 overflow-visible md:hidden"
           style={{
             zIndex: UI_LAYERS.appHeader,
-            paddingTop: 'calc(env(safe-area-inset-top, 0px) + 16px)',
+            paddingTop: 'calc(env(safe-area-inset-top, 0px) + 4px)',
             color: textPrimary,
           }}
         >
@@ -111,16 +113,27 @@ export function AppHeader({
               WebkitMaskImage: 'linear-gradient(to bottom, rgba(0,0,0,.7) 0%, rgba(0,0,0,.42) 55%, transparent 100%)',
             }}
           />
-          <div className="relative z-[1] flex h-16 items-center gap-3 px-5">
-            {headerTitle ? (
-              <h1 className="font-galinoy italic min-w-0 flex-1 truncate text-[26px] leading-none">
-                {headerTitle}
-              </h1>
-            ) : (
-              <div className="flex-1" aria-hidden="true" />
+          <div className="relative z-[1] px-5">
+            {hasMobileActions && (
+              <div className="flex h-10 items-center justify-end">{headerRight}</div>
             )}
-            {headerRight && (
-              <div className="flex shrink-0 items-center gap-2">{headerRight}</div>
+            {headerTitle && (
+              <div
+                className="-mx-5 flex h-10 min-w-0 items-center px-5"
+                style={{
+                  background: 'color-mix(in srgb, var(--theme-bg, #111) 76%, transparent)',
+                  backdropFilter: 'blur(8px)',
+                  WebkitBackdropFilter: 'blur(8px)',
+                }}
+              >
+                <h1
+                  className="font-galinoy italic block min-w-0 w-full truncate text-[28px] leading-none"
+                  title={headerTitle}
+                  aria-label={headerTitle}
+                >
+                  {headerTitle}
+                </h1>
+              </div>
             )}
           </div>
         </header>
