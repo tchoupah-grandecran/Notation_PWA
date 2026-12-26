@@ -685,15 +685,19 @@ function InlineSearchBar({ isOpen, searchQuery, setSearchQuery, onOpen, onClose 
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
       </svg>
       <input
-        ref={inputRef}
-        type="text"
-        value={searchQuery}
-        onChange={(e) => setSearchQuery(e.target.value)}
-        aria-label="Rechercher un film, un genre, une note ou une séance"
-        placeholder="Film, genre, note…"
-        className="bg-transparent outline-none font-outfit text-xs flex-1 min-w-0"
-        style={{ color: 'rgba(255,255,255,0.9)' }}
-      />
+  ref={inputRef}
+  type="text"
+  value={searchQuery}
+  onChange={(e) => setSearchQuery(e.target.value)}
+  aria-label="Rechercher un film, un genre, une note ou une séance"
+  placeholder="Film, genre, note…"
+  className="bg-transparent outline-none font-outfit text-xs flex-1 min-w-0 placeholder:!text-white/90 placeholder:!opacity-100"
+  style={{
+    color: 'rgba(255,255,255,0.9)',
+    WebkitTextFillColor: 'rgba(255,255,255,0.9)',
+    caretColor: '#fff',
+  }}
+/>
       <button
         onClick={() => { setSearchQuery(''); onClose(); }}
         type="button"
@@ -1066,7 +1070,7 @@ export function History({
   return (
     <div className="bg-transparent text-[var(--theme-text)] font-outfit min-h-full overflow-x-hidden">
       {(isLoadingHistory || historyStatus === 'loading') && historyData.length > 0 && (
-        <div className="pt-[calc(var(--header-total-height,96px)+0.75rem)]">
+        <div className="pt-[calc(var(--header-total-height,96px)+0.75rem - 44px)]">
           <DataStateNotice compact kind="loading" title="Actualisation du journal" message="Tes séances déjà chargées restent visibles." />
         </div>
       )}
