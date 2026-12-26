@@ -230,7 +230,7 @@ const FILTER_DEFS = [
   {
     id: 'coeur',
     label: 'Coup de cœur',
-    icon: (active) => <ChubbyHeart className={`w-3.5 h-3.5 transition-colors duration-200 ${active ? 'text-[#E14A4A]' : 'text-white/30'}`} />,
+    icon: (active) => <ChubbyHeart className={`w-3.5 h-3.5 transition-colors duration-200 ${active ? 'text-[#E14A4A]' : 'text-[var(--theme-text-secondary)]'}`} />,
   },
   {
     id: 'capucine',
@@ -247,7 +247,7 @@ const FILTER_DEFS = [
     id: 'note4',
     label: '≥ 4 étoiles',
     icon: (active) => (
-      <svg viewBox="0 0 16 16" fill="currentColor" className={`w-3.5 h-3.5 transition-colors duration-200 ${active ? 'text-amber-400' : 'text-white/30'}`}>
+      <svg viewBox="0 0 16 16" fill="currentColor" className={`w-3.5 h-3.5 transition-colors duration-200 ${active ? 'text-amber-400' : 'text-[var(--theme-text-secondary)]'}`}>
         <path d="M8 1l1.85 3.75 4.15.6-3 2.92.71 4.13L8 10.25l-3.71 1.95.71-4.13-3-2.92 4.15-.6z" />
       </svg>
     ),
@@ -260,16 +260,16 @@ function FilterTypeCard({ def, active, count, onClick }) {
       onClick={onClick}
       type="button"
       aria-pressed={active}
-      className={`flex min-h-14 min-w-0 items-center gap-3 rounded-2xl border p-3 text-left transition-all active:scale-[0.98] ${active ? 'border-[var(--theme-accent)]/60 bg-[color-mix(in_srgb,var(--theme-accent)_12%,transparent)]' : 'border-white/[0.08] bg-white/[0.035] hover:bg-white/[0.06]'}`}
+      className={`flex min-h-14 min-w-0 items-center gap-3 rounded-2xl border p-3 text-left transition-all active:scale-[0.98] ${active ? 'border-[var(--theme-accent)]/60 bg-[color-mix(in_srgb,var(--theme-accent)_12%,transparent)]' : 'border-[var(--theme-border)] bg-[color-mix(in_srgb,var(--theme-text)_4%,transparent)] hover:bg-[color-mix(in_srgb,var(--theme-text)_7%,transparent)]'}`}
     >
-      <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${active ? 'bg-[color-mix(in_srgb,var(--theme-accent)_16%,transparent)]' : 'bg-white/[0.06]'}`}>
+      <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${active ? 'bg-[color-mix(in_srgb,var(--theme-accent)_16%,transparent)]' : 'bg-[color-mix(in_srgb,var(--theme-text)_6%,transparent)]'}`}>
         {def.icon(active)}
       </span>
       <span className="min-w-0 flex-1">
-        <span className={`block font-outfit text-[12px] font-semibold ${active ? 'text-white' : 'text-white/75'}`}>{def.label}</span>
-        <span className="mt-1 block font-outfit text-[10px] text-white/35">{count} séance{count === 1 ? '' : 's'}</span>
+        <span className="block font-outfit text-[12px] font-semibold text-[var(--theme-text)]">{def.label}</span>
+        <span className="mt-1 block font-outfit text-[10px] text-[var(--theme-text-secondary)]">{count} séance{count === 1 ? '' : 's'}</span>
       </span>
-      <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${active ? 'bg-[var(--theme-accent)] text-black' : 'border border-white/15 text-transparent'}`}>
+      <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${active ? 'bg-[var(--theme-accent)] text-[var(--theme-action-ink)]' : 'border border-[var(--theme-border)] text-transparent'}`}>
         <Check size={12} strokeWidth={3} />
       </span>
     </button>
@@ -282,10 +282,10 @@ function YearToggle({ year, active, count, onClick }) {
       onClick={onClick}
       type="button"
       aria-pressed={active}
-      className={`inline-flex min-h-10 w-full min-w-0 items-center justify-between gap-2 rounded-xl border px-3 transition-all active:scale-[0.98] ${active ? 'border-[var(--theme-accent)]/60 bg-[color-mix(in_srgb,var(--theme-accent)_12%,transparent)] text-white' : 'border-white/[0.08] bg-white/[0.035] text-white/65 hover:bg-white/[0.06]'}`}
+      className={`inline-flex min-h-10 w-full min-w-0 items-center justify-between gap-2 rounded-xl border px-3 transition-all active:scale-[0.98] ${active ? 'border-[var(--theme-accent)]/60 bg-[color-mix(in_srgb,var(--theme-accent)_12%,transparent)] text-[var(--theme-text)]' : 'border-[var(--theme-border)] bg-[color-mix(in_srgb,var(--theme-text)_4%,transparent)] text-[var(--theme-text-secondary)] hover:bg-[color-mix(in_srgb,var(--theme-text)_7%,transparent)]'}`}
     >
       <span className="font-outfit text-[12px] font-semibold">{year}</span>
-      <span className={`font-outfit text-[10px] ${active ? 'text-white/55' : 'text-white/30'}`}>{count}</span>
+      <span className="font-outfit text-[10px] text-[var(--theme-text-secondary)]">{count}</span>
       {active && <Check size={13} className="text-[var(--theme-accent)]" />}
     </button>
   );
@@ -382,24 +382,31 @@ function FilterDrawer({
         .fd-backdrop-enter { animation: fd-backdrop-in  220ms ease forwards; }
         .fd-backdrop-exit  { animation: fd-backdrop-out 240ms ease forwards; }
         .fd-sheet-enter    { animation: fd-sheet-in  320ms cubic-bezier(0.32,0.72,0,1) forwards; }
-        .fd-sheet-exit     { animation: fd-sheet-out 260ms cubic-bezier(0.4,0,1,1) forwards; }
+        .fd-sheet-exit     { animation: fd-sheet-out 260ms cubic-bezier(0.4,0,1,1) forwards; pointer-events: none; }
+        @keyframes fd-dialog-in { from { opacity: 0; transform: translate(-50%, calc(-50% + 24px)); } to { opacity: 1; transform: translate(-50%, -50%); } }
+        @keyframes fd-dialog-out { from { opacity: 1; transform: translate(-50%, -50%); } to { opacity: 0; transform: translate(-50%, calc(-50% + 18px)); } }
+        @media (min-width: 640px) {
+          .history-filter-panel { top: 50%; bottom: auto; left: 50%; right: auto; width: min(92vw, 760px); border-bottom: 1px solid var(--theme-border) !important; border-radius: 24px !important; }
+          .history-filter-panel.fd-sheet-enter { animation: fd-dialog-in 260ms cubic-bezier(0.22,1,0.36,1) forwards; }
+          .history-filter-panel.fd-sheet-exit { animation: fd-dialog-out 200ms ease forwards; }
+        }
         .rating-range-input { appearance: none; -webkit-appearance: none; background: transparent; pointer-events: none; }
         .rating-range-input::-webkit-slider-runnable-track { height: 4px; background: transparent; }
         .rating-range-input::-moz-range-track { height: 4px; background: transparent; }
-        .rating-range-input::-webkit-slider-thumb { appearance: none; -webkit-appearance: none; width: 17px; height: 17px; margin-top: -6.5px; border: 2px solid #18181c; border-radius: 50%; background: var(--theme-accent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--theme-accent) 65%, white); pointer-events: auto; cursor: grab; }
-        .rating-range-input::-moz-range-thumb { width: 13px; height: 13px; border: 2px solid #18181c; border-radius: 50%; background: var(--theme-accent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--theme-accent) 65%, white); pointer-events: auto; cursor: grab; }
+        .rating-range-input::-webkit-slider-thumb { appearance: none; -webkit-appearance: none; width: 17px; height: 17px; margin-top: -6.5px; border: 2px solid var(--theme-surface); border-radius: 50%; background: var(--theme-accent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--theme-accent) 65%, white); pointer-events: auto; cursor: grab; }
+        .rating-range-input::-moz-range-thumb { width: 13px; height: 13px; border: 2px solid var(--theme-surface); border-radius: 50%; background: var(--theme-accent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--theme-accent) 65%, white); pointer-events: auto; cursor: grab; }
       `}</style>
 
       {/* Backdrop */}
       <div
-        className={`fixed inset-0 ${
+        className={`app-modal-backdrop fixed inset-0 ${
           isOpen
             ? 'pointer-events-auto fd-backdrop-enter'
             : hasOpened
               ? 'pointer-events-none fd-backdrop-exit'
               : 'pointer-events-none opacity-0'
         }`}
-        style={{ zIndex: UI_LAYERS.filterBackdrop, background: 'rgba(0,0,0,0.45)', backdropFilter: 'blur(4px)', WebkitBackdropFilter: 'blur(4px)' }}
+        style={{ zIndex: UI_LAYERS.filterBackdrop }}
         onClick={onClose}
         aria-hidden="true"
       />
@@ -413,7 +420,7 @@ function FilterDrawer({
         aria-labelledby="history-filter-title"
         aria-hidden={!isOpen}
         inert={!isOpen}
-        className={`fixed bottom-0 left-0 right-0 ${
+        className={`app-modal-panel history-filter-panel fixed bottom-0 left-0 right-0 rounded-t-[24px] border ${
           isOpen
             ? 'fd-sheet-enter'
             : hasOpened
@@ -422,11 +429,6 @@ function FilterDrawer({
         }`}
         style={{
           zIndex: UI_LAYERS.filterSheet,
-          borderRadius: '28px 28px 0 0',
-          background: 'rgba(18,18,22,0.94)',
-          backdropFilter: 'blur(36px)',
-          WebkitBackdropFilter: 'blur(32px)',
-          border: '1px solid rgba(255,255,255,0.08)',
           borderBottom: 'none',
           paddingBottom: 'env(safe-area-inset-bottom, 0px)',
           maxHeight: 'min(88dvh, 760px)',
@@ -439,20 +441,20 @@ function FilterDrawer({
       >
         {/* Drag handle */}
         <div onTouchStart={handleTouchStart} onTouchMove={handleTouchMove} onTouchEnd={handleTouchEnd} className="flex justify-center min-h-8 pt-3.5 pb-1 touch-none">
-          <div className="w-8 h-[3px] rounded-full" style={{ background: 'rgba(255,255,255,0.12)' }} />
+          <div className="w-8 h-[3px] rounded-full bg-[var(--theme-text)] opacity-20" />
         </div>
 
         <div className="flex items-center justify-between px-5 pb-4 pt-2 sm:px-7">
           <div>
-            <p className="font-outfit text-[10px] font-semibold uppercase tracking-[0.18em] text-white/40">Journal cinéma</p>
+            <p className="font-outfit text-[10px] font-semibold uppercase tracking-[0.18em] text-[var(--theme-text-secondary)] opacity-70">Journal cinéma</p>
             <div className="mt-1 flex items-baseline gap-2.5">
-              <h2 id="history-filter-title" className="font-outfit text-[22px] font-semibold tracking-tight text-white">Filtres</h2>
-              <span className="font-outfit text-[11px] text-white/40">{totalActive ? `${totalActive} sélection${totalActive > 1 ? 's' : ''}` : 'Affinez votre journal'}</span>
+              <h2 id="history-filter-title" className="font-outfit text-[22px] font-semibold tracking-tight text-[var(--theme-text)]">Filtres</h2>
+              <span className="font-outfit text-[11px] text-[var(--theme-text-secondary)]">{totalActive ? `${totalActive} sélection${totalActive > 1 ? 's' : ''}` : 'Affinez votre journal'}</span>
             </div>
           </div>
           <div className="flex items-center gap-2">
             {totalActive > 0 && (
-              <button type="button" onClick={onReset} className="rounded-full px-3 py-2 font-outfit text-[11px] font-medium text-[var(--theme-accent)] transition hover:bg-white/[0.06]">
+              <button type="button" onClick={onReset} className="rounded-full px-3 py-2 font-outfit text-[11px] font-medium text-[var(--theme-accent)] transition hover:bg-[color-mix(in_srgb,var(--theme-text)_6%,transparent)]">
                 Effacer
               </button>
             )}
@@ -460,7 +462,7 @@ function FilterDrawer({
               onClick={onClose}
               type="button"
               aria-label="Fermer les filtres"
-              className="flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/[0.06] text-white/70 transition hover:bg-white/10 active:scale-95"
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--theme-border)] bg-[color-mix(in_srgb,var(--theme-text)_6%,transparent)] text-[var(--theme-text-secondary)] transition hover:bg-[color-mix(in_srgb,var(--theme-text)_10%,transparent)] active:scale-95"
             >
               <X size={16} strokeWidth={2} />
             </button>
@@ -468,18 +470,18 @@ function FilterDrawer({
         </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-5 sm:px-7">
-          <section className="border-t border-white/[0.07] pt-5">
+          <section className="border-t border-[var(--theme-border)]/50 pt-5">
             <div className="mb-3">
-              <h3 className="font-outfit text-[13px] font-semibold text-white/90">Note</h3>
-              <p className="mt-1 font-outfit text-[10px] text-white/35">Afficher les séances dans cette plage · sur {ratingScale}</p>
+              <h3 className="font-outfit text-[13px] font-semibold text-[var(--theme-text)]">Note</h3>
+              <p className="mt-1 font-outfit text-[10px] text-[var(--theme-text-secondary)]">Afficher les séances dans cette plage · sur {ratingScale}</p>
             </div>
-            <div className="rounded-2xl border border-white/[0.08] bg-white/[0.035] px-4 pb-4 pt-3">
-              <div className="flex items-center justify-between font-outfit text-[12px] font-semibold text-white/80">
+            <div className="rounded-2xl border border-[var(--theme-border)] bg-[color-mix(in_srgb,var(--theme-text)_4%,transparent)] px-4 pb-4 pt-3">
+              <div className="flex items-center justify-between font-outfit text-[12px] font-semibold text-[var(--theme-text)]">
                 <span>{String(ratingRange[0]).replace('.', ',')}</span>
                 <span>{String(ratingRange[1]).replace('.', ',')}</span>
               </div>
               <div className="relative mx-2 mt-4 h-5">
-                <div className="absolute left-0 right-0 top-2 h-1 rounded-full bg-white/10" />
+                <div className="absolute left-0 right-0 top-2 h-1 rounded-full bg-[color-mix(in_srgb,var(--theme-text)_10%,transparent)]" />
                 <div className="absolute top-2 h-1 rounded-full bg-[var(--theme-accent)]" style={{ left: `${(ratingRange[0] / ratingScale) * 100}%`, right: `${100 - (ratingRange[1] / ratingScale) * 100}%` }} />
                 {[0, 1].map((boundIndex) => (
                   <input
@@ -501,34 +503,34 @@ function FilterDrawer({
                   />
                 ))}
               </div>
-              <div className="mt-1 flex justify-between font-outfit text-[9px] text-white/30"><span>0</span><span>{ratingScale}</span></div>
+              <div className="mt-1 flex justify-between font-outfit text-[9px] text-[var(--theme-text-secondary)]"><span>0</span><span>{ratingScale}</span></div>
             </div>
             {(ratingRange[0] !== 0 || ratingRange[1] !== ratingScale) && (
               <button type="button" onClick={() => setRatingRange([0, ratingScale])} className="mt-2 font-outfit text-[10px] font-medium text-[var(--theme-accent)]">Réinitialiser la plage</button>
             )}
           </section>
 
-          <section className="mt-6 border-t border-white/[0.07] pt-5">
+          <section className="mt-6 border-t border-[var(--theme-border)]/50 pt-5">
             <div className="mb-3 flex items-center justify-between">
-              <h3 className="font-outfit text-[13px] font-semibold text-white/90">Ordre des séances</h3>
+              <h3 className="font-outfit text-[13px] font-semibold text-[var(--theme-text)]">Ordre des séances</h3>
               <button
                 type="button"
                 aria-label={sortDirection === 'desc' ? 'Trier du plus ancien au plus récent' : 'Trier du plus récent au plus ancien'}
                 aria-pressed={sortDirection === 'asc'}
                 title={sortDirection === 'desc' ? 'Plus récentes d’abord' : 'Plus anciennes d’abord'}
                 onClick={() => setSortDirection((current) => current === 'desc' ? 'asc' : 'desc')}
-                className="flex h-8 w-8 items-center justify-center rounded-full border border-white/[0.1] bg-white/[0.045] text-[var(--theme-accent)] transition active:scale-90"
+                className="flex h-8 w-8 items-center justify-center rounded-full border border-[var(--theme-border)] bg-[color-mix(in_srgb,var(--theme-text)_5%,transparent)] text-[var(--theme-accent)] transition active:scale-90"
               >
                 {sortDirection === 'desc' ? <ArrowDown size={15} strokeWidth={2.2} /> : <ArrowUp size={15} strokeWidth={2.2} />}
               </button>
             </div>
           </section>
 
-          <section className="border-t border-white/[0.07] pt-5">
+          <section className="border-t border-[var(--theme-border)]/50 pt-5">
             <div className="mb-3 flex items-end justify-between gap-3">
               <div>
-                <h3 className="font-outfit text-[13px] font-semibold text-white/90">À la une</h3>
-                <p className="mt-1 font-outfit text-[10px] text-white/35">Sélectionnez un ou plusieurs critères</p>
+                <h3 className="font-outfit text-[13px] font-semibold text-[var(--theme-text)]">À la une</h3>
+                <p className="mt-1 font-outfit text-[10px] text-[var(--theme-text-secondary)]">Sélectionnez un ou plusieurs critères</p>
               </div>
             </div>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
@@ -545,18 +547,18 @@ function FilterDrawer({
           </section>
 
           {availableGenres.length > 0 && (
-            <section className="mt-6 border-t border-white/[0.07] pt-5">
+            <section className="mt-6 border-t border-[var(--theme-border)]/50 pt-5">
               <div className="mb-3 flex items-end justify-between gap-3">
                 <div>
-                  <h3 className="font-outfit text-[13px] font-semibold text-white/90">Genre</h3>
-                  <p className="mt-1 font-outfit text-[10px] text-white/35">Plusieurs choix possibles</p>
+                  <h3 className="font-outfit text-[13px] font-semibold text-[var(--theme-text)]">Genre</h3>
+                  <p className="mt-1 font-outfit text-[10px] text-[var(--theme-text-secondary)]">Plusieurs choix possibles</p>
                 </div>
                 {activeGenres.size > 0 && <span className="font-outfit text-[10px] text-[var(--theme-accent)]">{activeGenres.size} choisi{activeGenres.size > 1 ? 's' : ''}</span>}
               </div>
               {availableGenres.length > 8 && (
-                <label className="mb-3 flex h-10 items-center gap-2 rounded-xl border border-white/[0.08] bg-white/[0.035] px-3 text-white/40 focus-within:border-white/20">
+                <label className="mb-3 flex h-10 items-center gap-2 rounded-xl border border-[var(--theme-border)] bg-[color-mix(in_srgb,var(--theme-text)_4%,transparent)] px-3 text-[var(--theme-text-secondary)] focus-within:border-[var(--theme-accent)]">
                   <Search size={14} />
-                  <input value={genreQuery} onChange={(event) => setGenreQuery(event.target.value)} placeholder="Rechercher un genre" className="min-w-0 flex-1 bg-transparent font-outfit text-[12px] text-white outline-none placeholder:text-white/30" />
+                  <input value={genreQuery} onChange={(event) => setGenreQuery(event.target.value)} placeholder="Rechercher un genre" className="min-w-0 flex-1 bg-transparent font-outfit text-[12px] text-[var(--theme-text)] outline-none placeholder:text-[var(--theme-text-secondary)]" />
                 </label>
               )}
               <div className="flex flex-wrap gap-2">
@@ -568,24 +570,24 @@ function FilterDrawer({
                       type="button"
                       aria-pressed={active}
                       onClick={() => toggleGenre(genre)}
-                      className={`inline-flex min-h-9 items-center gap-2 rounded-xl border px-3 font-outfit text-[11px] font-medium transition active:scale-[0.98] ${active ? 'border-[var(--theme-accent)]/50 bg-[color-mix(in_srgb,var(--theme-accent)_12%,transparent)] text-white' : 'border-white/[0.08] bg-white/[0.035] text-white/65 hover:bg-white/[0.06]'}`}
+                      className={`inline-flex min-h-9 items-center gap-2 rounded-xl border px-3 font-outfit text-[11px] font-medium transition active:scale-[0.98] ${active ? 'border-[var(--theme-accent)]/50 bg-[color-mix(in_srgb,var(--theme-accent)_12%,transparent)] text-[var(--theme-text)]' : 'border-[var(--theme-border)] bg-[color-mix(in_srgb,var(--theme-text)_4%,transparent)] text-[var(--theme-text-secondary)] hover:bg-[color-mix(in_srgb,var(--theme-text)_7%,transparent)]'}`}
                     >
                       <span className="max-w-[12rem] truncate">{genre}</span>
-                      <span className={`text-[9px] ${active ? 'text-white/50' : 'text-white/30'}`}>{genreCounts[genre] || 0}</span>
+                      <span className="text-[9px] text-[var(--theme-text-secondary)]">{genreCounts[genre] || 0}</span>
                       {active && <Check size={12} className="text-[var(--theme-accent)]" />}
                     </button>
                   );
                 })}
-                {visibleGenres.length === 0 && <p className="py-2 font-outfit text-[11px] text-white/40">Aucun genre trouvé.</p>}
+                {visibleGenres.length === 0 && <p className="py-2 font-outfit text-[11px] text-[var(--theme-text-secondary)]">Aucun genre trouvé.</p>}
               </div>
             </section>
           )}
 
-          <section className="mt-6 border-t border-white/[0.07] pt-5">
+          <section className="mt-6 border-t border-[var(--theme-border)]/50 pt-5">
             <div className="mb-3 flex items-end justify-between gap-3">
               <div>
-                <h3 className="font-outfit text-[13px] font-semibold text-white/90">Année de séance</h3>
-                <p className="mt-1 font-outfit text-[10px] text-white/35">Plusieurs années possibles</p>
+                <h3 className="font-outfit text-[13px] font-semibold text-[var(--theme-text)]">Année de séance</h3>
+                <p className="mt-1 font-outfit text-[10px] text-[var(--theme-text-secondary)]">Plusieurs années possibles</p>
               </div>
               {activeYears.size > 0 && <span className="font-outfit text-[10px] text-[var(--theme-accent)]">{activeYears.size} choisie{activeYears.size > 1 ? 's' : ''}</span>}
             </div>
@@ -597,7 +599,7 @@ function FilterDrawer({
           </section>
         </div>
 
-        <div className="shrink-0 border-t border-white/[0.08] bg-[#121216]/95 px-5 pb-3 pt-3 backdrop-blur-xl sm:px-7">
+        <div className="shrink-0 border-t border-[var(--theme-border)] bg-[var(--theme-surface)] px-5 pb-3 pt-3 sm:px-7">
           <button
             type="button"
             onClick={onClose}
@@ -605,7 +607,7 @@ function FilterDrawer({
           >
             Afficher {resultCount} séance{resultCount === 1 ? '' : 's'}
           </button>
-          <p className="mt-2 text-center font-outfit text-[10px] text-white/30">sur {totalCount} au total</p>
+          <p className="mt-2 text-center font-outfit text-[10px] text-[var(--theme-text-secondary)]">sur {totalCount} au total</p>
         </div>
       </div>
     </>

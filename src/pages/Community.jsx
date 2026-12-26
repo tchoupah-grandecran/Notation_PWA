@@ -3,8 +3,8 @@ import { Check, Copy, Film, Share2, UserPlus, Users, X } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { CompareView } from '../components/CompareView';
 import { FeedGroup, FeedSkeleton } from '../components/FeedPost';
+import { ModalShell } from '../components/ModalShell';
 import { buildFeedGroups, withReaction } from '../communityStats';
-import { UI_LAYERS } from '../uiLayers';
 import { EmptyState, FriendAvatar, Skeleton } from '../components/communityUi';
 import {
   addFriendByCode,
@@ -246,15 +246,7 @@ function ShareModal({
     'flex min-h-11 items-center gap-2 rounded-lg border border-[var(--theme-border)] bg-[var(--theme-surface)] px-4 font-outfit text-[12px] font-semibold active:scale-[0.98] transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-accent)]';
 
   return (
-    <div className="fixed inset-0 flex items-center justify-center px-5 py-6" style={{ zIndex: UI_LAYERS.modal }}>
-      <div className="absolute inset-0 bg-black/60 backdrop-blur-md" aria-hidden="true" onClick={onClose} />
-      <div
-        ref={dialogRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="share-dialog-title"
-        className="relative max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-2xl border border-[var(--theme-border)] bg-[var(--theme-surface)] p-6 shadow-2xl sm:p-8"
-      >
+    <ModalShell onClose={onClose} closeOnEscape={false} panelRef={dialogRef} labelledBy="share-dialog-title" panelClassName="max-w-md p-6 sm:p-8">
         <div className="mb-6 flex items-start justify-between">
           <div className="text-left">
             <h3 id="share-dialog-title" className="font-outfit text-xl font-bold text-[var(--theme-text)]">Mes amis</h3>
@@ -421,8 +413,7 @@ function ShareModal({
             </div>
           </div>
         )}
-      </div>
-    </div>
+    </ModalShell>
   );
 }
 

@@ -25,6 +25,18 @@
   .history-header-search-open { width: calc(min(58vw, 280px) + 15px); }
 }
 
+.app-modal-backdrop {
+  background: rgba(0, 0, 0, 0.52);
+  backdrop-filter: blur(12px) saturate(115%);
+  -webkit-backdrop-filter: blur(12px) saturate(115%);
+}
+.app-modal-panel {
+  border-color: var(--theme-border);
+  background: var(--theme-surface);
+  color: var(--theme-text);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.28);
+}
+
 /* ─────────────────────────────────────────────────────────────────────────
    3. Local fonts
    ───────────────────────────────────────────────────────────────────────── */

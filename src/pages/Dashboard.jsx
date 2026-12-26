@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { SmartPoster } from '../components/SmartPoster';
 import { DataStateNotice } from '../components/DataStateNotice';
-import { UI_LAYERS } from '../uiLayers';
+import { ModalShell } from '../components/ModalShell';
 import {
   normalizeRatingScale,
   normalizeSession,
@@ -404,9 +404,7 @@ function CompareSelector({ dashView, dashValue, availableYears, availableMonthsR
   };
 
   return (
-    <div className="fixed inset-0 z-[200] flex flex-col justify-end">
-      <button type="button" aria-label="Fermer le choix des périodes" className="absolute inset-0 bg-black/55 backdrop-blur-[2px]" onClick={onClose} />
-      <section role="dialog" aria-modal="true" aria-labelledby="compare-selector-title" className="relative bg-[var(--theme-surface)] w-full rounded-t-[22px] flex flex-col border-t border-[var(--theme-border)] max-h-[82dvh]" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
+    <ModalShell onClose={onClose} labelledBy="compare-selector-title" zIndex={200} safeArea scrollable={false} panelClassName="max-w-lg max-h-[82dvh] flex flex-col">
         <div className="w-10 h-1 bg-[var(--theme-text)] opacity-15 rounded-full self-center mt-4 mb-4" />
         <div className="px-6 pb-4">
           <h2 id="compare-selector-title" className="font-galinoy italic text-[var(--theme-text)] text-[26px] leading-none">Préparer le duel</h2>
@@ -462,8 +460,7 @@ function CompareSelector({ dashView, dashValue, availableYears, availableMonthsR
             </div>
           </>
         )}
-      </section>
-    </div>
+    </ModalShell>
   );
 }
 
@@ -1283,16 +1280,7 @@ return (
           FILTER DRAWER (version v2, plus complète)
       ================================================================ */}
       {showFilter && (
-        <div className="fixed inset-0 flex flex-col justify-end" style={{ zIndex: UI_LAYERS.modal }}>
-          <div
-            className="absolute inset-0 bg-black/60 backdrop-blur-sm"
-            onClick={() => setShowFilter(false)}
-          />
-
-          <div
-            className="relative bg-[var(--theme-surface)] w-full rounded-t-[28px] p-5 pb-6 flex flex-col border-t border-[var(--theme-border)] max-h-[70vh]"
-            style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 1.5rem)' }}
-          >
+        <ModalShell onClose={() => setShowFilter(false)} labelledBy="dashboard-period-title" panelClassName="max-w-lg max-h-[80dvh] p-5 pb-[calc(env(safe-area-inset-bottom)+1.5rem)]">
             <div className="w-10 h-1 bg-[var(--theme-text)] opacity-10 rounded-full self-center mb-5" />
 
             <div className="flex justify-between items-center mb-5 px-2">
@@ -1300,7 +1288,7 @@ return (
                 <p className="font-outfit text-[9px] uppercase tracking-[.2em]" style={{ opacity: .4 }}>
                   Explorer ton historique
                 </p>
-                <h3 className="font-galinoy italic text-3xl">Timeline</h3>
+                <h3 id="dashboard-period-title" className="font-galinoy italic text-3xl">Timeline</h3>
               </div>
 
               <button
@@ -1359,8 +1347,7 @@ return (
                 </div>
               ))}
             </div>
-          </div>
-        </div>
+        </ModalShell>
       )}
 
       <main className="px-5 sm:px-8 pb-18">

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Search, X, Heart, LoaderCircle, ImagePlus, Check } from 'lucide-react';
 import { getProchainNumeroSeance, saveFilmToSheet, searchMovieByTitle } from '../api';
-import { UI_LAYERS } from '../uiLayers';
+import { ModalShell } from './ModalShell';
 
 const todayForInput = () => {
   const now = new Date();
@@ -159,8 +159,7 @@ export function ManualSessionModal({ token, spreadsheetId, ratingScale = 5, onCl
   };
 
   return (
-    <div className="fixed inset-0 flex items-end justify-center bg-black/70 backdrop-blur-sm sm:items-center sm:p-6" style={{ zIndex: UI_LAYERS.manualSessionModal }} onMouseDown={(event) => { if (event.target === event.currentTarget && !saving) onClose(); }}>
-      <section role="dialog" aria-modal="true" aria-labelledby="manual-session-title" className="relative max-h-[94dvh] w-full max-w-xl overflow-y-auto rounded-t-[30px] border border-[var(--theme-border)] bg-[var(--theme-surface)] px-5 pb-[calc(env(safe-area-inset-bottom)+24px)] pt-6 shadow-2xl sm:rounded-[30px] sm:px-8 sm:pt-8">
+    <ModalShell onClose={onClose} closeOnBackdrop={!saving} closeOnEscape={!saving} labelledBy="manual-session-title" safeArea={false} panelClassName="max-w-xl px-5 pb-[calc(env(safe-area-inset-bottom)+24px)] pt-6 sm:px-8 sm:pt-8">
         <button type="button" onClick={onClose} aria-label="Fermer" className="absolute right-5 top-5 flex h-11 w-11 items-center justify-center rounded-full text-[var(--theme-text-secondary)] hover:bg-[var(--theme-bg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-accent)]"><X size={18} /></button>
         <p className="font-outfit text-[9px] font-black uppercase tracking-[0.22em] text-[var(--theme-accent)]">Carnet de séances / ajout manuel</p>
         <h2 id="manual-session-title" className="mt-3 pr-12 font-outfit text-[24px] font-semibold leading-tight text-[var(--theme-text)]">Ajouter une séance</h2>
@@ -230,7 +229,6 @@ export function ManualSessionModal({ token, spreadsheetId, ratingScale = 5, onCl
           </button>
           <p className="mt-3 text-center font-outfit text-[10px] text-[var(--theme-text-secondary)]">Enregistrement dans ta base de séances</p>
         </form>
-      </section>
-    </div>
+    </ModalShell>
   );
 }
