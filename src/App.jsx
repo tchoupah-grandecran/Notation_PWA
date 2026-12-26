@@ -431,6 +431,7 @@ useEffect(() => { if (activeTab !== 'studio') lastTabRef.current = activeTab; },
         )}
         {activeTab === 'community' && (
           <Community
+            onHeaderTitle={setHeaderTitle}
             userName={prefs.userName}
             userAvatar={prefs.userAvatar}
             historyData={historyData}
@@ -438,7 +439,6 @@ useEffect(() => { if (activeTab !== 'studio') lastTabRef.current = activeTab; },
             inviteCode={friendInviteCode}
             onInviteConsumed={consumeFriendInvite}
             onHeaderRight={handleSetHeaderRight}
-            onHeaderTitle={setHeaderTitle}
           />
         )}
         {isStudioActive && (

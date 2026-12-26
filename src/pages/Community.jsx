@@ -737,9 +737,12 @@ export function Community({ userName, userAvatar, historyData, ratingScale, invi
     if (next) selectSubTab(next.id, options);
   };
 
-  useEffect(() => {
+useEffect(() => {
+  const frame = requestAnimationFrame(() => {
     onHeaderTitle?.(activeSubTab === 'compare' ? 'Comparaison' : 'Activité');
-  }, [activeSubTab, onHeaderTitle]);
+  });
+  return () => cancelAnimationFrame(frame);
+}, [activeSubTab, onHeaderTitle]);
 
   useEffect(() => {
     onHeaderRight?.(
