@@ -1366,7 +1366,7 @@ return (
       <main className="px-5 sm:px-8 pb-12">
         <section className="relative isolate -mx-5 flex min-h-[760px] flex-col justify-end overflow-visible px-5 pb-8 pt-[calc(var(--header-total-height,96px)+1.25rem)] text-[var(--theme-text)] sm:-mx-8 sm:min-h-[800px] sm:px-8 sm:pb-10">
           <div className="absolute inset-0 -z-10 bg-[var(--theme-bg)]" />
-          <div className="absolute inset-x-0 -z-10 mx-auto flex max-w-[760px] items-start justify-center overflow-visible px-3" style={{ top: 'calc(var(--header-total-height,96px) + .25rem)', height: '48%' }}>
+          <div className="absolute inset-x-0 -z-10 mx-auto flex max-w-[760px] items-end justify-center overflow-visible px-3" style={{ top: 'var(--header-total-height,96px)', height: '39%' }}>
             {introFilmEntries.map((film, index) => (
               <button
                 key={film.key}
@@ -1378,7 +1378,7 @@ return (
                   aspectRatio: '2 / 3',
                   transform: index === 0 ? 'rotate(-6deg)' : index === 2 ? 'rotate(6deg)' : 'none',
                   transformOrigin: 'bottom center',
-                  marginTop: index === 1 ? '0' : '2rem',
+                  marginTop: 0,
                   marginLeft: index === 1 ? '-1.5rem' : 0,
                   marginRight: index === 1 ? '-1.5rem' : 0,
                   zIndex: index === 1 ? 2 : 1,
