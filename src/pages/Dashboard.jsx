@@ -1373,7 +1373,7 @@ return (
                 type="button"
                 onClick={() => setSelectedFilm(film.latestRatedSession || film.latestSession)}
                 aria-label={'Ouvrir la fiche de ' + film.title}
-                className={`relative block flex-shrink-0 overflow-hidden rounded-md bg-[var(--theme-surface)] shadow-[0_16px_40px_rgba(0,0,0,.24)] ${index === 1 ? 'w-[48vw] max-w-[300px] self-start' : 'w-[32.4vw] max-w-[210px] self-start'}`}
+                className={`relative block flex-shrink-0 overflow-hidden rounded-md bg-[var(--theme-surface)] shadow-[0_16px_40px_rgba(0,0,0,.24)] ${index === 1 ? 'w-[48vw] max-w-[300px]' : 'w-[32.4vw] max-w-[210px]'}`}
                 style={{
                   aspectRatio: '2 / 3',
                   transform: index === 0 ? 'rotate(-6deg)' : index === 2 ? 'rotate(6deg)' : 'none',
