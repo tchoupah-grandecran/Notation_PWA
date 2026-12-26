@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { SmartPoster } from '../components/SmartPoster';
 import { DataStateNotice } from '../components/DataStateNotice';
 import { UI_LAYERS } from '../uiLayers';
@@ -6,7 +6,6 @@ import {
   normalizeRatingScale,
   normalizeSession,
   parseCinemaDate,
-  parseDurationMinutes,
   selectSessionsForPeriod,
   summarizeSessions,
 } from '../statsEngine';
@@ -42,7 +41,7 @@ export async function fetchTMDBPosterByTitle(titre) {
 // ─────────────────────────────────────────────
 // HELPERS
 // ─────────────────────────────────────────────
-const parseDuration = parseDurationMinutes;
+const formatCount = (value) => new Intl.NumberFormat('fr-FR').format(value || 0);
 
 const formatAvgDuration = (totalMins) => {
   if (!Number.isFinite(totalMins)) return '—';
@@ -80,10 +79,15 @@ const monthNames = [
 ];
 
 const formatPeriodLabel = (view, value) => {
-  if (view === 'year') return value;
+  if (view === 'year') {
+    const currentYear = String(new Date().getFullYear());
+    return String(value) === currentYear ? String(value) + ' · en cours' : value;
+  }
   if (view === 'month') {
     const [y, m] = value.split('-');
-    return `${monthNames[parseInt(m, 10) - 1]} ${y}`;
+    const label = monthNames[parseInt(m, 10) - 1] + ' ' + y;
+    const currentMonth = String(new Date().getFullYear()) + '-' + String(new Date().getMonth() + 1).padStart(2, '0');
+    return value === currentMonth ? label + ' · en cours' : label;
   }
   return 'Bilan Global';
 };
@@ -397,1596 +401,242 @@ function AnimatedBar({ pct, isAccent, height = 10 }) {
 // ─────────────────────────────────────────────
 // FOLDING DECK POSTERS
 // ─────────────────────────────────────────────
-function StackedPosters({ films, onSelectFilm }) {
-  const CARD_W = 86;
-  const CARD_H = 120;
-  const DEPLOYED_GAP = 72;
-  const STACKED_GAP = 6;
-
-  const scrollRef = useRef(null);
-  const [scrollX, setScrollX] = useState(0);
-
-  useEffect(() => {
-    const el = scrollRef.current;
-    if (!el) return;
-    const onScroll = () => setScrollX(el.scrollLeft);
-    el.addEventListener('scroll', onScroll, { passive: true });
-    return () => el.removeEventListener('scroll', onScroll);
-  }, []);
-
-  if (!films.length) return null;
-
-  const totalContentWidth = CARD_W + (films.length - 1) * DEPLOYED_GAP;
-  const maxThreshold = (films.length - 1) * (DEPLOYED_GAP - STACKED_GAP);
-  const trackWidth = totalContentWidth + maxThreshold;
-
-  return (
-    <div style={{ paddingLeft: 24, paddingRight: 24, paddingBottom: 8, paddingTop: 8 }}>
-      <div
-        ref={scrollRef}
-        style={{
-          overflowX: 'auto',
-          overflowY: 'hidden',
-          WebkitOverflowScrolling: 'touch',
-          scrollbarWidth: 'none',
-          msOverflowStyle: 'none',
-          height: CARD_H + 4,
-          position: 'relative',
-        }}
-      >
-        <div style={{ position: 'relative', width: trackWidth, height: CARD_H, flexShrink: 0 }}>
-          {films.map((film, i) => {
-            const baseLeft = i * DEPLOYED_GAP;
-            const stackedLeft = i * STACKED_GAP;
-            const threshold = baseLeft - stackedLeft;
-            const offset = Math.max(0, scrollX - threshold);
-
-            return (
-              <div
-                key={i}
-                style={{
-                  position: 'absolute',
-                  left: baseLeft,
-                  transform: `translate3d(${offset}px, 0, 0)`,
-                  top: 0,
-                  zIndex: i + 1,
-                  width: CARD_W,
-                  height: CARD_H,
-                  willChange: 'transform',
-                }}
-              >
-                <button
-                  onClick={() => onSelectFilm(film)}
-                  style={{
-                    width: CARD_W,
-                    height: CARD_H,
-                    display: 'block',
-                    borderRadius: 14,
-                    overflow: 'hidden',
-                    boxShadow: '3px 3px 10px rgba(0,0,0,0.30)',
-                    border: 'none',
-                    padding: 0,
-                    cursor: 'pointer',
-                    position: 'relative',
-                  }}
-                >
-                  <SmartPoster
-                    afficheInitiale={film.affiche}
-                    titre={film.titre}
-                    className="w-full h-full object-cover pointer-events-none"
-                    style={{ display: 'block', width: '100%', height: '100%' }}
-                  />
-                  <div
-                    style={{
-                      position: 'absolute',
-                      bottom: 0,
-                      left: 0,
-                      right: 0,
-                      height: 36,
-                      background: 'linear-gradient(to top, rgba(0,0,0,0.65), transparent)',
-                      borderBottomLeftRadius: 14,
-                      borderBottomRightRadius: 14,
-                      pointerEvents: 'none',
-                    }}
-                  >
-                    {film.note && (
-                      <span
-                        style={{
-                          position: 'absolute',
-                          bottom: 6,
-                          left: 8,
-                          fontSize: 11,
-                          color: 'white',
-                          fontFamily: 'Galinoy, serif',
-                          fontStyle: 'italic',
-                          lineHeight: 1,
-                          whiteSpace: 'nowrap',
-                          overflow: 'hidden',
-                          maxWidth: CARD_W - 16,
-                          display: 'block',
-                        }}
-                      >
-                        {String(film.note).replace('.', ',')}
-                      </span>
-                    )}
-                  </div>
-                </button>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-    </div>
-  );
-}
-
 // ─────────────────────────────────────────────
 // COMPARE SELECTOR SHEET
 // ─────────────────────────────────────────────
 function CompareSelector({ dashView, dashValue, availableYears, availableMonthsRaw, onConfirm, onClose }) {
-  const [selections, setSelections] = useState([]);
   const isGlobal = dashView === 'all';
-  const refLabel = formatPeriodLabel(dashView, dashValue);
-
-  const candidatePeriods = dashView === 'year'
-    ? availableYears.filter(y => y !== dashValue).map(y => ({ view: 'year', value: y, label: y }))
-    : dashView === 'month'
-      ? availableMonthsRaw.filter(m => m !== dashValue).map(m => ({ view: 'month', value: m, label: formatPeriodLabel('month', m) }))
-      : [];
-
-  const toggle = (value) => setSelections(prev => {
-    if (prev.includes(value)) return prev.filter(v => v !== value);
-    return prev.length < 2 ? [...prev, value] : prev;
-  });
+  const [periodType, setPeriodType] = useState(dashView === 'month' ? 'month' : 'year');
+  const [selectedValues, setSelectedValues] = useState([]);
+  const availablePeriods = periodType === 'year'
+    ? availableYears.map((value) => ({ value, label: formatPeriodLabel('year', value) }))
+    : availableMonthsRaw.map((value) => ({ value, label: formatPeriodLabel('month', value) }));
+  const requiredSelections = isGlobal ? 2 : 1;
+  const referenceLabel = formatPeriodLabel(dashView, dashValue);
+  const periods = availablePeriods.filter(({ value }) => isGlobal || periodType !== dashView || value !== dashValue);
+  const togglePeriod = (value) => setSelectedValues((current) => (
+    current.includes(value)
+      ? current.filter((item) => item !== value)
+      : current.length < requiredSelections
+        ? [...current, value]
+        : current
+  ));
+  const confirm = () => {
+    if (selectedValues.length !== requiredSelections) return;
+    const values = isGlobal ? selectedValues : [dashValue, selectedValues[0]];
+    onConfirm(values.map((value) => ({ view: periodType, value })));
+  };
 
   return (
-    <div className="fixed inset-0 z-[200] flex flex-col justify-end mb-12">
-      <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
-      <div className="relative bg-[var(--theme-surface)] w-full rounded-t-[24px] flex flex-col animate-in slide-in-from-bottom duration-300 shadow-[0_-10px_40px_rgba(0,0,0,0.5)] border-t border-[var(--theme-border)] max-h-[75vh]"
-           style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
-        <div className="w-10 h-1 bg-[var(--theme-text)] opacity-10 rounded-full self-center mt-4 mb-3" />
-        <div className="px-6 mb-4">
-          <h3 className="font-galinoy italic text-[var(--theme-text)] text-2xl leading-none">Comparer</h3>
-          <p className="font-outfit text-[var(--theme-text)] opacity-60 text-[13px] mt-1">Sélectionne jusqu'à deux autres périodes à mettre face à face.</p>
+    <div className="fixed inset-0 z-[200] flex flex-col justify-end">
+      <button type="button" aria-label="Fermer le choix des périodes" className="absolute inset-0 bg-black/55 backdrop-blur-[2px]" onClick={onClose} />
+      <section role="dialog" aria-modal="true" aria-labelledby="compare-selector-title" className="relative bg-[var(--theme-surface)] w-full rounded-t-[22px] flex flex-col border-t border-[var(--theme-border)] max-h-[82dvh]" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
+        <div className="w-10 h-1 bg-[var(--theme-text)] opacity-15 rounded-full self-center mt-4 mb-4" />
+        <div className="px-6 pb-4">
+          <h2 id="compare-selector-title" className="font-galinoy italic text-[var(--theme-text)] text-[26px] leading-none">Préparer le duel</h2>
+          <p className="font-outfit text-[var(--theme-text)] opacity-60 text-[13px] mt-2">
+            {isGlobal ? 'Choisis deux périodes de même durée.' : 'Choisis une période de même durée à mettre en regard.'}
+          </p>
         </div>
-        <div className="mx-6 mb-4 px-4 py-3 rounded-xl border border-[var(--theme-accent)]/40 bg-[var(--theme-accent)]/8 flex items-center gap-3">
-          <div className="w-2 h-2 rounded-full bg-[var(--theme-accent)] flex-shrink-0" />
-          <div>
-            <p className="font-outfit text-[10px] text-[var(--theme-text)] opacity-50 uppercase tracking-widest">Période de référence</p>
-            <p className="font-galinoy italic text-[var(--theme-accent)] text-lg leading-none mt-0.5">{refLabel}</p>
-          </div>
-        </div>
+
         {isGlobal ? (
-          <div className="px-6 pb-8">
-            <p className="font-outfit text-[var(--theme-text)] opacity-50 text-[14px] leading-relaxed">
-              La comparaison n'est pas disponible en Bilan Global. Sélectionne une année ou un mois.
-            </p>
-          </div>
-        ) : candidatePeriods.length === 0 ? (
-          <div className="px-6 pb-8">
-            <p className="font-outfit text-[var(--theme-text)] opacity-50 text-[14px]">Pas d'autres périodes disponibles.</p>
+          <div className="px-6 pb-4">
+            <div className="inline-flex border-b border-[var(--theme-border)]" role="tablist" aria-label="Type de période">
+              {[['year', 'Années'], ['month', 'Mois']].map(([value, label]) => (
+                <button key={value} type="button" role="tab" aria-selected={periodType === value} onClick={() => { setPeriodType(value); setSelectedValues([]); }} className="px-4 py-2.5 font-outfit text-[14px] border-b-2 -mb-px" style={{ borderColor: periodType === value ? 'var(--theme-accent)' : 'transparent', color: periodType === value ? 'var(--theme-text)' : 'color-mix(in srgb, var(--theme-text) 50%, transparent)' }}>
+                  {label}
+                </button>
+              ))}
+            </div>
           </div>
         ) : (
+          <div className="mx-6 mb-4 px-4 py-3 border-l-2" style={{ borderColor: 'var(--compare-coral)' }}>
+            <p className="font-outfit text-[11px] opacity-50">Période de référence</p>
+            <p className="font-outfit font-semibold text-[15px] mt-0.5">{referenceLabel}</p>
+          </div>
+        )}
+
+        {periods.length < requiredSelections ? (
+          <p className="px-6 pb-8 font-outfit text-[14px] opacity-55">
+            {isGlobal
+              ? 'Il faut au moins deux périodes de même durée pour lancer un duel.'
+              : 'Aucune autre période disponible pour ce type de comparaison.'}
+          </p>
+        ) : (
           <>
-            <div className="overflow-y-auto scrollbar-hide flex flex-col px-6 gap-2 mb-4 flex-1">
-              {candidatePeriods.map(({ value, label }) => {
-                const active = selections.includes(value);
-                return (
-                  <button key={value} onClick={() => toggle(value)} disabled={!active && selections.length >= 2}
-                          className="flex items-center gap-3 py-3 px-4 rounded-xl text-left transition-all active:scale-[0.98]"
-                          style={{
-                            backgroundColor: active ? 'color-mix(in srgb, var(--theme-accent) 12%, transparent)' : 'color-mix(in srgb, var(--theme-text) 5%, transparent)',
-                            border: active ? '1px solid color-mix(in srgb, var(--theme-accent) 40%, transparent)' : '1px solid transparent',
-                          }}>
-                    <div className="w-5 h-5 rounded-full border-2 flex items-center justify-center flex-shrink-0 transition-all"
-                         style={{ borderColor: active ? 'var(--theme-accent)' : 'color-mix(in srgb, var(--theme-text) 25%, transparent)', backgroundColor: active ? 'var(--theme-accent)' : 'transparent' }}>
-                      {active && <svg width="10" height="10" viewBox="0 0 10 10" fill="none"><path d="M2 5l2.5 2.5 3.5-4" stroke="var(--theme-bg)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>}
-                    </div>
-                    <span className="font-outfit text-[var(--theme-text)] text-[15px]" style={{ opacity: active ? 1 : 0.6 }}>{label}</span>
-                  </button>
-                );
-              })}
+            <div className="overflow-y-auto scrollbar-hide px-6 pb-3 flex-1">
+              <div className="divide-y border-y" style={{ borderColor: 'color-mix(in srgb, var(--theme-border) 55%, transparent)' }}>
+                {periods.map(({ value, label }) => {
+                  const active = selectedValues.includes(value);
+                  return (
+                    <button key={value} type="button" aria-pressed={active} onClick={() => togglePeriod(value)} className="w-full min-h-12 flex items-center justify-between gap-4 py-3 text-left">
+                      <span className="font-outfit text-[15px]" style={{ opacity: active ? 1 : .72 }}>{label}</span>
+                      <span aria-hidden="true" className="w-5 h-5 rounded-full border flex items-center justify-center flex-shrink-0" style={{ borderColor: active ? 'var(--theme-accent)' : 'color-mix(in srgb, var(--theme-text) 28%, transparent)', backgroundColor: active ? 'var(--theme-accent)' : 'transparent', color: 'var(--theme-bg)' }}>
+                        {active ? '✓' : ''}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-            <div className="px-6 pb-6 pt-2">
-              <button onClick={() => selections.length > 0 && onConfirm(selections)}
-                      disabled={selections.length === 0}
-                      className="w-full py-3.5 font-outfit text-[15px] font-bold rounded-full transition-all active:scale-95"
-                      style={{
-                        backgroundColor: selections.length > 0 ? 'var(--theme-accent)' : 'color-mix(in srgb, var(--theme-text) 10%, transparent)',
-                        color: selections.length > 0 ? 'var(--theme-bg)' : 'color-mix(in srgb, var(--theme-text) 30%, transparent)',
-                        cursor: selections.length > 0 ? 'pointer' : 'not-allowed',
-                      }}>
-                {selections.length === 0 ? 'Choisis une période' : `Comparer ${selections.length + 1} période${selections.length > 0 ? 's' : ''}`}
+            <div className="px-6 pt-3 pb-5">
+              <button type="button" onClick={confirm} disabled={selectedValues.length !== requiredSelections} className="w-full min-h-12 px-5 font-outfit text-[14px] font-semibold transition-colors" style={{ backgroundColor: selectedValues.length === requiredSelections ? 'var(--theme-accent)' : 'color-mix(in srgb, var(--theme-text) 9%, transparent)', color: selectedValues.length === requiredSelections ? 'var(--theme-bg)' : 'color-mix(in srgb, var(--theme-text) 38%, transparent)' }}>
+                {selectedValues.length === requiredSelections ? 'Lancer le duel' : isGlobal ? 'Choisis deux périodes' : 'Choisis la période comparée'}
               </button>
             </div>
           </>
         )}
-      </div>
+      </section>
     </div>
   );
 }
 
-// ─────────────────────────────────────────────
-// COMPARE VIEW — CINEMA STORY
-// ─────────────────────────────────────────────
-
 function CompareView({ allMetrics, onClose, setSelectedFilm, ratingScale = 5 }) {
-  const [mounted, setMounted] = useState(false);
-  const [activeMetric, setActiveMetric] = useState('films');
-  const [posterPeriod, setPosterPeriod] = useState(0);
+  const first = allMetrics[0];
+  const second = allMetrics[1];
+  if (!first || !second) return null;
 
-  useEffect(() => {
-    const timer = setTimeout(() => setMounted(true), 80);
-
-    return () => clearTimeout(timer);
-  }, []);
-
-  const palette = [
-    'var(--compare-coral)',
-    'var(--compare-blue)',
-    'var(--compare-yellow)',
-  ];
-
-  const reference = allMetrics[0];
-  const secondary = allMetrics[1];
-  const periodCount = allMetrics.length;
-  const periodWord = periodCount === 2 ? 'Deux périodes' : `${periodCount} périodes`;
-  const storyWord = periodCount === 2 ? 'Deux histoires.' : `${periodCount} chapitres.`;
-
-  const maxFilms = Math.max(
-    ...allMetrics.map((m) => m.totalFilms),
-    1
-  );
-
-  const maxDuration = Math.max(
-    ...allMetrics.map((m) => m.avgDuration),
-    1
-  );
-
-  const totalComparedFilms = allMetrics.reduce(
-    (sum, m) => sum + m.totalFilms,
-    0
-  );
-
-  const first = reference;
-  const second = secondary;
-
-  const filmsDelta =
-    second && first
-      ? second.totalFilms - first.totalFilms
-      : 0;
-
-  const noteDelta =
-    second && first && Number.isFinite(second.avgNote) && Number.isFinite(first.avgNote)
-      ? second.avgNote - first.avgNote
-      : null;
-
-  const durationDelta =
-    second && first && Number.isFinite(second.avgDuration) && Number.isFinite(first.avgDuration)
-      ? second.avgDuration - first.avgDuration
-      : null;
-
-  const formatDelta = (value, suffix = '') => {
-    if (value === 0) return 'même niveau';
-
-    return `${value > 0 ? '+' : ''}${value}${suffix}`;
+  const periodColors = ['var(--compare-coral)', 'var(--compare-blue)'];
+  const periods = [first, second];
+  const formatNumber = (value) => new Intl.NumberFormat('fr-FR').format(value || 0);
+  const formatRating = (value) => Number.isFinite(value) ? value.toFixed(1).replace('.', ',') + ' / ' + ratingScale : '—';
+  const formatDuration = (value) => Number.isFinite(value) ? Math.floor(value / 60) + ' h ' + String(value % 60).padStart(2, '0') : '—';
+  const genreRows = [...new Set([...first.summary.genreCounts.slice(0, 5).map((item) => item.name), ...second.summary.genreCounts.slice(0, 5).map((item) => item.name)])]
+    .map((name) => ({ name, first: first.summary.genreCounts.find((item) => item.name === name)?.count || 0, second: second.summary.genreCounts.find((item) => item.name === name)?.count || 0 }))
+    .sort((a, b) => b.first + b.second - a.first - a.second).slice(0, 5);
+  const maxGenre = Math.max(...genreRows.flatMap((row) => [row.first, row.second]), 1);
+  const collectTimeline = (metric) => {
+    const byLabel = new Map();
+    metric.filmsByMonth.forEach((item) => byLabel.set(item.label, (byLabel.get(item.label) || 0) + item.count));
+    return byLabel;
   };
+  const timelineA = collectTimeline(first);
+  const timelineB = collectTimeline(second);
+  const timelineRows = [...new Set([...timelineA.keys(), ...timelineB.keys()])].map((label) => ({ label, first: timelineA.get(label) || 0, second: timelineB.get(label) || 0 }));
+  const maxTimeline = Math.max(...timelineRows.flatMap((row) => [row.first, row.second]), 1);
+  const favoritesFor = (metric) => metric.summary.uniqueFilms.filter((film) => film.anyFavorite).sort((a, b) => (b.highestRating ?? -1) - (a.highestRating ?? -1)).slice(0, 4);
 
-  const formatDuration = (minutes) => {
-    if (!Number.isFinite(minutes) || minutes <= 0) return '—';
-    const hours = Math.floor(minutes / 60);
-    const mins = minutes % 60;
-
-    return `${hours}h${String(mins).padStart(2, '0')}`;
-  };
-
-  const Donut = ({
-    vo,
-    vf,
-    colorA,
-    colorB,
-    size = 220,
-  }) => {
-    const radius = 78;
-    const circumference = 2 * Math.PI * radius;
-
-    const voLength =
-      Number.isFinite(vo) ? circumference * (vo / 100) : 0;
-
-    const vfLength =
-      Number.isFinite(vf) ? circumference * (vf / 100) : 0;
-
-    return (
-      <div
-        className="relative"
-        style={{
-          width: size,
-          height: size,
-        }}
-      >
-        <svg
-          width={size}
-          height={size}
-          viewBox="0 0 200 200"
-          className="-rotate-90"
-        >
-          <circle
-            cx="100"
-            cy="100"
-            r={radius}
-            fill="none"
-            stroke="rgba(0,0,0,.08)"
-            strokeWidth="28"
-          />
-
-          <circle
-            cx="100"
-            cy="100"
-            r={radius}
-            fill="none"
-            stroke={colorA}
-            strokeWidth="28"
-            strokeDasharray={`${voLength} ${circumference}`}
-            strokeLinecap="butt"
-          />
-
-          <circle
-            cx="100"
-            cy="100"
-            r={radius}
-            fill="none"
-            stroke={colorB}
-            strokeWidth="28"
-            strokeDasharray={`${vfLength} ${circumference}`}
-            strokeDashoffset={-voLength}
-            strokeLinecap="butt"
-          />
-        </svg>
-
-        <div className="absolute inset-0 flex flex-col items-center justify-center">
-          <span
-            className="compare-story-number"
-            style={{
-              fontSize: 42,
-              color: 'var(--compare-ink)',
-            }}
-          >
-            {vo}%
-          </span>
-
-          <span
-            className="font-outfit text-[11px] uppercase tracking-[.16em]"
-            style={{
-              color: 'var(--compare-ink)',
-              opacity: .45,
-            }}
-          >
-            VO
-          </span>
-        </div>
-      </div>
-    );
-  };
-
-  const EvolutionChart = ({ metric }) => {
-    const values = metric.evolution || [];
-
-    if (!values.length) return null;
-
-    const width = 700;
-    const height = 220;
-    const padding = 24;
-
-    const max =
-      Math.max(
-        ...values.map((v) =>
-          activeMetric === 'films'
-            ? v.value
-            : v.note
-        ),
-        1
-      );
-
-    const points = values.map((item, index) => {
-      const x =
-        padding +
-        (index /
-          Math.max(values.length - 1, 1)) *
-          (width - padding * 2);
-
-      const value =
-        activeMetric === 'films'
-          ? item.value
-          : item.note;
-
-      const y =
-        height -
-        padding -
-        (value / max) *
-          (height - padding * 2);
-
-      return {
-        x,
-        y,
-        value,
-        label: item.label,
-      };
-    });
-
-    const path = points
-      .map((point, index) =>
-        `${index === 0 ? 'M' : 'L'} ${point.x} ${point.y}`
-      )
-      .join(' ');
-
-    return (
-      <div className="w-full overflow-hidden">
-        <svg
-          viewBox={`0 0 ${width} ${height}`}
-          className="w-full h-auto"
-          preserveAspectRatio="none"
-        >
-          {[0, .25, .5, .75, 1].map((line) => (
-            <line
-              key={line}
-              x1={padding}
-              x2={width - padding}
-              y1={
-                height -
-                padding -
-                line *
-                  (height - padding * 2)
-              }
-              y2={
-                height -
-                padding -
-                line *
-                  (height - padding * 2)
-              }
-              stroke="currentColor"
-              opacity=".10"
-            />
-          ))}
-
-          <path
-            d={path}
-            fill="none"
-            stroke="var(--compare-coral)"
-            strokeWidth="4"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            style={{
-              strokeDasharray: 1200,
-              strokeDashoffset: mounted ? 0 : 1200,
-              transition:
-                'stroke-dashoffset 1.2s cubic-bezier(.2,.8,.2,1)',
-            }}
-          />
-
-          {points.map((point, index) => (
-            <g key={index}>
-              <circle
-                cx={point.x}
-                cy={point.y}
-                r="6"
-                fill="var(--compare-paper)"
-                stroke="var(--compare-coral)"
-                strokeWidth="3"
-              />
-
-              {index % Math.max(
-                1,
-                Math.floor(values.length / 6)
-              ) === 0 && (
-                <text
-                  x={point.x}
-                  y={height - 2}
-                  textAnchor="middle"
-                  fontSize="11"
-                  fill="currentColor"
-                  opacity=".45"
-                  fontFamily="Outfit"
-                >
-                  {point.label}
-                </text>
-              )}
-            </g>
-          ))}
-        </svg>
-      </div>
-    );
-  };
-
-  const RatingBars = ({ metric, color }) => {
-    const distribution =
-      metric.ratingDistribution || [];
-
-    const max =
-      Math.max(
-        ...distribution.map((x) => x.count),
-        1
-      );
-
-    return (
-      <div className="flex items-end gap-2 h-[190px]">
-        {distribution.map((item) => (
-          <div
-            key={item.rating}
-            className="flex-1 h-full flex flex-col justify-end items-center gap-2"
-          >
-            <span
-              className="font-outfit text-[11px]"
-              style={{ opacity: .55 }}
-            >
-              {item.count}
-            </span>
-
-            <div
-              className="w-full rounded-t-[10px]"
-              style={{
-                height: `${Math.max(
-                  8,
-                  (item.count / max) * 125
-                )}px`,
-                backgroundColor: color,
-                opacity: .85,
-                transformOrigin: 'bottom',
-                transform: mounted
-                  ? 'scaleY(1)'
-                  : 'scaleY(0)',
-                transition:
-                  `transform .65s cubic-bezier(.2,.8,.2,1) ${item.rating * 70}ms`,
-              }}
-            />
-
-            <span
-              className="font-galinoy italic text-[20px]"
-              style={{ color }}
-            >
-              {item.rating}
-            </span>
+  const PairedStat = ({ label, values, details = [] }) => (
+    <div className="border-t py-4" style={{ borderColor: 'color-mix(in srgb, var(--theme-border) 55%, transparent)' }}>
+      <p className="font-outfit text-[12px] opacity-55 mb-3">{label}</p>
+      <div className="grid grid-cols-2">
+        {values.map((value, index) => (
+          <div key={index} className={index === 0 ? 'pr-3' : 'pl-3 border-l'} style={{ borderColor: 'color-mix(in srgb, var(--theme-border) 55%, transparent)' }}>
+            <p className="font-galinoy italic leading-none text-[clamp(25px,7vw,42px)]" style={{ color: periodColors[index] }}>{value}</p>
+            {details[index] && <p className="font-outfit text-[11px] leading-snug opacity-55 mt-2">{details[index]}</p>}
           </div>
         ))}
       </div>
-    );
-  };
+    </div>
+  );
 
-  const PosterStrip = ({ metric, color, reversed = false }) => {
-    const films = metric.films || [];
-
-    if (!films.length) {
-      return (
-        <div
-          className="font-outfit text-sm"
-          style={{ opacity: .45 }}
-        >
-          Aucune affiche disponible.
-        </div>
-      );
-    }
-
-    const visible = films.slice(
-      posterPeriod * 8,
-      posterPeriod * 8 + 8
-    );
-
+  const PeriodPosters = ({ metric }) => {
+    const films = favoritesFor(metric);
     return (
-      <div className="relative">
-        <div className="flex gap-3 overflow-hidden">
-          {visible.map((film, index) => (
-            <button
-              key={`${film.titre}-${index}`}
-              type="button"
-              onClick={() =>
-                typeof setSelectedFilm !== 'undefined' &&
-                setSelectedFilm(film)
-              }
-              className="compare-story-poster flex-shrink-0 w-[78px] sm:w-[92px] aspect-[2/3] rounded-[10px] overflow-hidden"
-              style={{
-                transform:
-                  index % 2 === 0
-                    ? 'rotate(-2deg)'
-                    : 'rotate(2deg)',
-                background: color,
-              }}
-            >
-              <SmartPoster
-                afficheInitiale={film.affiche}
-                titre={film.titre}
-                className="w-full h-full object-cover"
-              />
-            </button>
-          ))}
-        </div>
-
-        {films.length > 8 && (
-          <div className="flex justify-between items-center mt-5">
-            <span
-              className="font-outfit text-[11px]"
-              style={{ opacity: .45 }}
-            >
-              {Math.min(
-                posterPeriod * 8 + 1,
-                films.length
-              )}
-              –{Math.min(
-                posterPeriod * 8 + 8,
-                films.length
-              )}{' '}
-              / {films.length}
-            </span>
-
-            <button
-              type="button"
-              onClick={() =>
-                setPosterPeriod((value) =>
-                  (value + 1) *
-                    8 >= films.length
-                    ? 0
-                    : value + 1
-                )
-              }
-              className="font-outfit text-[11px] font-bold uppercase tracking-wider"
-              style={{ color }}
-            >
-              Voir la suite →
-            </button>
+      <div className="min-w-0">
+        <p className="font-outfit text-[11px] opacity-55 mb-3">{metric.summary.favoriteUniqueFilmCount} film{metric.summary.favoriteUniqueFilmCount === 1 ? '' : 's'} de cœur</p>
+        {films.length ? (
+          <div className="grid grid-cols-2 gap-2">
+            {films.map((film) => (
+              <button key={film.key} type="button" onClick={() => setSelectedFilm?.(film.latestRatedSession || film.latestSession)} className="min-w-0 text-left" aria-label={'Ouvrir la fiche de ' + film.title}>
+                <div className="aspect-[2/3] overflow-hidden bg-[var(--theme-surface)]">
+                  <SmartPoster afficheInitiale={film.poster} titre={film.title} className="w-full h-full object-cover" />
+                </div>
+                <span className="block font-outfit text-[10px] leading-tight mt-1.5 line-clamp-2">{film.title}</span>
+              </button>
+            ))}
           </div>
-        )}
+        ) : <p className="font-outfit text-[12px] opacity-45">Aucun coup de cœur enregistré.</p>}
       </div>
     );
   };
 
   return (
-    <div
-      className="fixed inset-0 z-[300] flex flex-col"
-      style={{
-        backgroundColor: 'var(--compare-paper)',
-        color: 'var(--compare-ink)',
-      }}
-    >
-      {/* HEADER */}
-
-      <header
-        className="flex-shrink-0 px-5 sm:px-8 pt-[calc(env(safe-area-inset-top)+1rem)] pb-4 flex items-center justify-between border-b"
-        style={{
-          borderColor: 'rgba(0,0,0,.10)',
-        }}
-      >
-        <div className="flex items-center gap-3">
-          <button
-            onClick={onClose}
-            className="w-10 h-10 rounded-full flex items-center justify-center"
-            style={{
-              backgroundColor: 'rgba(0,0,0,.06)',
-            }}
-          >
-            <svg
-              width="18"
-              height="18"
-              viewBox="0 0 18 18"
-              fill="none"
-            >
-              <path
-                d="M11 4L6 9l5 5"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-              />
-            </svg>
-          </button>
-
-          <div>
-            <p
-              className="font-outfit text-[9px] uppercase tracking-[.18em]"
-              style={{ opacity: .4 }}
-            >
-              Grand Écran · Comparaison
-            </p>
-
-            <h2
-              className="font-galinoy italic text-[24px] leading-none"
-            >
-              {periodWord}.
-            </h2>
-          </div>
+    <div className="fixed inset-0 z-[300] flex flex-col bg-[var(--theme-bg)] text-[var(--theme-text)]" role="dialog" aria-modal="true" aria-labelledby="period-duel-title">
+      <header className="flex-shrink-0 px-4 sm:px-7 pt-[calc(env(safe-area-inset-top)+.75rem)] pb-3 border-b" style={{ borderColor: 'color-mix(in srgb, var(--theme-border) 55%, transparent)' }}>
+        <div className="flex items-center justify-between gap-3">
+          <button type="button" onClick={onClose} className="min-h-10 px-2 font-outfit text-[13px] font-medium" aria-label="Retour au Bilan">‹ <span className="ml-1">Bilan</span></button>
+          <h1 id="period-duel-title" className="font-galinoy italic text-[25px] leading-none">Le comparatif</h1>
+          <span className="w-[54px]" aria-hidden="true" />
         </div>
-
-        <div
-          className="font-outfit text-[10px] uppercase tracking-wider text-right"
-          style={{ opacity: .45 }}
-        >
-          {allMetrics.length} périodes
+        <div className="grid grid-cols-2 mt-4">
+          {periods.map((metric, index) => (
+            <div key={metric.label} className={index === 0 ? 'pr-3' : 'pl-3 border-l'} style={{ borderColor: 'color-mix(in srgb, var(--theme-border) 55%, transparent)' }}>
+              <span className="inline-block w-2 h-2 rounded-full mr-1.5 align-middle" style={{ backgroundColor: periodColors[index] }} />
+              <span className="font-outfit text-[13px] font-semibold">{metric.label}</span>
+              <p className="font-outfit text-[10px] opacity-45 mt-1">{index === 0 ? 'Référence' : 'Période comparée'}</p>
+            </div>
+          ))}
         </div>
       </header>
 
-      {/* STORY */}
+      <main className="flex-1 overflow-y-auto scrollbar-hide">
+        <section className="px-4 sm:px-7 pt-6 pb-3">
+          <p className="font-outfit text-[12px] opacity-55 mb-2">Le face-à-face</p>
+          <PairedStat label="Séances" values={periods.map((metric) => formatNumber(metric.sessionCount))} details={periods.map((metric) => formatNumber(metric.uniqueFilmCount) + ' films uniques')} />
+          <PairedStat label="Revisionnages" values={periods.map((metric) => formatCount(metric.rewatchSessionCount))} details={periods.map((metric) => formatNumber(metric.rewatchedFilmCount) + ' films revus')} />
+        </section>
 
-      <main
-        className="flex-1 overflow-y-auto scrollbar-hide compare-story"
-        style={{
-          paddingBottom:
-            'calc(env(safe-area-inset-bottom) + 3rem)',
-        }}
-      >
-
-        {/* ─────────────────────────────
-            01 — INTRO
-        ───────────────────────────── */}
-
-        <section
-          className="compare-story-section px-6 sm:px-10 pt-12 pb-16"
-          style={{
-            background:
-              'linear-gradient(135deg, #F5F0E8 0%, #F8D9D1 100%)',
-          }}
-        >
-          <div className="compare-story-noise" />
-
-          <div className="relative z-10 max-w-[900px] mx-auto">
-
-            <p
-              className="font-outfit text-[11px] uppercase tracking-[.22em] mb-5"
-              style={{ opacity: .45 }}
-            >
-              Ton récap cinéma · {periodCount} périodes
-            </p>
-
-            <h1
-              className="font-galinoy italic leading-[.9]"
-              style={{
-                fontSize:
-                  'clamp(4.5rem, 17vw, 10rem)',
-                letterSpacing: '-.07em',
-              }}
-            >
-              {periodWord}.
-              <br />
-              <span style={{ color: palette[0] }}>
-                Une même passion.
-              </span>
-            </h1>
-
-            <div className="mt-10 grid grid-cols-1 min-[520px]:grid-cols-2 lg:grid-cols-3 gap-4">
-              {allMetrics.map((metric, index) => (
-                <div
-                  key={metric.label}
-                  className="relative p-5 sm:p-7 min-h-[150px] sm:min-h-[190px] flex flex-col justify-between"
-                  style={{
-                    backgroundColor:
-                      palette[index] || palette[2],
-                    color:
-                      index === 2
-                        ? 'var(--compare-ink)'
-                        : '#fff',
-                    transform:
-                      index % 2 === 0
-                        ? 'rotate(-1deg)'
-                        : 'rotate(1deg)',
-                  }}
-                >
-                  <span
-                    className="font-outfit text-[10px] uppercase tracking-[.18em]"
-                    style={{ opacity: .7 }}
-                  >
-                    {index === 0
-                      ? 'Référence'
-                      : `Comparaison ${index}`}
-                  </span>
-
-                  <div>
-                    <div
-                      className="compare-story-number leading-none"
-                      style={{ fontSize: 'clamp(4rem,12vw,7rem)' }}
-                    >
-                      {metric.totalFilms}
-                    </div>
-
-                    <div className="font-outfit text-[13px] font-semibold">
-                      séances · {metric.label}
-                    </div>
-                    <p className="mt-1 font-outfit text-[11px] text-[var(--theme-text-secondary)]">{metric.uniqueFilmCount} films uniques</p>
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            <p
-              className="font-outfit text-[18px] sm:text-[21px] leading-[1.35] mt-12 max-w-[600px]"
-            >
-              {periodCount === 2
-                ? 'Même passion, mais pas forcément le même rythme.'
-                : `${periodCount} périodes, ${allMetrics.reduce((sum, metric) => sum + metric.totalFilms, 0)} séances au total. Voici les temps forts de ton parcours.`}
-              <span style={{ color: palette[0], fontWeight: 800 }}>
-                {' '}{periodCount === 2 ? 'Regardons ce qui change.' : 'Chaque période a son chapitre.'}
-              </span>
-            </p>
+        <section className="px-4 sm:px-7 py-7 border-y" style={{ borderColor: 'color-mix(in srgb, var(--theme-border) 45%, transparent)', backgroundColor: 'color-mix(in srgb, var(--theme-text) 2%, transparent)' }}>
+          <div className="flex items-baseline justify-between gap-3 mb-4">
+            <h2 className="font-galinoy italic text-[25px] leading-none">Les films qui restent</h2>
+            <span className="font-outfit text-[10px] opacity-45">Notes</span>
+          </div>
+          <PairedStat label="Note moyenne des séances notées" values={periods.map((metric) => formatRating(metric.avgNote))} details={periods.map((metric) => formatNumber(metric.ratedSessionCount) + ' séances notées')} />
+          <div className="grid grid-cols-2 mt-5">
+            {periods.map((metric, index) => <div key={metric.label} className={index === 0 ? 'pr-3' : 'pl-3 border-l'} style={{ borderColor: 'color-mix(in srgb, var(--theme-border) 55%, transparent)' }}><PeriodPosters metric={metric} /></div>)}
           </div>
         </section>
 
-
-        {/* ─────────────────────────────
-            02 — RYTHME
-        ───────────────────────────── */}
-
-        <section
-          className="compare-story-section px-6 sm:px-10 py-16"
-          style={{
-            backgroundColor: '#1D2235',
-            color: '#FFF8EF',
-          }}
-        >
-          <div className="max-w-[900px] mx-auto">
-
-            <div className="flex items-end justify-between gap-6 mb-10">
-              <div>
-                <p
-                  className="font-outfit text-[10px] uppercase tracking-[.2em] mb-3"
-                  style={{
-                    color: palette[2],
-                  }}
-                >
-                  02 · Le rythme
-                </p>
-
-                <h2
-                  className="font-galinoy italic text-[clamp(3rem,10vw,6rem)] leading-[.9]"
-                >
-                  Ça défile.
-                </h2>
-              </div>
-
-              <div
-                className="hidden sm:block font-outfit text-right text-[12px]"
-                style={{ opacity: .55 }}
-              >
-                Séances vues
-                <br />
-                au fil du temps
-              </div>
-            </div>
-
-            <div
-              className="p-5 sm:p-8 rounded-[24px]"
-              style={{
-                backgroundColor: 'rgba(255,255,255,.06)',
-              }}
-            >
-              <div className="flex gap-2 mb-7">
-                {[
-                  ['films', 'Séances'],
-                  ['note', 'Note'],
-                ].map(([value, label]) => (
-                  <button
-                    key={value}
-                    type="button"
-                    onClick={() =>
-                      setActiveMetric(value)
-                    }
-                    className="rounded-full px-4 py-2 font-outfit text-[11px] font-semibold"
-                    style={{
-                      backgroundColor:
-                        activeMetric === value
-                          ? palette[2]
-                          : 'rgba(255,255,255,.08)',
-                      color:
-                        activeMetric === value
-                          ? '#151515'
-                          : '#fff',
-                    }}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-
-              <EvolutionChart metric={reference} />
-            </div>
-
-            {secondary && (
-              <div className="mt-12 grid grid-cols-2 gap-8">
-                <div>
-                  <span
-                    className="compare-story-number text-[64px]"
-                    style={{ color: palette[2] }}
-                  >
-                    {formatDelta(filmsDelta)}
-                  </span>
-
-                  <p
-                    className="font-outfit text-[12px] mt-1"
-                    style={{ opacity: .6 }}
-                  >
-                    films de différence avec la période de référence
-                  </p>
+        <section className="px-4 sm:px-7 py-7">
+          <h2 className="font-galinoy italic text-[25px] leading-none mb-2">Le programme</h2>
+          <p className="font-outfit text-[11px] opacity-55 mb-5">Les barres sont comparées sur une même échelle.</p>
+          <div className="mb-7">
+            <div className="flex justify-between font-outfit text-[11px] mb-3"><span>Langues de séance</span><span className="opacity-45">VO · VF</span></div>
+            {periods.map((metric, index) => {
+              const known = metric.languageCount;
+              const voPct = metric.voPct ?? 0;
+              const vfPct = metric.vfPct ?? 0;
+              return (
+                <div key={metric.label} className="mb-4">
+                  <div className="flex justify-between items-baseline gap-2 font-outfit text-[11px] mb-1.5"><span className="truncate" style={{ color: periodColors[index] }}>{metric.label}</span><span className="opacity-50">{known} / {metric.sessionCount} renseignées</span></div>
+                  <div className="flex h-2 overflow-hidden bg-[var(--theme-border)]/30" aria-label={metric.label + ' : ' + voPct + '% de VO'}><div style={{ width: voPct + '%', backgroundColor: periodColors[index] }} /><div style={{ width: vfPct + '%', backgroundColor: 'color-mix(in srgb, var(--theme-text) 24%, transparent)' }} /></div>
+                  <div className="font-outfit text-[10px] opacity-45 mt-1">{voPct}% VO · {vfPct}% VF</div>
                 </div>
-
-                <div>
-                  <span
-                    className="compare-story-number text-[64px]"
-                    style={{ color: palette[0] }}
-                  >
-                    {noteDelta === null
-                      ? '—'
-                      : formatDelta(Math.round(noteDelta * 10) / 10, ' pt')}
-                  </span>
-
-                  <p
-                    className="font-outfit text-[12px] mt-1"
-                    style={{ opacity: .6 }}
-                  >
-                    {noteDelta === null ? 'pas assez de notes pour comparer' : 'évolution de la note moyenne'}
-                  </p>
+              );
+            })}
+          </div>
+          <div>
+            <div className="flex justify-between font-outfit text-[11px] mb-3"><span>Genres les plus vus</span><span className="opacity-45">Nombre de séances</span></div>
+            <div className="space-y-3">
+              {genreRows.length ? genreRows.map((row) => (
+                <div key={row.name}>
+                  <div className="flex justify-between font-outfit text-[11px] mb-1"><span>{row.name}</span><span className="opacity-45">{row.first} · {row.second}</span></div>
+                  <div className="grid grid-cols-2 gap-1">{[row.first, row.second].map((count, index) => <div key={index} className="h-1.5 bg-[var(--theme-border)]/30"><div style={{ width: (count / maxGenre) * 100 + '%', height: '100%', backgroundColor: periodColors[index] }} /></div>)}</div>
                 </div>
-              </div>
-            )}
+              )) : <p className="font-outfit text-[12px] opacity-45">Aucun genre renseigné sur ces périodes.</p>}
+            </div>
+            <p className="font-outfit text-[10px] opacity-45 mt-3">Un film peut compter dans plusieurs genres.</p>
           </div>
         </section>
 
-
-        {/* ─────────────────────────────
-            03 — GOÛTS
-        ───────────────────────────── */}
-
-        <section
-          className="compare-story-section px-6 sm:px-10 py-16"
-          style={{
-            backgroundColor: palette[2],
-          }}
-        >
-          <div className="max-w-[900px] mx-auto">
-
-            <p
-              className="font-outfit text-[10px] uppercase tracking-[.2em] mb-4"
-              style={{ opacity: .5 }}
-            >
-              03 · Les goûts
-            </p>
-
-            <h2
-              className="font-galinoy italic leading-[.9]"
-              style={{
-                fontSize:
-                  'clamp(3.5rem,11vw,7rem)',
-              }}
-            >
-              Dans quelle
-              <br />
-              langue ?
-            </h2>
-
-            <div className="mt-12 grid grid-cols-1 sm:grid-cols-2 gap-12 items-center">
-
-              <div className="flex justify-center">
-                <Donut
-                  vo={reference.voPct}
-                  vf={reference.vfPct}
-                  colorA={palette[1]}
-                  colorB="#FFF8EF"
-                  size={230}
-                />
-              </div>
-
-              <div>
-                <p className="font-outfit text-[18px] leading-snug">
-                  La VO représente{' '}
-                  <strong>
-                    {reference.voPct == null ? '—' : `${reference.voPct}%`}
-                  </strong>{' '}
-                  de tes séances sur{' '}
-                  <strong>{reference.label}</strong>.
-                </p>
-
-                <div className="mt-8 flex gap-8">
-                  <div>
-                    <div
-                      className="compare-story-number text-[48px]"
-                      style={{
-                        color: palette[1],
-                      }}
-                    >
-                      {reference.voCount}
-                    </div>
-                    <span
-                      className="font-outfit text-[11px] uppercase tracking-wider"
-                      style={{ opacity: .55 }}
-                    >
-                      VO
-                    </span>
-                  </div>
-
-                  <div>
-                    <div
-                      className="compare-story-number text-[48px]"
-                    >
-                      {reference.vfCount}
-                    </div>
-                    <span
-                      className="font-outfit text-[11px] uppercase tracking-wider"
-                      style={{ opacity: .55 }}
-                    >
-                      VF
-                    </span>
-                  </div>
-                </div>
-              </div>
-
+        <section className="px-4 sm:px-7 py-7 border-y" style={{ borderColor: 'color-mix(in srgb, var(--theme-border) 45%, transparent)', backgroundColor: 'color-mix(in srgb, var(--theme-text) 2%, transparent)' }}>
+          <h2 className="font-galinoy italic text-[25px] leading-none mb-5">Le rythme</h2>
+          <PairedStat label="Durée moyenne" values={periods.map((metric) => formatDuration(metric.avgDuration))} details={periods.map((metric) => formatNumber(metric.durationCount) + ' durées renseignées')} />
+          <div className="mt-5">
+            <div className="flex items-center justify-between gap-3 mb-3"><p className="font-outfit text-[12px]">Séances dans la période</p><div className="flex gap-3 font-outfit text-[10px] opacity-55">{periods.map((metric, index) => <span key={metric.label}><i className="inline-block w-2 h-2 mr-1" style={{ backgroundColor: periodColors[index] }} />{metric.label}</span>)}</div></div>
+            <div className="grid gap-[2px] items-end h-28" style={{ gridTemplateColumns: 'repeat(' + Math.max(timelineRows.length, 1) + ', minmax(0, 1fr))' }}>
+              {timelineRows.map((row, index) => {
+                const showLabel = timelineRows.length <= 12 || index % 5 === 0 || index === timelineRows.length - 1;
+                return <div key={row.label + '-' + index} className="h-full flex flex-col justify-end items-center min-w-0"><div className="w-full flex items-end justify-center gap-[1px] flex-1"><div className="w-1/2 max-w-3" style={{ height: Math.max(row.first ? 3 : 0, (row.first / maxTimeline) * 88) + 'px', backgroundColor: periodColors[0] }} /><div className="w-1/2 max-w-3" style={{ height: Math.max(row.second ? 3 : 0, (row.second / maxTimeline) * 88) + 'px', backgroundColor: periodColors[1] }} /></div><span className="h-3 mt-1 font-outfit text-[8px] opacity-45 truncate max-w-full">{showLabel ? row.label : ''}</span></div>;
+              })}
             </div>
-
-            {secondary && (
-              <div
-                className="mt-16 pt-8 border-t"
-                style={{
-                  borderColor: 'rgba(0,0,0,.15)',
-                }}
-              >
-                <p
-                  className="font-outfit text-[12px] uppercase tracking-wider mb-6"
-                  style={{ opacity: .5 }}
-                >
-                  Et dans l'autre période ?
-                </p>
-
-                <div className="flex items-center gap-6">
-                  <Donut
-                    vo={secondary.voPct}
-                    vf={secondary.vfPct}
-                    colorA={palette[0]}
-                    colorB="rgba(255,255,255,.75)"
-                    size={150}
-                  />
-
-                  <div>
-                    <span
-                      className="compare-story-number text-[54px]"
-                      style={{ color: palette[0] }}
-                    >
-                      {secondary.voPct == null ? '—' : `${secondary.voPct}%`}
-                    </span>
-
-                    <p className="font-outfit text-[12px]">
-                      de VO · {secondary.label}
-                    </p>
-                  </div>
-                </div>
-              </div>
-            )}
-
           </div>
         </section>
 
-
-        {/* ─────────────────────────────
-            04 — NOTES
-        ───────────────────────────── */}
-
-        <section
-          className="compare-story-section px-6 sm:px-10 py-16"
-          style={{
-            backgroundColor: '#FFF8EF',
-          }}
-        >
-          <div className="max-w-[900px] mx-auto">
-
-            <div className="grid sm:grid-cols-[.8fr_1.2fr] gap-10 items-end">
-
-              <div>
-                <p
-                  className="font-outfit text-[10px] uppercase tracking-[.2em] mb-4"
-                  style={{
-                    color: palette[0],
-                  }}
-                >
-                  04 · Le verdict des notes
-                </p>
-
-                <h2
-                  className="font-galinoy italic leading-[.88]"
-                  style={{
-                    fontSize:
-                      'clamp(3.5rem,10vw,6rem)',
-                  }}
-                >
-                  Tu as
-                  <br />
-                  aimé ?
-                </h2>
-
-                <div className="mt-8">
-                  <span
-                    className="compare-story-number"
-                    style={{
-                      fontSize: '6rem',
-                      color: palette[0],
-                    }}
-                  >
-                    {reference.avgNote
-                      ? reference.avgNote
-                          .toFixed(1)
-                          .replace('.', ',')
-                      : '—'}
-                  </span>
-
-                  <span className="font-outfit text-[18px] ml-2">
-                    / {ratingScale}
-                  </span>
-                </div>
-              </div>
-
-              <div>
-                <RatingBars
-                  metric={reference}
-                  color={palette[0]}
-                />
-
-                <p
-                  className="font-outfit text-[11px] mt-5"
-                  style={{ opacity: .45 }}
-                >
-                  Distribution des notes · {reference.label}
-                </p>
-              </div>
-
-            </div>
-
-            {secondary && (
-              <div
-                className="mt-14 pt-8 border-t grid grid-cols-2 gap-8"
-                style={{
-                  borderColor: 'rgba(0,0,0,.1)',
-                }}
-              >
-                <div>
-                  <span
-                    className="compare-story-number text-[42px]"
-                    style={{ color: palette[1] }}
-                  >
-                    {secondary.avgNote
-                      ? secondary.avgNote
-                          .toFixed(1)
-                          .replace('.', ',')
-                      : '—'}
-                  </span>
-
-                  <p
-                    className="font-outfit text-[11px]"
-                    style={{ opacity: .45 }}
-                  >
-                    {secondary.label}
-                  </p>
-                </div>
-
-                <p className="font-outfit text-[15px] leading-snug self-end">
-                  {noteDelta === null ? 'Pas assez de notes dans les deux périodes pour calculer un écart.' : <>La différence de moyenne est de <strong>{Math.abs(Math.round(noteDelta * 10) / 10).toFixed(1).replace('.', ',')} point</strong>.</>}
-                </p>
-              </div>
-            )}
-
-          </div>
-        </section>
-
-
-        {/* ─────────────────────────────
-            05 — TEMPS
-        ───────────────────────────── */}
-
-        <section
-          className="compare-story-section px-6 sm:px-10 py-20"
-          style={{
-            backgroundColor: palette[1],
-            color: '#fff',
-          }}
-        >
-          <div className="max-w-[900px] mx-auto">
-
-            <p
-              className="font-outfit text-[10px] uppercase tracking-[.2em] mb-4"
-              style={{ opacity: .55 }}
-            >
-              05 · Le temps
-            </p>
-
-            <h2
-              className="font-galinoy italic leading-[.85]"
-              style={{
-                fontSize:
-                  'clamp(4rem,13vw,8rem)',
-              }}
-            >
-              Combien
-              <br />
-              d'heures ?
-            </h2>
-
-            <div className="mt-14 space-y-10">
-
-              {allMetrics.map((metric, index) => (
-                <div key={metric.label}>
-
-                  <div className="flex items-end justify-between gap-6">
-
-                    <div>
-                      <span
-                        className="compare-story-number"
-                        style={{
-                          fontSize:
-                            'clamp(4rem,13vw,8rem)',
-                          color:
-                            index === 0
-                              ? palette[2]
-                              : '#fff',
-                        }}
-                      >
-                        {formatDuration(
-                          metric.totalMinutes
-                        )}
-                      </span>
-
-                      <p
-                        className="font-outfit text-[12px] mt-1"
-                        style={{ opacity: .55 }}
-                      >
-                        {metric.label}
-                      </p>
-                    </div>
-
-                    <span
-                      className="font-outfit text-[12px] text-right"
-                      style={{ opacity: .55 }}
-                    >
-                      {metric.totalFilms} séances
-                    </span>
-
-                  </div>
-
-                  <div
-                    className="mt-5 h-[14px] rounded-full overflow-hidden"
-                    style={{
-                      backgroundColor:
-                        'rgba(255,255,255,.12)',
-                    }}
-                  >
-                    <div
-                      className="h-full rounded-full"
-                      style={{
-                        width: mounted && metric.totalMinutes > 0
-                          ? `${Math.max(
-                              4,
-                              (metric.totalMinutes /
-                                Math.max(
-                                  ...allMetrics.map(
-                                    (m) =>
-                                      m.totalMinutes
-                                  ),
-                                  1
-                                )) *
-                                100
-                            )}%`
-                          : '0%',
-                        backgroundColor:
-                          index === 0
-                            ? palette[2]
-                            : 'rgba(255,255,255,.7)',
-                        transition:
-                          'width 1s cubic-bezier(.2,.8,.2,1)',
-                      }}
-                    />
-                  </div>
-
-                </div>
-              ))}
-
-            </div>
-
-            {secondary && durationDelta !== null && (
-              <div className="mt-16 flex items-center gap-5">
-
-                <span
-                  className="compare-story-number"
-                  style={{
-                    fontSize: '4rem',
-                    color: palette[2],
-                  }}
-                >
-                  {durationDelta > 0
-                    ? '+'
-                    : ''}
-                  {durationDelta} min
-                </span>
-
-                <p
-                  className="font-outfit text-[13px] leading-snug"
-                  style={{ opacity: .65 }}
-                >
-                  d'écart sur la durée moyenne
-                  d'un film.
-                </p>
-
-              </div>
-            )}
-
-          </div>
-        </section>
-
-
-        {/* ─────────────────────────────
-            06 — AFFICHES
-        ───────────────────────────── */}
-
-        <section
-          className="compare-story-section px-6 sm:px-10 py-16"
-          style={{
-            backgroundColor: '#F5F0E8',
-          }}
-        >
-          <div className="max-w-[1000px] mx-auto">
-
-            <div className="flex justify-between items-end gap-6 mb-10">
-              <div>
-                <p
-                  className="font-outfit text-[10px] uppercase tracking-[.2em] mb-4"
-                  style={{
-                    color: palette[0],
-                  }}
-                >
-                  06 · En images
-                </p>
-
-                <h2
-                  className="font-galinoy italic leading-[.9]"
-                  style={{
-                    fontSize:
-                      'clamp(3.5rem,11vw,7rem)',
-                  }}
-                >
-                  Ton cinéma.
-                </h2>
-              </div>
-
-              <span
-                className="font-outfit text-[11px]"
-                style={{ opacity: .4 }}
-              >
-                {totalComparedFilms} séances
-              </span>
-            </div>
-
-            <div className="space-y-14">
-
-              {allMetrics.map((metric, index) => (
-                <div key={metric.label}>
-
-                  <div className="flex items-center gap-3 mb-5">
-                    <span
-                      className="w-3 h-3 rounded-full"
-                      style={{
-                        backgroundColor:
-                          palette[index],
-                      }}
-                    />
-
-                    <span className="font-outfit text-[13px] font-semibold">
-                      {metric.label}
-                    </span>
-
-                    <span
-                      className="font-outfit text-[11px]"
-                      style={{ opacity: .4 }}
-                    >
-                      · {metric.films.length} affiches
-                    </span>
-                  </div>
-
-                  <PosterStrip
-                    metric={metric}
-                    color={palette[index]}
-                  />
-
-                </div>
-              ))}
-
-            </div>
-
-          </div>
-        </section>
-
-
-        {/* ─────────────────────────────
-            07 — ÉCONOMIE
-        ───────────────────────────── */}
-
-        <section
-          className="compare-story-section px-6 sm:px-10 py-20"
-          style={{
-            backgroundColor: '#151515',
-            color: '#FFF8EF',
-          }}
-        >
-          <div className="max-w-[900px] mx-auto">
-
-            <p
-              className="font-outfit text-[10px] uppercase tracking-[.2em] mb-4"
-              style={{
-                color: palette[2],
-              }}
-            >
-              07 · L'économie
-            </p>
-
-            <h2
-              className="font-galinoy italic leading-[.85]"
-              style={{
-                fontSize:
-                  'clamp(4rem,12vw,8rem)',
-              }}
-            >
-              Chaque séance
-              <br />
-              compte.
-            </h2>
-
-            <div className="grid grid-cols-2 gap-4 mt-14">
-
-              {allMetrics.map((metric, index) => (
-                <div
-                  key={metric.label}
-                  className="p-5 sm:p-8"
-                  style={{
-                    backgroundColor:
-                      index === 0
-                        ? palette[0]
-                        : 'rgba(255,255,255,.08)',
-                  }}
-                >
-                  <p
-                    className="font-outfit text-[10px] uppercase tracking-wider mb-8"
-                    style={{ opacity: .55 }}
-                  >
-                    {metric.label}
-                  </p>
-
-                  <span
-                    className="compare-story-number"
-                    style={{
-                      fontSize:
-                        'clamp(3rem,8vw,5rem)',
-                    }}
-                  >
-                    {metric.costPerFilm
-                      .toFixed(2)
-                      .replace('.', ',')}
-                    €
-                  </span>
-
-                  <p
-                    className="font-outfit text-[12px] mt-2"
-                    style={{ opacity: .6 }}
-                  >
-                    par séance
-                  </p>
-                </div>
-              ))}
-
-            </div>
-
-            <div className="mt-10 grid grid-cols-2 gap-10">
-
-              {allMetrics.map((metric) => (
-                <div key={metric.label}>
-
-                  <span
-                    className="compare-story-number text-[42px]"
-                    style={{
-                      color: palette[2],
-                    }}
-                  >
-                    {Math.round(
-                      metric.savings
-                    )}€
-                  </span>
-
-                  <p
-                    className="font-outfit text-[11px] mt-1"
-                    style={{ opacity: .45 }}
-                  >
-                    économisés sur {metric.label}
-                  </p>
-
-                </div>
-              ))}
-
-            </div>
-
-          </div>
-        </section>
-
-
-        {/* ─────────────────────────────
-            08 — FINAL
-        ───────────────────────────── */}
-
-        <section
-          className="compare-story-section px-6 sm:px-10 py-24"
-          style={{
-            background:
-              'linear-gradient(135deg, #A78BFA 0%, #F4C95D 100%)',
-          }}
-        >
-          <div className="max-w-[850px] mx-auto">
-
-            <p
-              className="font-outfit text-[10px] uppercase tracking-[.2em] mb-6"
-              style={{ opacity: .5 }}
-            >
-              Fin de la comparaison
-            </p>
-
-            <h2
-              className="font-galinoy italic leading-[.85]"
-              style={{
-                fontSize:
-                  'clamp(4rem,14vw,9rem)',
-              }}
-            >
-              {storyWord}
-            </h2>
-
-            <p
-              className="font-outfit text-[21px] sm:text-[28px] leading-[1.25] mt-10 max-w-[700px]"
-            >
-              {periodCount === 2
-                ? `${reference.label} et ${secondary?.label || 'l’autre période'} racontent deux moments différents de ton parcours au cinéma.`
-                : `De ${reference.label} à ${allMetrics[allMetrics.length - 1].label}, ces ${periodCount} périodes racontent les différentes étapes de ton parcours au cinéma.`}
-            </p>
-
-            <div
-              className="mt-12 grid grid-cols-1 min-[420px]:grid-cols-2 lg:grid-cols-3 gap-6"
-            >
-              {allMetrics.map((metric, index) => (
-                <div key={metric.label}>
-
-                  <span
-                    className="compare-story-number"
-                    style={{
-                      fontSize:
-                        'clamp(3rem,9vw,6rem)',
-                    }}
-                  >
-                    {metric.totalFilms}
-                  </span>
-
-                  <p className="font-outfit text-[12px] font-semibold">
-                    séances
-                  </p>
-
-                  <p
-                    className="font-outfit text-[11px] mt-1"
-                    style={{ opacity: .5 }}
-                  >
-                    {metric.label}
-                  </p>
-
-                </div>
-              ))}
-            </div>
-
-            <div className="mt-16">
-              <button
-                onClick={onClose}
-                className="rounded-full px-7 py-3 font-outfit text-[13px] font-bold"
-                style={{
-                  backgroundColor:
-                    'var(--compare-ink)',
-                  color: '#fff',
-                }}
-              >
-                Retour à mon bilan
-              </button>
-            </div>
-
-          </div>
-        </section>
-
+        <div className="px-4 sm:px-7 pt-2 pb-[calc(env(safe-area-inset-bottom)+2rem)]">
+          <button type="button" onClick={onClose} className="min-h-11 px-4 font-outfit text-[13px] font-semibold border-t w-full text-left" style={{ borderColor: 'color-mix(in srgb, var(--theme-border) 55%, transparent)' }}>← Retour au Bilan</button>
+        </div>
       </main>
     </div>
   );
@@ -2328,18 +978,6 @@ function DetailedStatsView({ historyData, pricing, ratingScale = 5, onClose }) {
 }
 
 
-// ─────────────────────────────────────────────
-// SECTION DIVIDER
-// ─────────────────────────────────────────────
-function SectionDivider() {
-  return (
-    <div className="mx-6 h-px" style={{ backgroundColor: 'color-mix(in srgb, var(--theme-border) 25%, transparent)' }} />
-  );
-}
-
-// ─────────────────────────────────────────────
-// MAIN DASHBOARD
-// ─────────────────────────────────────────────
 export function Dashboard({
   historyData,
   pricing,
@@ -2363,9 +1001,7 @@ export function Dashboard({
   const [showFilter, setShowFilter] = useState(false);
   const [compareMode, setCompareMode] = useState(false);
   const [compareSelections, setCompareSelections] = useState([]);
-  const [topPosterIdx, setTopPosterIdx] = useState(0);
   const [showDetails, setShowDetails] = useState(false);
-  const [showMoreStats, setShowMoreStats] = useState(false);
 
   const now = new Date();
   const currentYear = String(now.getFullYear());
@@ -2382,64 +1018,36 @@ export function Dashboard({
   const activeYear = dashValue || (dashView === 'year' ? availableYears[0] : '');
   const activePeriodValue = dashView === 'year' ? activeYear : activeMonth;
   const metric = computeMetrics(dashView, activePeriodValue, sourceRows, pricing, ratingScale);
-  const dashData = [...selectSessionsForPeriod(sourceRows, dashView, activePeriodValue)];
   const summary = metric.summary;
   const totalFilms = metric.sessionCount;
   const uniqueFilmCount = metric.uniqueFilmCount;
   const scale = normalizeRatingScale(ratingScale);
   const notes = summary.sessions.filter((film) => film.rating !== null).map((film) => film.rating);
   const avgNote = metric.avgNote;
-  const durations = summary.sessions.filter((film) => film.durationMinutes !== null).map((film) => film.durationMinutes);
-  const totalMinutes = metric.totalMinutes;
   const avgDuration = metric.avgDuration;
-  const vfCount = metric.vfCount;
-  const voCount = metric.voCount;
-  const totalLang = metric.languageCount;
-  const voPct = metric.voPct;
-  const seatCounts = Object.fromEntries(summary.seatCounts.map(({ name, count }) => [name, count]));
-  const roomCounts = Object.fromEntries(summary.roomCounts.map(({ name, count }) => [name, count]));
-  const dayCounts = summary.dayCounts.map(({ count }) => count);
-  const timeCounts = summary.timeCounts;
   const favoriteSeat = metric.favoriteSeat ? [metric.favoriteSeat.name, metric.favoriteSeat.count] : null;
   const topRoom = metric.topRoom ? [metric.topRoom.name, metric.topRoom.count] : null;
+  const dayCounts = summary.dayCounts.map(({ count }) => count);
+  const timeCounts = summary.timeCounts;
   const dayNames = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
   const favDayIndex = dayCounts.indexOf(Math.max(...dayCounts));
   const favDay = Math.max(...dayCounts) > 0 ? dayNames[favDayIndex] : '--';
   const favTime = Math.max(...Object.values(timeCounts)) > 0
     ? Object.keys(timeCounts).reduce((a, b) => (timeCounts[a] > timeCounts[b] ? a : b))
     : '--';
-  const totalStandardValue = metric.totalStandardValue;
-  const totalSubCost = metric.totalSubCost;
-  const savings = metric.savings;
   const costPerFilm = metric.costPerFilm;
 
-  const getPrevAvgDuration = () => {
-    if (dashView === 'year') {
-      const idx = availableYears.indexOf(activeYear);
-      if (idx >= availableYears.length - 1) return null;
-      return computeMetrics('year', availableYears[idx + 1], sourceRows, pricing, scale).avgDuration;
-    }
-    if (dashView === 'month') {
-      const idx = availableMonthsRaw.indexOf(activeMonth);
-      if (idx >= availableMonthsRaw.length - 1) return null;
-      return computeMetrics('month', availableMonthsRaw[idx + 1], sourceRows, pricing, scale).avgDuration;
-    }
-    return null;
-  };
-
-  const prevAvgDuration = getPrevAvgDuration();
-  const durationDeltaPct = Number.isFinite(avgDuration) && Number.isFinite(prevAvgDuration) && prevAvgDuration > 0
-    ? Math.round(((avgDuration - prevAvgDuration) / prevAvgDuration) * 100)
-    : null;
-
-  const coupsDeCoeur = dashData
-    .map((film, index) => ({ film, normalized: normalizeSession(film, index, scale) }))
-    .filter(({ normalized }) => normalized.isFavorite)
-    .sort((a, b) => (parseCinemaDate(b.film.date)?.iso || '').localeCompare(parseCinemaDate(a.film.date)?.iso || ''))
-    .map(({ film }) => film)
-    .slice(0, 2);
-
-  const capucinesFilms = dashData.filter((film) => normalizeSession(film, 0, scale).capucine);
+  const favoriteFilmEntries = summary.uniqueFilms
+    .filter((film) => film.anyFavorite)
+    .sort((a, b) => (b.highestRating ?? -1) - (a.highestRating ?? -1))
+    .slice(0, 4);
+  const featuredFilmEntries = favoriteFilmEntries.length
+    ? favoriteFilmEntries
+    : [...summary.uniqueFilms]
+      .sort((a, b) => (b.latestSession?.date?.iso || '').localeCompare(a.latestSession?.date?.iso || ''))
+      .slice(0, 4);
+  const topGenres = summary.genreCounts.slice(0, 4);
+  const maxGenreCount = Math.max(...topGenres.map((item) => item.count), 1);
   const capucinesCount = summary.capucineCount;
   const capucinesTotalForPeriod = getCapucinesTotalForPeriod(
     dashView,
@@ -2448,10 +1056,6 @@ export function Dashboard({
     currentYear,
     currentMonthIndex,
   );
-  const shouldShowCapucinesSection = capucinesTotalForPeriod > 0;
-  const capucinesPct = capucinesTotalForPeriod > 0
-    ? Math.min(100, Math.round((capucinesCount / capucinesTotalForPeriod) * 100))
-    : 0;
 
   const datedDates = validDatedRows.map((film) => parseCinemaDate(film.date)).filter(Boolean);
   const firstSeen = datedDates.length
@@ -2465,20 +1069,8 @@ export function Dashboard({
     : dashView === 'year'
       ? (activeYear === currentYear ? currentMonthIndex + 1 : 12)
       : allPeriodMonths;
-  const monthlyAvg = periodMonths > 0 ? (totalFilms / periodMonths).toFixed(1).replace('.', ',') : null;
+  const monthlyAvg = periodMonths > 0 ? ((dashView === 'all' ? summary.datedSessionCount : totalFilms) / periodMonths).toFixed(1).replace('.', ',') : null;
   const periodLabel = metric.label;
-
-  const sortedByDate = dashData
-    .filter((film) => film.affiche || film.titre)
-    .sort((a, b) => (parseCinemaDate(b.date)?.iso || '').localeCompare(parseCinemaDate(a.date)?.iso || ''));
-  const latestFour = sortedByDate.slice(0, 24);
-  const decoPool = sortedByDate.filter((film) => !!film.affiche);
-  const decoPoolWithFallback = decoPool.length > 0 ? decoPool : sortedByDate.slice(0, 12);
-  const getPoster = (i) => decoPoolWithFallback.length ? decoPoolWithFallback[i % decoPoolWithFallback.length] || null : null;
-
-  const timeFormatted = formatTotalTime(totalMinutes);
-  const normalizedAvgNote = avgNote === null ? 0 : (avgNote / scale) * 5;
-  const avgNoteLabel = normalizedAvgNote < 3 ? 'un critique chevronné' : normalizedAvgNote <= 4 ? 'un fin connaisseur' : 'très bon public';
   const formatLabel = (val, view) => {
     if (!val) return '';
     if (view === 'year') return val;
@@ -2486,43 +1078,11 @@ export function Dashboard({
     return `${monthNames[parseInt(mm, 10) - 1]} ${yy}`;
   };
 
-  const lastFilmOnFavDay = dashData
-    .filter((film, index) => normalizeSession(film, index, scale).date?.weekday === favDayIndex)
-    .sort((a, b) => (parseCinemaDate(b.date)?.iso || '').localeCompare(parseCinemaDate(a.date)?.iso || ''))[0] || null;
-  const roomCount = metric.roomCount;
-  const roomSharePct = topRoom && roomCount > 0 ? Math.round((topRoom[1] / roomCount) * 100) : null;
+  const handleCompareClick = () => setCompareMode('selector');
 
-  const handleCompareClick = () => {
-    if (dashView === 'all') return;
-    setCompareMode('selector');
-  };
-
-  const buildAllMetrics = () => {
-  const refValue =
-    dashView === 'year'
-      ? activeYear
-      : activeMonth;
-
-  return [
-    computeMetrics(
-      dashView,
-      refValue,
-      historyData,
-      pricing,
-      scale
-    ),
-
-    ...compareSelections.map((value) =>
-      computeMetrics(
-        dashView,
-        value,
-        historyData,
-        pricing,
-        scale
-      )
-    ),
-  ];
-};
+  const buildAllMetrics = () => compareSelections.map(({ view, value }) =>
+    computeMetrics(view, value, historyData, pricing, scale)
+  );
 
   // ── Push filter button to AppHeader right slot ─────────────────────────────
   useEffect(() => {
@@ -2696,611 +1256,169 @@ return (
         </div>
       )}
 
-      {/* ================================================================
-          01 — HERO
-          Grande affiche centrale tap-to-change (v1) + habillage
-          éditorial / gradient / gros titre (v2)
-      ================================================================ */}
-      <section
-        className="relative px-6 pt-[calc(var(--header-total-height)+1rem)] pb-14 overflow-hidden"
-        style={{
-          background: 'linear-gradient(145deg, var(--theme-bg) 0%, color-mix(in srgb, var(--theme-accent) 8%, var(--theme-bg)) 100%)',
-        }}
-      >
-        <p
-          className="relative z-20 font-outfit text-[10px] uppercase tracking-[.24em] mb-6 text-center"
-          style={{ color: 'var(--theme-accent)' }}
-        >
-          Grand Écran · Carnet de spectateur
-        </p>
-
-        {decoPoolWithFallback.length > 0 && (
-          <button
-            type="button"
-            onClick={() => setTopPosterIdx(prev => prev + 1)}
-            className="relative block w-[min(72vw,300px)] aspect-[2/3] mx-auto rounded-md overflow-hidden shadow-[0_22px_60px_rgba(0,0,0,0.35)] active:scale-[0.985] transition-transform duration-300 z-10"
-          >
-            <SmartPoster
-              afficheInitiale={decoPoolWithFallback[topPosterIdx % decoPoolWithFallback.length]?.affiche}
-              titre={decoPoolWithFallback[topPosterIdx % decoPoolWithFallback.length]?.titre}
-              className="w-full h-full object-cover pointer-events-none"
-            />
-
-            <div
-              className="absolute inset-0 pointer-events-none"
-              style={{ background: 'linear-gradient(to top, rgba(0,0,0,0.24), transparent 35%)' }}
-            />
-
-            <span className="absolute bottom-3 right-3 rounded-full px-3 py-1 font-outfit text-[10px] font-medium backdrop-blur-md bg-black/25 text-white">
-              toucher pour changer
-            </span>
-          </button>
-        )}
-
-        <div className="relative z-20 mt-10 max-w-[760px] mx-auto text-center">
-          <h1
-            className="font-galinoy italic leading-[.82] tracking-[-.04em]"
-            style={{ fontSize: 'clamp(3.6rem, 16vw, 6.5rem)' }}
-          >
-            Ton cinéma.
-          </h1>
-
-          <p className="font-outfit text-[16px] sm:text-[19px] leading-[1.25] mt-5 max-w-[430px] mx-auto" style={{ opacity: .75 }}>
-            {dashView === 'all'
-              ? 'Tout ce que racontent tes séances, réunies en une seule histoire.'
-              : `Voici ce que raconte ${periodLabel}.`}
-          </p>
-
-          <div className="mt-10 flex items-end justify-center gap-3">
-            <span
-              className="font-galinoy italic leading-[.7]"
-              style={{ fontSize: 'clamp(5rem,22vw,9rem)', color: 'var(--theme-accent)' }}
-            >
-              {totalFilms}
-            </span>
-
-            <div className="pb-2 text-left">
-              <p className="font-outfit text-[18px] font-semibold">séances</p>
-              <p className="font-outfit text-[11px] uppercase tracking-[.15em] mt-1" style={{ opacity: .4 }}>
-                vus {dashView === 'all' ? 'depuis le début' : `en ${periodLabel}`}
-              </p>
-              <p className="mt-1 font-outfit text-[11px] text-[var(--theme-text-secondary)]">
-                {uniqueFilmCount} films distincts · {metric.rewatchSessionCount} revisionnage{metric.rewatchSessionCount === 1 ? '' : 's'}
+      <main className="px-5 sm:px-8 pb-12" style={{ paddingTop: 'calc(var(--header-total-height, 96px) + 1.25rem)' }}>
+        <section className="max-w-[900px] mx-auto">
+          <div className="flex items-start justify-between gap-5">
+            <div className="min-w-0">
+              <p className="font-outfit text-[13px] text-[var(--theme-text-secondary)]">Bilan · {dashView === 'all' ? 'depuis le début' : 'période choisie'}</p>
+              <h1 className="font-galinoy italic text-[clamp(38px,10vw,62px)] leading-[.9] mt-2">{periodLabel}</h1>
+              <p className="font-outfit text-[14px] leading-relaxed mt-4 max-w-[500px]" style={{ opacity: .68 }}>
+                {dashView === 'all'
+                  ? 'Les films, les notes et les habitudes qui composent ton parcours au cinéma.'
+                  : 'Les films et les séances qui ont composé cette période.'}
               </p>
             </div>
           </div>
-        </div>
 
-        <div
-          className="absolute inset-0 pointer-events-none"
-          style={{ backgroundImage: 'var(--theme-grain-url)', opacity: .08, mixBlendMode: 'multiply' }}
-        />
-      </section>
-
-      {/* ================================================================
-          02 — EN QUELQUES CHIFFRES (tuiles colorées v2)
-      ================================================================ */}
-      <section className="px-6 py-14" style={{ backgroundColor: 'color-mix(in srgb, var(--theme-accent) 8%, var(--theme-bg))' }}>
-        <div className="max-w-[820px] mx-auto">
-          <p className="font-outfit text-[10px] uppercase tracking-[.2em] mb-6" style={{ opacity: .4 }}>
-            En quelques chiffres
-          </p>
-
-          <div
-            className="grid grid-cols-2 gap-px overflow-hidden rounded-lg"
-            style={{ backgroundColor: 'color-mix(in srgb, var(--theme-text) 12%, transparent)' }}
-          >
-            <div className="p-5 sm:p-7" style={{ backgroundColor: 'var(--theme-bg)' }}>
-              <span
-                className="font-galinoy italic text-[48px] sm:text-[64px] leading-none"
-                style={{ color: 'var(--theme-accent)' }}
-              >
-                {avgNote !== null ? avgNote.toFixed(1).replace('.', ',') : '—'}
-              </span>
-              <p className="font-outfit text-[10px] uppercase tracking-wider mt-2" style={{ opacity: .45 }}>
-                note moyenne / {scale}
-              </p>
-              <p className="font-outfit text-[11px] mt-1" style={{ opacity: .55 }}>
-                sur {notes.length} séance{notes.length === 1 ? '' : 's'} notée{notes.length === 1 ? '' : 's'}
-              </p>
-            </div>
-
-            <div className="p-5 sm:p-7" style={{ backgroundColor: 'var(--theme-bg)' }}>
-              <span className="font-galinoy italic text-[48px] sm:text-[64px] leading-none">
-                {monthlyAvg ?? '—'}
-              </span>
-              <p className="font-outfit text-[10px] uppercase tracking-wider mt-2" style={{ opacity: .45 }}>
-                séances / mois
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <SectionDivider />
-
-      {/* ================================================================
-          03 — DERNIÈRES SÉANCES
-      ================================================================ */}
-      {latestFour.length > 0 && (
-        <section className="py-14">
-          <div className="px-6 mb-7">
-            <p className="font-outfit text-[10px] uppercase tracking-[.2em] mb-3" style={{ color: 'var(--theme-accent)' }}>
-              Dernièrement
-            </p>
-            <h2 className="font-galinoy italic text-[42px] sm:text-[58px] leading-[.9]">
-              Les dernières séances.
-            </h2>
-          </div>
-
-          <StackedPosters films={latestFour} onSelectFilm={setSelectedFilm} />
-
-          <p className="font-outfit text-[12px] px-6 mt-5" style={{ opacity: .4 }}>
-            Ton historique, séance après séance.
-          </p>
-        </section>
-      )}
-
-      <div className="px-6 pb-10 text-center">
-        <button
-          type="button"
-          aria-expanded={showMoreStats}
-          onClick={() => setShowMoreStats((current) => !current)}
-          className="min-h-11 rounded-lg border border-[var(--theme-border)] px-5 font-outfit text-[13px] font-semibold text-[var(--theme-text)] transition-colors hover:bg-[var(--theme-surface)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-accent)]"
-        >
-          {showMoreStats ? 'Masquer l’analyse détaillée' : 'Explorer l’analyse détaillée'}
-        </button>
-      </div>
-
-      {showMoreStats && <div id="detailed-statistics">
-      <SectionDivider />
-
-      {/* ================================================================
-          04 — TEMPS (fond sombre v2 + accent affiche décorative)
-      ================================================================ */}
-      <section className="relative px-6 py-20 overflow-hidden" style={{ backgroundColor: '#1D2235', color: '#FFF8EF' }}>
-        {getPoster(3) && (
-          <div
-            className="absolute right-[-30px] top-[10%] w-[150px] aspect-[2/3] rounded-[16px] overflow-hidden pointer-events-none"
-            style={{ transform: 'rotate(8deg)', opacity: .16 }}
-          >
-            <SmartPoster
-              afficheInitiale={getPoster(3)?.affiche}
-              titre={getPoster(3)?.titre}
-              className="w-full h-full object-cover"
-            />
-          </div>
-        )}
-
-        <div className="relative z-10 max-w-[800px] mx-auto">
-          <p className="font-outfit text-[10px] uppercase tracking-[.2em] mb-5" style={{ color: 'var(--compare-yellow, #F4C95D)' }}>
-            Le temps
-          </p>
-
-          <h2 className="font-galinoy italic leading-[.82]" style={{ fontSize: 'clamp(4rem,14vw,8rem)' }}>
-            Le temps en salle.
-          </h2>
-
-          <p className="font-outfit text-[18px] sm:text-[23px] leading-[1.25] mt-8 max-w-[520px]" style={{ opacity: .7 }}>
-            En moyenne, tes films durent
-          </p>
-
-          <span
-            className="font-galinoy italic leading-none block mt-2"
-            style={{ fontSize: 'clamp(4.5rem,17vw,9rem)', color: 'var(--compare-yellow, #F4C95D)' }}
-          >
-            {formatAvgDuration(avgDuration)}
-          </span>
-
-          <div className="mt-14">
-            <div className="flex justify-between items-end mb-3">
-              <span className="font-outfit text-[10px] uppercase tracking-wider" style={{ opacity: .4 }}>
-                Temps cumulé
-              </span>
-              <span className="font-outfit text-[12px]" style={{ opacity: .6 }}>
-                {totalMinutes > 0
-                  ? `${timeFormatted.value} ${timeFormatted.unit} · ${durations.length} séance${durations.length === 1 ? '' : 's'} renseignée${durations.length === 1 ? '' : 's'}`
-                  : 'Aucune durée renseignée'}
-              </span>
-            </div>
-
-            <div className="h-[18px] rounded-full overflow-hidden" style={{ backgroundColor: 'rgba(255,255,255,.1)' }}>
-              <div
-                className="h-full rounded-full"
-                style={{
-                  width: totalMinutes > 0 ? '100%' : '0%',
-                  background: 'linear-gradient(90deg, var(--compare-yellow, #F4C95D), var(--compare-coral, #F05A47))',
-                }}
-              />
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ================================================================
-          05 — COUPS DE CŒUR (fond rouge, affiches pivotées v2)
-      ================================================================ */}
-      {coupsDeCoeur.length > 0 && (
-        <section className="relative py-16 overflow-hidden" style={{ backgroundColor: '#A31E20', color: '#FFFDF2' }}>
-          <div className="px-6 relative z-10">
-            <p className="font-outfit text-[10px] uppercase tracking-[.2em] mb-4" style={{ opacity: .65 }}>
-              Les films qui restent
-            </p>
-            <h2 className="font-galinoy italic leading-[.85]" style={{ fontSize: 'clamp(4rem,13vw,7rem)' }}>
-              Coups<br />de cœur.
-            </h2>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3 px-6 mt-10 mx-auto max-w-[620px]">
-            {coupsDeCoeur.map((film, index) => (
-              <button
-                key={`${film.titre}-${index}`}
-                onClick={() => setSelectedFilm(film)}
-                type="button"
-                className="min-w-0 w-full text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white/80"
-              >
-                <div
-                  className="relative aspect-[2/3] rounded-[16px] overflow-hidden"
-                  style={{
-                    backgroundColor: 'rgba(0,0,0,.16)',
-                    boxShadow: '0 14px 32px rgba(0,0,0,.24)',
-                  }}
-                >
-                  <SmartPoster
-                    afficheInitiale={film.affiche}
-                    titre={film.titre}
-                    className="w-full h-full"
-                    objectFit="contain"
-                  />
-
-                  <div
-                    className="absolute inset-x-0 bottom-0 p-4"
-                    style={{ background: 'linear-gradient(to top, rgba(0,0,0,.8), transparent)' }}
-                  >
-                    <p className="font-galinoy text-white text-[17px] leading-tight">{film.titre}</p>
-
-                    {film.note && (
-                      <span className="inline-flex mt-2 px-2 py-1 rounded-full border border-white/50 font-outfit text-[9px] text-white">
-                        {String(film.note).replace('.', ',')}/{scale}
-                      </span>
-                    )}
-                  </div>
-                </div>
-              </button>
+          <div className="grid grid-cols-3 mt-8 border-y" style={{ borderColor: 'color-mix(in srgb, var(--theme-border) 55%, transparent)' }}>
+            {[
+              [formatCount(totalFilms), 'séances'],
+              [formatCount(uniqueFilmCount), 'films uniques'],
+              [formatCount(metric.rewatchSessionCount), 'revisionnages'],
+            ].map(([value, label], index) => (
+              <div key={label} className={index === 0 ? 'py-4 pr-2' : 'py-4 px-3 border-l'} style={{ borderColor: 'color-mix(in srgb, var(--theme-border) 55%, transparent)' }}>
+                <p className="font-galinoy italic text-[clamp(27px,7vw,42px)] leading-none" style={{ color: index === 0 ? 'var(--theme-accent)' : 'var(--theme-text)' }}>{value}</p>
+                <p className="font-outfit text-[10px] sm:text-[12px] mt-2 leading-tight" style={{ opacity: .55 }}>{label}</p>
+              </div>
             ))}
           </div>
-        </section>
-      )}
 
-      <SectionDivider />
-
-      {/* ================================================================
-          06 — PROFIL (grande affiche v1 + cartes colorées v2)
-      ================================================================ */}
-      <section className="relative px-6 py-20 overflow-hidden">
-        <div className="max-w-[800px] mx-auto">
-          <p className="font-outfit text-[10px] uppercase tracking-[.2em] mb-5" style={{ color: 'var(--theme-accent)' }}>
-            Ton profil
-          </p>
-
-          <h2 className="font-galinoy italic leading-[.86]" style={{ fontSize: 'clamp(3rem,10vw,5.5rem)' }}>
-            Un certain goût du cinéma.
-          </h2>
-
-          {getPoster(4) && (
-            <div className="w-[58vw] max-w-[230px] mx-auto my-10">
-              <button
-                type="button"
-                onClick={() => setSelectedFilm(getPoster(4))}
-                aria-label={`Ouvrir la fiche de ${getPoster(4)?.titre}`}
-                className="group block w-full rounded-[18px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--theme-accent)]"
-              >
-              <div
-                className="aspect-[2/3] rounded-[18px] overflow-hidden"
-                style={{ boxShadow: '0 16px 35px rgba(0,0,0,0.25)' }}
-              >
-                <SmartPoster afficheInitiale={getPoster(4)?.affiche} titre={getPoster(4)?.titre} className="w-full h-full" />
-              </div>
-              </button>
-            </div>
-          )}
-
-          <div className="mt-10 grid sm:grid-cols-2 gap-5">
-            <div className="p-6 rounded-[22px]" style={{ backgroundColor: 'color-mix(in srgb, var(--theme-accent) 9%, transparent)' }}>
-              <span className="font-galinoy italic text-[54px] leading-none" style={{ color: 'var(--theme-accent)' }}>
-                {formatAvgDuration(avgDuration)}
-              </span>
-              <p className="font-outfit text-[12px] leading-relaxed mt-3" style={{ opacity: .55 }}>
-                durée moyenne d'un film.
-              </p>
-
-              {durationDeltaPct !== null && durationDeltaPct !== 0 && (
-                <p className="font-outfit text-[13px] mt-5">
-                  <strong>{Math.abs(durationDeltaPct)}%</strong>{' '}
-                  {durationDeltaPct >= 0 ? 'plus long' : 'plus court'} que ta période précédente.
-                </p>
-              )}
-            </div>
-
-            <div className="p-6 rounded-[22px]" style={{ backgroundColor: 'color-mix(in srgb, #6E8CFF 10%, transparent)' }}>
-              <span className="font-galinoy italic text-[54px] leading-none" style={{ color: '#6E8CFF' }}>
-                {totalLang > 0 ? `${voPct}%` : '—'}
-              </span>
-              <p className="font-outfit text-[12px] leading-relaxed mt-3" style={{ opacity: .55 }}>
-                {totalLang > 0
-                  ? `de tes séances avec langue connue : ${voCount} VO sur ${totalLang} (${totalLang}/${totalFilms} séances renseignées).`
-                  : 'Aucune langue de séance renseignée pour cette période.'}
-              </p>
-              <p className="font-outfit text-[14px] font-semibold mt-5">Hello. Ciao. Guten Tag.</p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <SectionDivider />
-
-      {/* ================================================================
-          07 — SALLE & SIÈGE (affiche v1 + cartes colorées v2)
-      ================================================================ */}
-      {(topRoom || favoriteSeat) && (
-        <section className="relative px-6 py-20 overflow-hidden" style={{ backgroundColor: 'color-mix(in srgb, var(--theme-text) 4%, var(--theme-bg))' }}>
-          <div className="max-w-[820px] mx-auto">
-            <p className="font-outfit text-[10px] uppercase tracking-[.2em] mb-5" style={{ color: 'var(--theme-accent)' }}>
-              Tes habitudes
-            </p>
-
-            <h2 className="font-galinoy italic leading-[.86]" style={{ fontSize: 'clamp(3rem,10vw,5.5rem)' }}>
-              Tu as tes petites habitudes.
-            </h2>
-
-            {getPoster(5) && (
-              <div className="w-[48vw] max-w-[190px] mx-auto mt-10 mb-4">
-                <button
-                  type="button"
-                  onClick={() => setSelectedFilm(getPoster(5))}
-                  aria-label={`Ouvrir la fiche de ${getPoster(5)?.titre}`}
-                  className="group block w-full rounded-[18px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--theme-accent)]"
-                >
-                  <div
-                    className="aspect-[2/3] rounded-[18px] overflow-hidden"
-                    style={{ boxShadow: '0 16px 35px rgba(0,0,0,0.25)' }}
-                  >
-                    <SmartPoster afficheInitiale={getPoster(5)?.affiche} titre={getPoster(5)?.titre} className="w-full h-full" />
-                  </div>
-                </button>
-              </div>
-            )}
-
-            <div className="mt-10 relative min-h-[350px]">
-              {topRoom && (
-                <div
-                  className="absolute left-0 top-0 w-[72%] sm:w-[55%] p-7 rounded-[24px]"
-                  style={{ backgroundColor: '#F4C95D', color: '#151515', transform: 'rotate(-2deg)' }}
-                >
-                  <p className="font-outfit text-[9px] uppercase tracking-[.18em] opacity-50">Ta salle</p>
-                  <p className="font-galinoy italic text-[46px] sm:text-[58px] leading-[.9] mt-4">{topRoom[0]}</p>
-                  <p className="font-outfit text-[12px] mt-5 max-w-[220px]" style={{ opacity: .65 }}>
-                    {roomSharePct}% des séances avec une salle renseignée ont eu lieu ici ({topRoom[1]} séances).
-                  </p>
-                </div>
-              )}
-
-              {favoriteSeat && (
-                <div
-                  className="absolute right-0 bottom-0 w-[62%] sm:w-[45%] p-7 rounded-[24px]"
-                  style={{ backgroundColor: 'var(--theme-accent)', color: 'var(--theme-bg)', transform: 'rotate(2deg)' }}
-                >
-                  <p className="font-outfit text-[9px] uppercase tracking-[.18em] opacity-60">Ton siège</p>
-                  <p className="font-galinoy italic text-[56px] leading-none mt-3">{favoriteSeat[0]}</p>
-                  <p className="font-outfit text-[12px] mt-4 opacity-70">
-                    Le siège le plus souvent indiqué ({favoriteSeat[1]} séance{favoriteSeat[1] === 1 ? '' : 's'}).
-                  </p>
-                </div>
-              )}
-            </div>
-          </div>
-        </section>
-      )}
-
-      {/* ================================================================
-          08 — JOUR FAVORI (fond bleu v2 + affiche)
-      ================================================================ */}
-      {favDay !== '--' && (
-        <>
-          <SectionDivider />
-
-          <section className="relative px-6 py-20 overflow-hidden" style={{ backgroundColor: '#6E8CFF', color: '#fff' }}>
-            <div className="max-w-[800px] mx-auto">
-              <p className="font-outfit text-[10px] uppercase tracking-[.2em] mb-5" style={{ opacity: .55 }}>
-                Le rendez-vous
-              </p>
-
-              <h2 className="font-galinoy italic leading-[.82]" style={{ fontSize: 'clamp(4rem,14vw,8rem)' }}>
-                Le {favDay}.
-              </h2>
-
-              <p className="font-outfit text-[19px] sm:text-[24px] leading-[1.2] mt-8 max-w-[550px]">
-                Il semblerait que ce soit le jour où tu trouves le plus souvent le chemin du cinéma.
-              </p>
-
-              <div className="inline-flex items-center gap-4 mt-10 rounded-full px-5 py-3" style={{ backgroundColor: 'rgba(255,255,255,.12)' }}>
-                <div>
-                  <p className="font-outfit text-[10px] uppercase tracking-wider" style={{ opacity: .55 }}>
-                    Horaire préféré
-                  </p>
-                  <p className="font-galinoy italic text-[28px] leading-none mt-1">{favTime}</p>
-                </div>
-              </div>
-
-              {lastFilmOnFavDay && (
-                <button
-                  type="button"
-                  onClick={() => setSelectedFilm(lastFilmOnFavDay)}
-                  className="block mt-12 w-[180px] sm:w-[210px] aspect-[2/3] rounded-[16px] overflow-hidden ml-auto"
-                  style={{ transform: 'rotate(3deg)', boxShadow: '0 25px 50px rgba(0,0,0,.25)' }}
-                >
-                  <SmartPoster
-                    afficheInitiale={lastFilmOnFavDay.affiche}
-                    titre={lastFilmOnFavDay.titre}
-                    className="w-full h-full object-cover"
-                  />
-                </button>
-              )}
-            </div>
-          </section>
-        </>
-      )}
-
-      {shouldShowCapucinesSection && <>
-        <SectionDivider />
-
-        {/* ================================================================
-            09 — CAPUCINES
-        ================================================================ */}
-        <section className="relative overflow-hidden" style={{ backgroundColor: '#7E0000', color: '#FFFDF2' }}>
-        <div className="px-6 pt-16 pb-14 max-w-[900px] mx-auto">
-          <div className="flex items-start justify-between gap-5">
-            <div>
-              <p className="font-outfit text-[10px] uppercase tracking-[.2em] mb-4" style={{ opacity: .55 }}>
-                Une programmation à part
-              </p>
-              <h2 className="font-galinoy italic leading-[.82]" style={{ fontSize: 'clamp(4rem,13vw,7rem)' }}>
-                Capucines.
-              </h2>
-            </div>
-
-            <div className="flex-shrink-0 w-[72px] h-[72px] sm:w-[90px] sm:h-[90px] rounded-full bg-white overflow-hidden">
-              <img src="https://i.imgur.com/lg1bkrO.png" alt="Logo Capucines" className="w-full h-full object-contain p-2" />
-            </div>
-          </div>
-
-          <div className="mt-12">
-            <span
-              className="font-galinoy italic leading-none"
-              style={{ fontSize: 'clamp(5rem,18vw,9rem)', color: 'var(--theme-accent)' }}
-            >
-              {capucinesCount}
-            </span>
-            <span className="font-outfit text-[20px] ml-3" style={{ opacity: .7 }}>/ {capucinesTotalForPeriod}</span>
-          </div>
-
-          <p className="font-outfit text-[18px] leading-snug mt-4 max-w-[470px]">
-            film{capucinesCount > 1 ? 's' : ''} de la sélection vus
-            {dashView === 'all' ? ' au total' : ` en ${periodLabel}`}.
-          </p>
-
-          <p className="font-outfit text-[13px] leading-relaxed mt-5 max-w-[450px]" style={{ opacity: .65 }}>
-            Cela représente <strong style={{ color: '#fff' }}>{capucinesPct}%</strong> de la sélection disponible sur cette période.
-          </p>
-
-          {capucinesFilms.length > 0 && (
-            <div className="mt-10 -mx-6">
-              <StackedPosters films={capucinesFilms.slice(0, 200)} onSelectFilm={setSelectedFilm} />
-            </div>
-          )}
-          </div>
-        </section>
-      </>}
-
-      {/* ================================================================
-          10 — ARGENT
-      ================================================================ */}
-      <section className="relative px-6 py-20 overflow-hidden" style={{ backgroundColor: '#151515', color: '#FFF8EF' }}>
-        <div className="max-w-[800px] mx-auto">
-          <p className="font-outfit text-[10px] uppercase tracking-[.2em] mb-5" style={{ color: 'var(--compare-yellow, #F4C95D)' }}>
-            L'addition
-          </p>
-
-          <h2 className="font-galinoy italic leading-[.84]" style={{ fontSize: 'clamp(4rem,13vw,8rem)' }}>
-            Combien coûte<br />ta passion ?
-          </h2>
-
-          <p className="font-outfit text-[18px] leading-snug mt-8 max-w-[500px]" style={{ opacity: .65 }}>
-            Estimation calculée à partir des tarifs disponibles : une séance revient à environ
-          </p>
-
-          <div className="mt-3">
-            <span
-              className="font-galinoy italic leading-none"
-              style={{ fontSize: 'clamp(5rem,18vw,9rem)', color: 'var(--compare-yellow, #F4C95D)' }}
-            >
-              {costPerFilm.toFixed(2).replace('.', ',')}€
-            </span>
-            <span className="font-outfit text-[13px] ml-2" style={{ opacity: .45 }}>/ séance</span>
-          </div>
-
-          {savings > 0 && (
-            <div className="mt-12 p-6 rounded-[22px]" style={{ backgroundColor: 'rgba(255,255,255,.07)' }}>
-              <p className="font-outfit text-[14px] leading-relaxed" style={{ opacity: .7 }}>
-                Sans abonnement, tes séances auraient coûté environ
-              </p>
-
-              <div className="flex items-baseline gap-3 mt-3">
-                <span className="font-galinoy italic text-[44px]">{totalStandardValue.toFixed(0)}€</span>
-                <span className="font-outfit text-[12px]" style={{ opacity: .4 }}>
-                  contre {totalSubCost.toFixed(0)}€
-                </span>
-              </div>
-
-              <p className="font-outfit text-[12px] mt-4" style={{ opacity: .45 }}>
-                Soit environ{' '}
-                <strong style={{ color: 'var(--compare-yellow, #F4C95D)' }}>
-                  {Math.round((savings / Math.max(totalStandardValue, 1)) * 100)}%
-                </strong>{' '}
-                de différence.
-              </p>
-            </div>
-          )}
-        </div>
-      </section>
-      </div>}
-
-      {/* ================================================================
-          11 — FINAL / COMPARAISON
-      ================================================================ */}
-      <section className="px-6 py-24 text-center">
-        <div className="max-w-[650px] mx-auto">
-          <p className="font-outfit text-[10px] uppercase tracking-[.22em] mb-5" style={{ color: 'var(--theme-accent)' }}>
-            Et maintenant ?
-          </p>
-
-          <h2 className="font-galinoy italic leading-[.82]" style={{ fontSize: 'clamp(4rem,14vw,8rem)' }}>
-            Ce qui change<br />d'une période<br />à l'autre.
-          </h2>
-
-          <p className="font-outfit text-[17px] sm:text-[20px] leading-[1.3] mt-9 mx-auto max-w-[500px]" style={{ opacity: .6 }}>
-            Sélectionne une autre période et découvre ce qui change dans ta façon de vivre le cinéma.
-          </p>
-
-          <div className="mt-10 flex flex-col items-center gap-4">
-            <p className="font-outfit text-[10px] uppercase tracking-[.18em]" style={{ opacity: .35 }}>
-              {dashView === 'all' ? 'Choisis une période pour commencer' : `Période · ${periodLabel}`}
-            </p>
-
-            <button
-              onClick={handleCompareClick}
-              disabled={dashView === 'all'}
-              className="rounded-full px-10 py-4 font-outfit text-[14px] font-bold active:scale-95 transition-transform"
-              style={{
-                backgroundColor: dashView === 'all' ? 'color-mix(in srgb, var(--theme-text) 8%, transparent)' : 'var(--theme-accent)',
-                color: dashView === 'all' ? 'color-mix(in srgb, var(--theme-text) 30%, transparent)' : 'var(--theme-bg)',
-                cursor: dashView === 'all' ? 'not-allowed' : 'pointer',
-              }}
-            >
-              Comparer cette période
+          <div className="flex flex-wrap gap-3 mt-5">
+            <button type="button" onClick={handleCompareClick} className="min-h-11 px-4 font-outfit text-[13px] font-semibold text-[var(--theme-bg)]" style={{ backgroundColor: 'var(--theme-accent)' }}>
+              Comparer deux périodes
             </button>
-
-              <button
-    onClick={() => setShowDetails(true)}
-    className="mt-4 font-outfit text-[12px] underline underline-offset-4"
-    style={{ opacity: .45 }}
-  >
-    Voir toutes mes données brutes
-  </button>
+            <button type="button" onClick={() => setShowDetails(true)} className="min-h-11 px-4 border border-[var(--theme-border)] font-outfit text-[13px] font-medium">
+              Données détaillées
+            </button>
           </div>
-        </div>
-      </section>
+        </section>
 
+        <section className="max-w-[900px] mx-auto mt-12 pt-7 border-t" style={{ borderColor: 'color-mix(in srgb, var(--theme-border) 55%, transparent)' }}>
+          <div className="flex items-end justify-between gap-4 mb-5">
+            <div>
+              <p className="font-outfit text-[12px] text-[var(--theme-accent)]">Les films qui restent</p>
+              <h2 className="font-galinoy italic text-[32px] leading-none mt-1">{favoriteFilmEntries.length ? 'Coups de cœur et notes' : 'Quelques affiches de la période'}</h2>
+            </div>
+            <div className="text-right flex-shrink-0">
+              <p className="font-galinoy italic text-[28px] leading-none">{avgNote === null ? '—' : avgNote.toFixed(1).replace('.', ',')}</p>
+              <p className="font-outfit text-[10px] opacity-50 mt-1">/{scale} · {notes.length} notées</p>
+            </div>
+          </div>
+
+          {featuredFilmEntries.length ? (
+            <div className="flex gap-3 overflow-x-auto scrollbar-hide pb-1">
+              {featuredFilmEntries.map((film) => (
+                <button key={film.key} type="button" onClick={() => setSelectedFilm(film.latestRatedSession || film.latestSession)} className="w-[34vw] min-w-[110px] max-w-[190px] flex-shrink-0 text-left" aria-label={'Ouvrir la fiche de ' + film.title}>
+                  <div className="aspect-[2/3] overflow-hidden bg-[var(--theme-surface)]">
+                    <SmartPoster afficheInitiale={film.poster} titre={film.title} className="w-full h-full object-cover" />
+                  </div>
+                  <p className="font-outfit text-[12px] font-medium leading-tight mt-2 line-clamp-2">{film.title}</p>
+                  <p className="font-outfit text-[11px] mt-1" style={{ color: 'var(--theme-accent)' }}>{film.highestRating === null ? 'Coup de cœur' : film.highestRating.toString().replace('.', ',') + ' / ' + scale}</p>
+                  {film.sessionCount > 1 && <p className="font-outfit text-[10px] opacity-45 mt-1">{film.sessionCount} séances</p>}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <p className="font-outfit text-[13px] leading-relaxed opacity-55">Aucune séance avec affiche disponible sur cette période. Les notes de {notes.length} séance{notes.length === 1 ? '' : 's'} renseignée{notes.length === 1 ? '' : 's'} donnent le ton de ton bilan.</p>
+          )}
+
+          <div className="mt-6 pt-4 border-t" style={{ borderColor: 'color-mix(in srgb, var(--theme-border) 40%, transparent)' }}>
+            <div className="flex items-center justify-between gap-3 mb-3">
+              <p className="font-outfit text-[12px]">Répartition des notes</p>
+              <p className="font-outfit text-[10px] opacity-45">{metric.ratedSessionCount} séances notées · équivalent /5</p>
+            </div>
+            <div className="grid grid-cols-5 gap-2 items-end h-16">
+              {metric.ratingDistribution.map((item) => {
+                const maxRatingCount = Math.max(...metric.ratingDistribution.map((rating) => rating.count), 1);
+                return (
+                  <div key={item.rating} className="h-full flex flex-col justify-end items-center">
+                    <div className="w-full max-w-10" style={{ height: Math.max(item.count ? 3 : 0, item.count / maxRatingCount * 42) + 'px', backgroundColor: 'var(--theme-accent)' }} />
+                    <span className="font-outfit text-[10px] opacity-55 mt-1">{item.rating}</span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
+        <section className="max-w-[900px] mx-auto mt-12 pt-7 border-t" style={{ borderColor: 'color-mix(in srgb, var(--theme-border) 55%, transparent)' }}>
+          <p className="font-outfit text-[12px] text-[var(--theme-accent)]">Le programme</p>
+          <h2 className="font-galinoy italic text-[32px] leading-none mt-1">Genres et langues</h2>
+
+          <div className="grid sm:grid-cols-2 gap-8 mt-6">
+            <div>
+              <div className="flex justify-between items-baseline gap-2 mb-4">
+                <p className="font-outfit text-[13px] font-medium">Genres les plus vus</p>
+                <p className="font-outfit text-[10px] opacity-45">{summary.genreCount} séances renseignées</p>
+              </div>
+              {topGenres.length ? (
+                <div className="space-y-4">
+                  {topGenres.map((item) => (
+                    <div key={item.name}>
+                      <div className="flex justify-between font-outfit text-[12px] mb-1.5"><span>{item.name}</span><span className="opacity-50">{item.count}</span></div>
+                      <div className="h-1.5 bg-[var(--theme-border)]/35"><div style={{ width: item.count / maxGenreCount * 100 + '%', height: '100%', backgroundColor: 'var(--theme-accent)' }} /></div>
+                    </div>
+                  ))}
+                  <p className="font-outfit text-[10px] opacity-45">Une séance peut compter dans plusieurs genres.</p>
+                </div>
+              ) : <p className="font-outfit text-[12px] opacity-45">Aucun genre renseigné.</p>}
+            </div>
+
+            <div>
+              <div className="flex justify-between items-baseline gap-2 mb-4">
+                <p className="font-outfit text-[13px] font-medium">Version originale</p>
+                <p className="font-outfit text-[10px] opacity-45">{metric.languageCount} / {totalFilms} langues connues</p>
+              </div>
+              {metric.languageCount ? (
+                <>
+                  <div className="flex h-3 overflow-hidden bg-[var(--theme-border)]/35" role="img" aria-label={metric.voPct + ' pour cent des séances dont la langue est connue sont en version originale'}>
+                    <div style={{ width: metric.voPct + '%', backgroundColor: 'var(--theme-accent)' }} />
+                    <div style={{ width: metric.vfPct + '%', backgroundColor: 'color-mix(in srgb, var(--theme-text) 24%, transparent)' }} />
+                  </div>
+                  <div className="flex justify-between font-outfit text-[12px] mt-2">
+                    <span>VO · {metric.voCount} ({metric.voPct}%)</span>
+                    <span>VF · {metric.vfCount} ({metric.vfPct}%)</span>
+                  </div>
+                  <p className="font-outfit text-[10px] opacity-45 mt-2">Calculé sur les séances dont la langue est renseignée.</p>
+                </>
+              ) : <p className="font-outfit text-[12px] opacity-45">Aucune langue renseignée sur cette période.</p>}
+            </div>
+          </div>
+        </section>
+
+        <section className="max-w-[900px] mx-auto mt-12 pt-7 border-t" style={{ borderColor: 'color-mix(in srgb, var(--theme-border) 55%, transparent)' }}>
+          <p className="font-outfit text-[12px] text-[var(--theme-accent)]">Le rythme</p>
+          <h2 className="font-galinoy italic text-[32px] leading-none mt-1">Tes habitudes de cinéma</h2>
+
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-4 gap-y-6 mt-6">
+            <div><p className="font-galinoy italic text-[26px] leading-none">{monthlyAvg ?? '—'}</p><p className="font-outfit text-[11px] opacity-50 mt-2">séances datées par mois</p></div>
+            <div><p className="font-galinoy italic text-[26px] leading-none">{avgDuration === null ? '—' : formatAvgDuration(avgDuration)}</p><p className="font-outfit text-[11px] opacity-50 mt-2">durée moyenne · {metric.durationCount} renseignées</p></div>
+            <div><p className="font-galinoy italic text-[26px] leading-none">{metric.rewatchedFilmCount}</p><p className="font-outfit text-[11px] opacity-50 mt-2">films revus · {metric.rewatchSessionCount} revisionnages</p></div>
+            <div><p className="font-galinoy italic text-[26px] leading-none">{formatTotalTime(metric.totalMinutes).value} {formatTotalTime(metric.totalMinutes).unit}</p><p className="font-outfit text-[11px] opacity-50 mt-2">temps cumulé · {metric.durationCount} durées renseignées</p></div>
+          </div>
+
+          <div className="grid sm:grid-cols-2 gap-6 mt-7 pt-5 border-t" style={{ borderColor: 'color-mix(in srgb, var(--theme-border) 40%, transparent)' }}>
+            {topRoom && <div><p className="font-outfit text-[11px] opacity-50">Salle la plus fréquente</p><p className="font-outfit text-[15px] font-medium mt-1">{topRoom[0]}</p><p className="font-outfit text-[11px] opacity-45 mt-1">{topRoom[1]} sur {metric.roomCount} séances avec salle ({Math.round((metric.roomCoverage || 0) * 100)}% renseignées)</p></div>}
+            {favoriteSeat && <div><p className="font-outfit text-[11px] opacity-50">Siège le plus fréquent</p><p className="font-outfit text-[15px] font-medium mt-1">{favoriteSeat[0]}</p><p className="font-outfit text-[11px] opacity-45 mt-1">{favoriteSeat[1]} sur {metric.seatCount} séances avec siège ({Math.round((metric.seatCoverage || 0) * 100)}% renseignées)</p></div>}
+            {favDay !== '--' && <div><p className="font-outfit text-[11px] opacity-50">Jour le plus fréquent</p><p className="font-outfit text-[15px] font-medium mt-1">{favDay}</p><p className="font-outfit text-[11px] opacity-45 mt-1">Plage horaire la plus fréquente : {favTime}.</p></div>}
+          </div>
+
+          <details className="mt-7 border-t pt-4" style={{ borderColor: 'color-mix(in srgb, var(--theme-border) 40%, transparent)' }}>
+            <summary className="cursor-pointer font-outfit text-[13px] font-medium">Autres repères de la période</summary>
+            <div className="grid grid-cols-2 gap-4 mt-4">
+              <div><p className="font-galinoy italic text-[24px]">{formatCount(capucinesCount)} / {formatCount(capucinesTotalForPeriod)}</p><p className="font-outfit text-[11px] opacity-50">films de la sélection Capucines vus</p></div>
+              <div><p className="font-galinoy italic text-[24px]">{costPerFilm ? costPerFilm.toFixed(2).replace('.', ',') + ' €' : '—'}</p><p className="font-outfit text-[11px] opacity-50">coût estimé par séance</p></div>
+            </div>
+            <p className="font-outfit text-[10px] opacity-45 mt-3">L’estimation utilise les tarifs enregistrés pour la période.</p>
+          </details>
+        </section>
+
+        <div className="max-w-[900px] mx-auto mt-12 pt-5 border-t" style={{ borderColor: 'color-mix(in srgb, var(--theme-border) 55%, transparent)' }}>
+          <button type="button" onClick={() => setShowDetails(true)} className="font-outfit text-[13px] font-semibold">
+            Ouvrir toutes les séances et données détaillées →
+          </button>
+        </div>
+      </main>
     </div>
 
     {/* ================================================================
@@ -3312,7 +1430,7 @@ return (
         dashValue={dashView === 'year' ? activeYear : activeMonth}
         availableYears={availableYears}
         availableMonthsRaw={availableMonthsRaw}
-        onConfirm={(selections) => { setCompareSelections(selections); setCompareMode('view'); }}
+        onConfirm={(periods) => { setCompareSelections(periods); setCompareMode('view'); }}
         onClose={() => setCompareMode(false)}
       />
     )}
