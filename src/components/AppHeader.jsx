@@ -9,6 +9,7 @@ const TOP_SNAP = 2;
 const LOGO_ROW_H = 52;
 const TITLE_ROW_H = 44;
 const TAIL_H = 24;
+const MOBILE_CAPSULE_H = 44;
 
 const TABS = [
   { id: 'history', label: 'Journal', Icon: Clock3 },
@@ -59,7 +60,7 @@ export function AppHeader({
   const desktopContentHeight = (expanded ? LOGO_ROW_H : 0) + (hideTopBar ? 0 : TITLE_ROW_H);
   const desktopTotalHeight = desktopContentHeight + (hideTopBar ? 0 : TAIL_H);
   const hasMobileActions = Boolean(headerRight) || activeTab === 'history';
-  const mobileContentHeight = (hasMobileActions ? 40 : 0) + (headerTitle ? 40 : 0);
+  const mobileContentHeight = headerTitle || hasMobileActions ? MOBILE_CAPSULE_H + 12 : 0;
   const mobileOpaqueHeight = hideTopBar ? 0 : mobileContentHeight;
   const mobileTotalHeight = hideTopBar ? 0 : mobileContentHeight + 4;
   const cssVars = `
@@ -92,7 +93,7 @@ export function AppHeader({
           className="fixed inset-x-0 top-0 overflow-visible md:hidden"
           style={{
             zIndex: UI_LAYERS.appHeader,
-            paddingTop: 'calc(env(safe-area-inset-top, 0px) + 4px)',
+            paddingTop: 'calc(env(safe-area-inset-top, 0px) + 5px)',
             color: textPrimary,
           }}
         >
@@ -113,22 +114,28 @@ export function AppHeader({
               WebkitMaskImage: 'linear-gradient(to bottom, rgba(0,0,0,.78) 0%, rgba(0,0,0,.58) 68%, transparent 100%)',
             }}
           />
-          <div className="relative z-[1] px-5">
-            {hasMobileActions && (
-              <div className="flex h-10 items-center justify-end">{headerRight}</div>
-            )}
-            {headerTitle && (
+          <div className="relative z-[1] px-3">
+            {(headerTitle || hasMobileActions) && (
               <div
-                className="-mx-5 flex h-10 min-w-0 items-center px-5"
+                className="flex h-11 min-w-0 items-center gap-1.5 rounded-full border px-2.5 shadow-[0_8px_24px_rgba(0,0,0,.12),inset_0_1px_0_rgba(255,255,255,.2)]"
+                style={{
+                  background: 'color-mix(in srgb, var(--theme-surface, var(--theme-bg, #111)) 42%, transparent)',
+                  borderColor: 'color-mix(in srgb, var(--theme-text, #fff) 18%, transparent)',
+                  backdropFilter: 'blur(24px) saturate(170%)',
+                  WebkitBackdropFilter: 'blur(24px) saturate(170%)',
+                }}
               >
-                <h1
-                  className="font-galinoy italic block min-w-0 w-full truncate text-[28px] leading-none"
-                  title={headerTitle}
-                  aria-label={headerTitle}
-                  style={{ textShadow: '0 1px 12px color-mix(in srgb, var(--theme-bg, #111) 88%, transparent)' }}
-                >
-                  {headerTitle}
-                </h1>
+                {headerTitle && (
+                  <h1
+                    className="font-galinoy italic block min-w-0 flex-1 truncate text-[clamp(15px,4.7vw,21px)] leading-none"
+                    title={headerTitle}
+                    aria-label={headerTitle}
+                    style={{ textShadow: '0 1px 12px color-mix(in srgb, var(--theme-bg, #111) 70%, transparent)' }}
+                  >
+                    {headerTitle}
+                  </h1>
+                )}
+                {hasMobileActions && <div className="app-header-mobile-actions flex shrink-0 items-center">{headerRight}</div>}
               </div>
             )}
           </div>
@@ -251,7 +258,16 @@ export function AppHeader({
           </div>
           
                     {!hideTopBar && (
-          <div className="flex items-center gap-3 overflow-visible px-8" style={{ height: `${TITLE_ROW_H}px` }}>
+          <div
+            className="mx-8 flex items-center gap-3 overflow-visible rounded-full border px-5 shadow-[0_8px_24px_rgba(0,0,0,.12),inset_0_1px_0_rgba(255,255,255,.2)]"
+            style={{
+              height: `${TITLE_ROW_H}px`,
+              background: 'color-mix(in srgb, var(--theme-surface, var(--theme-bg, #111)) 42%, transparent)',
+              borderColor: 'color-mix(in srgb, var(--theme-text, #fff) 18%, transparent)',
+              backdropFilter: 'blur(24px) saturate(170%)',
+              WebkitBackdropFilter: 'blur(24px) saturate(170%)',
+            }}
+          >
             {headerTitle ? (
               <h1 className="font-galinoy italic min-w-0 flex-1 truncate text-[32px] leading-[1.15] tracking-[-0.01em]" style={{ color: textPrimary, margin: 0 }}>
                 {headerTitle}

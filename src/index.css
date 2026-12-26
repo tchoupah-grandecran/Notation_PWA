@@ -20,6 +20,11 @@
   }
 }
 
+.history-header-search-open { width: min(38vw, 172px); }
+@media (min-width: 768px) {
+  .history-header-search-open { width: min(58vw, 280px); }
+}
+
 /* ─────────────────────────────────────────────────────────────────────────
    3. Local fonts
    ───────────────────────────────────────────────────────────────────────── */

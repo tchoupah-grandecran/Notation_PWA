@@ -633,7 +633,7 @@ function InlineSearchBar({ isOpen, searchQuery, setSearchQuery, onOpen, onClose 
   }, [isOpen, onClose]);
 
   const sharedPill = {
-    height: '2.5rem',
+    height: '2.125rem',
     backgroundColor: 'rgba(0,0,0,0.30)',
     backdropFilter: 'blur(12px)',
     WebkitBackdropFilter: 'blur(12px)',
@@ -651,7 +651,7 @@ function InlineSearchBar({ isOpen, searchQuery, setSearchQuery, onOpen, onClose 
         className="flex-shrink-0 flex items-center justify-center active:scale-90 transition-transform"
         style={{
           ...sharedPill,
-          width: '2.5rem',
+          width: '2.125rem',
           borderRadius: '50%',
           color: 'rgba(255,255,255,0.9)',
         }}
@@ -666,11 +666,10 @@ function InlineSearchBar({ isOpen, searchQuery, setSearchQuery, onOpen, onClose 
   /* ── État ouvert : barre expandée ── */
   return (
     <div
-      className="flex items-center gap-2"
+      className="history-header-search-open flex items-center gap-1"
       style={{
         ...sharedPill,
         borderRadius: '999px',
-        width: 'min(58vw, 280px)',
         paddingLeft: '0.75rem',
         paddingRight: '0.375rem',
         minWidth: 0,
@@ -711,7 +710,7 @@ function InlineSearchBar({ isOpen, searchQuery, setSearchQuery, onOpen, onClose 
 function HistoryHeaderRight({ isSearchOpen, isFilterOpen, searchQuery, setSearchQuery, totalActiveFilters, viewMode, setViewMode, onSearchOpen, onSearchClose, onFilterToggle }) {
   return (
     <div
-      className="flex items-center gap-2"
+      className="history-header-actions flex items-center gap-1"
       style={{
         width: 'auto',
         transition: 'width 300ms cubic-bezier(0.4,0,0.2,1)',
@@ -721,11 +720,11 @@ function HistoryHeaderRight({ isSearchOpen, isFilterOpen, searchQuery, setSearch
     >
       {!isSearchOpen && (
         <div className="flex items-center rounded-full border border-white/20 bg-black/30 p-0.5 text-white/85 backdrop-blur-md" role="group" aria-label="Présentation du journal">
-          <button type="button" onClick={() => setViewMode('list')} aria-label="Afficher le journal en liste" aria-pressed={viewMode === 'list'} className={`flex h-9 w-9 items-center justify-center rounded-full ${viewMode === 'list' ? 'bg-white/15 text-white' : 'text-white/60'}`}>
-            <List size={16} aria-hidden="true" />
+          <button type="button" onClick={() => setViewMode('list')} aria-label="Afficher le journal en liste" aria-pressed={viewMode === 'list'} className={`flex h-8 w-8 items-center justify-center rounded-full ${viewMode === 'list' ? 'bg-white/15 text-white' : 'text-white/60'}`}>
+            <List size={15} aria-hidden="true" />
           </button>
-          <button type="button" onClick={() => setViewMode('grid')} aria-label="Afficher le journal en grille d’affiches" aria-pressed={viewMode === 'grid'} className={`flex h-9 w-9 items-center justify-center rounded-full ${viewMode === 'grid' ? 'bg-white/15 text-white' : 'text-white/60'}`}>
-            <Grid2X2 size={15} aria-hidden="true" />
+          <button type="button" onClick={() => setViewMode('grid')} aria-label="Afficher le journal en grille d’affiches" aria-pressed={viewMode === 'grid'} className={`flex h-8 w-8 items-center justify-center rounded-full ${viewMode === 'grid' ? 'bg-white/15 text-white' : 'text-white/60'}`}>
+            <Grid2X2 size={14} aria-hidden="true" />
           </button>
         </div>
       )}
@@ -739,8 +738,8 @@ function HistoryHeaderRight({ isSearchOpen, isFilterOpen, searchQuery, setSearch
           aria-controls="history-filter-drawer"
           className="relative flex-shrink-0 flex items-center justify-center active:scale-90 transition-transform"
           style={{
-            width: '2.5rem',
-            height: '2.5rem',
+            width: '2.125rem',
+            height: '2.125rem',
             borderRadius: '50%',
             color: totalActiveFilters > 0 || isFilterOpen ? 'var(--theme-accent)' : 'rgba(255,255,255,0.9)',
             background: isFilterOpen ? 'color-mix(in srgb, var(--theme-accent) 15%, rgba(0,0,0,0.30))' : 'rgba(0,0,0,0.30)',

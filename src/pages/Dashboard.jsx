@@ -1200,7 +1200,7 @@ export function Dashboard({
         onClick={() => setShowFilter(true)}
         aria-label={`Choisir la période du Bilan, période actuelle : ${periodLabel}`}
         title={`Période : ${periodLabel}`}
-        className={`relative w-10 h-10 rounded-full flex items-center justify-center border transition-all active:scale-90 ${
+        className={`relative h-[34px] w-[34px] rounded-full flex items-center justify-center border transition-all active:scale-90 ${
           dashView !== 'all'
             ? 'border-transparent text-[var(--theme-bg)]'
             : 'border-[var(--theme-border)] text-[var(--theme-text)]'
