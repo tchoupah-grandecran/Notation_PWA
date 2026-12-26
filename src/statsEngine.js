@@ -124,10 +124,13 @@ export function normalizeSession(session, index = 0, ratingScale = 5) {
   const languageRaw = MISSING_VALUES.has(normalizedText(languageRawText)) ? null : languageRawText;
   const roomText = String(source.salle ?? source.room ?? '').trim();
   const seatText = String(source.siege ?? source.place ?? source.seat ?? '').trim();
+  const seatKey = normalizedText(seatText);
   const room = MISSING_VALUES.has(normalizedText(roomText)) ? null : roomText;
-  const seat = MISSING_VALUES.has(normalizedText(seatText)) || ['libre', 'placement libre'].includes(normalizedText(seatText))
+  const seat = MISSING_VALUES.has(seatKey)
     ? null
-    : seatText.toLocaleUpperCase('fr-FR');
+    : ['libre', 'placement libre'].includes(seatKey)
+      ? 'Libre'
+      : seatText.toLocaleUpperCase('fr-FR');
   const title = String(source.titre ?? source.title ?? '').trim();
   const genreText = String(source.genre ?? '').trim();
   const genres = genreText.split(',').map((genre) => genre.trim()).filter((genre) => !MISSING_VALUES.has(normalizedText(genre)) && !GENERIC_GENRES.has(normalizedText(genre)));
