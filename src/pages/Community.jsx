@@ -54,21 +54,10 @@ const PAGE_CSS = `
   }
   .ge-slide-from-right { animation: ge-slide-from-right 300ms cubic-bezier(0.22, 1, 0.36, 1) both; }
   .ge-slide-from-left  { animation: ge-slide-from-left 300ms cubic-bezier(0.22, 1, 0.36, 1) both; }
-
-  /* Barre d'onglets : mobile = sous la barre d'état · desktop = sous le bandeau de navigation (z-30 < en-tête) */
-  .ge-community-bar { padding-top: env(safe-area-inset-top, 0px); }
-  .ge-community-main { padding-top: calc(env(safe-area-inset-top, 0px) + 52px); }
-  @media (min-width: 768px) {
-    .ge-community-bar {
-      padding-top: var(--header-opaque-height, calc(env(safe-area-inset-top, 0px) + 52px));
-      transition: padding-top 300ms cubic-bezier(0.4, 0, 0.2, 1);
-    }
-    .ge-community-main { padding-top: calc(env(safe-area-inset-top, 0px) + 52px + 52px); }
-  }
+  .ge-community-main { padding-top: calc(var(--header-total-height, 96px) + 0.75rem); }
 
   @media (prefers-reduced-motion: reduce) {
     .ge-skeleton, .ge-slide-from-right, .ge-slide-from-left { animation: none; }
-    .ge-community-bar { transition: none; }
   }
 `;
 
@@ -77,11 +66,6 @@ const SUB_TABS = [
   { id: 'compare', label: 'Comparer' },
 ];
 const SWIPE_MIN_DISTANCE = 60;
-const TABS_ROW_HEIGHT = 44;
-const FADE_HEIGHT = 8;
-const BAR_BG = 'color-mix(in srgb, var(--theme-bg) 1%, transparent)';
-const BAR_MASK = `linear-gradient(to bottom, #000 calc(100% - ${FADE_HEIGHT}px), transparent 100%)`;
-
 const SectionLabel = ({ children, className = 'ml-5' }) => (
   <h3 className={`font-outfit text-[12px] font-semibold text-[var(--theme-text-secondary)] mb-3 ${className}`}>
     {children}
@@ -120,26 +104,67 @@ function ShareSkeleton() {
 }
 
 /* ─── Éléments d'interface ────────────────────────────────────────── */
-function ProfileButton({ name, url, onClick }) {
+function ProfileButton({ name, url, onClick, compact = false }) {
   return (
     <button
       type="button"
       onClick={onClick}
       aria-label="Mes amis et mon code de partage"
       aria-haspopup="dialog"
-      className="relative flex h-11 w-11 items-center justify-center rounded-full active:scale-95 transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-accent)]"
+      className={`relative flex items-center justify-center rounded-full active:scale-95 transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-accent)] ${compact ? 'h-[34px] w-[34px]' : 'h-11 w-11'}`}
     >
-      <span className="rounded-full ring-2 ring-[var(--theme-accent)]">
-        <FriendAvatar name={name} url={url} size={34} />
+      <span className={`rounded-full ${compact ? 'ring-1.5' : 'ring-2'} ring-[var(--theme-accent)]`}>
+        <FriendAvatar name={name} url={url} size={compact ? 27 : 34} />
       </span>
       <span
         aria-hidden="true"
-        className="absolute -bottom-0.5 -right-0.5 flex h-[18px] w-[18px] items-center justify-center rounded-full"
+        className={`absolute -bottom-0.5 -right-0.5 flex items-center justify-center rounded-full ${compact ? 'h-[14px] w-[14px]' : 'h-[18px] w-[18px]'}`}
         style={{ background: 'var(--theme-accent)', color: 'var(--theme-bg)' }}
       >
-        <UserPlus size={10} strokeWidth={2.5} />
+        <UserPlus size={compact ? 8 : 10} strokeWidth={2.5} />
       </span>
     </button>
+  );
+}
+
+function CommunityHeaderActions({ activeSubTab, onSelectSubTab, onOpenShare, userName, userAvatar }) {
+  const handleKeys = (event) => {
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    event.preventDefault();
+    const index = SUB_TABS.findIndex((tab) => tab.id === activeSubTab);
+    const next = SUB_TABS[index + (event.key === 'ArrowRight' ? 1 : -1)];
+    if (next) {
+      onSelectSubTab(next.id);
+      requestAnimationFrame(() => document.getElementById(`community-tab-${next.id}`)?.focus());
+    }
+  };
+
+  return (
+    <div className="flex h-[34px] items-center gap-1.5">
+      <div role="tablist" aria-label="Sections de la communauté" onKeyDown={handleKeys} className="flex h-full items-center gap-1">
+        {SUB_TABS.map(({ id, label }) => {
+          const isActive = activeSubTab === id;
+          return (
+            <button
+              key={id}
+              id={`community-tab-${id}`}
+              type="button"
+              role="tab"
+              aria-selected={isActive}
+              aria-controls={`community-panel-${id}`}
+              tabIndex={isActive ? 0 : -1}
+              onClick={() => onSelectSubTab(id)}
+              className="relative flex h-full items-center rounded-full px-2 font-outfit text-[12px] font-semibold text-[var(--theme-text)] transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-accent)]"
+              style={{ opacity: isActive ? 1 : 0.55 }}
+            >
+              {label}
+              {isActive && <span aria-hidden="true" className="absolute bottom-0.5 left-1/2 h-[2px] w-4 -translate-x-1/2 rounded-full" style={{ background: 'var(--theme-accent)' }} />}
+            </button>
+          );
+        })}
+      </div>
+      <ProfileButton name={userName} url={userAvatar} onClick={onOpenShare} compact />
+    </div>
   );
 }
 
@@ -400,7 +425,7 @@ function ShareModal({
 }
 
 /* ─── Page ────────────────────────────────────────────────────────── */
-export function Community({ userName, userAvatar, historyData, ratingScale, inviteCode = '', onInviteConsumed }) {
+export function Community({ userName, userAvatar, historyData, ratingScale, inviteCode = '', onInviteConsumed, onHeaderRight }) {
   const [activeSubTab, setActiveSubTab] = useState('activity'); // activity | compare
   const [slideDir, setSlideDir] = useState(null); // null | 'left' | 'right'
   const swipeRef = useRef(null);
@@ -702,14 +727,14 @@ export function Community({ userName, userAvatar, historyData, ratingScale, invi
   };
 
   /* ─── Navigation entre vues : onglets, clavier et balayage ─── */
-  const selectSubTab = (id, { focus = false } = {}) => {
+  const selectSubTab = useCallback((id, { focus = false } = {}) => {
     if (id === activeSubTab) return;
     const from = SUB_TABS.findIndex((tab) => tab.id === activeSubTab);
     const to = SUB_TABS.findIndex((tab) => tab.id === id);
     setSlideDir(to > from ? 'right' : 'left');
     setActiveSubTab(id);
     if (focus) requestAnimationFrame(() => document.getElementById(`community-tab-${id}`)?.focus());
-  };
+  }, [activeSubTab]);
 
   const shiftSubTab = (step, options) => {
     const index = SUB_TABS.findIndex((tab) => tab.id === activeSubTab);
@@ -717,15 +742,17 @@ export function Community({ userName, userAvatar, historyData, ratingScale, invi
     if (next) selectSubTab(next.id, options);
   };
 
-  const handleTabKeys = (event) => {
-    if (event.key === 'ArrowRight') {
-      event.preventDefault();
-      shiftSubTab(1, { focus: true });
-    } else if (event.key === 'ArrowLeft') {
-      event.preventDefault();
-      shiftSubTab(-1, { focus: true });
-    }
-  };
+  useEffect(() => {
+    onHeaderRight?.(
+      <CommunityHeaderActions
+        activeSubTab={activeSubTab}
+        onSelectSubTab={selectSubTab}
+        onOpenShare={openShare}
+        userName={userName}
+        userAvatar={userAvatar}
+      />
+    );
+  }, [activeSubTab, onHeaderRight, openShare, selectSubTab, userAvatar, userName]);
 
   const handleTouchStart = (event) => {
     if (event.touches.length !== 1) {
@@ -756,62 +783,6 @@ export function Community({ userName, userAvatar, historyData, ratingScale, invi
     <div className="min-h-screen bg-[var(--theme-bg)] font-outfit pb-12 relative">
       <style>{PAGE_CSS}</style>
       <h1 className="sr-only">Amis</h1>
-
-      {/* Barre d'onglets fixe façon TikTok : texte seul, même fond que la page, bouton de partage à droite */}
-      <div className="ge-community-bar fixed inset-x-0 top-0 z-30">
-        <div
-  aria-hidden="true"
-  className="pointer-events-none absolute inset-0"
-  style={{
-    background: BAR_BG,
-    backdropFilter: 'blur(16px) saturate(145%)',
-    WebkitBackdropFilter: 'blur(16px) saturate(145%)',
-    maskImage: BAR_MASK,
-    WebkitMaskImage: BAR_MASK,
-  }}
-/>
-        <div className="relative flex items-center justify-center" style={{ height: TABS_ROW_HEIGHT }}>
-          <div
-            role="tablist"
-            aria-label="Sections de la communauté"
-            onKeyDown={handleTabKeys}
-            className="flex items-center gap-8"
-          >
-            {SUB_TABS.map(({ id, label }) => {
-              const isActive = activeSubTab === id;
-              return (
-                <button
-                  key={id}
-                  id={`community-tab-${id}`}
-                  type="button"
-                  role="tab"
-                  aria-selected={isActive}
-                  aria-controls={`community-panel-${id}`}
-                  tabIndex={isActive ? 0 : -1}
-                  onClick={() => selectSubTab(id)}
-                  className="relative flex min-h-11 items-center rounded-md px-1 font-outfit text-[15px] font-bold tracking-wide text-[var(--theme-text)] transition-opacity duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-accent)]"
-                  style={{ opacity: isActive ? 1 : 0.5 }}
-                >
-                  {label}
-                  <span
-                    aria-hidden="true"
-                    className="absolute bottom-1 left-1/2 h-[2px] -translate-x-1/2 rounded-full transition-all duration-300"
-                    style={{
-                      width: isActive ? '100%' : '0%',
-                      background: 'var(--theme-accent)',
-                    }}
-                  />
-                </button>
-              );
-            })}
-          </div>
-          <div className="absolute right-2 top-0">
-            <ProfileButton name={userName} url={userAvatar} onClick={openShare} />
-          </div>
-        </div>
-        <div style={{ height: FADE_HEIGHT }} />
-      </div>
-
       <main
         className="ge-community-main px-4"
         style={{

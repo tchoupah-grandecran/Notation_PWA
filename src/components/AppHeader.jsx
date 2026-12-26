@@ -117,10 +117,9 @@ export function AppHeader({
           <div className="relative z-[1] px-3">
             {(headerTitle || hasMobileActions) && (
               <div
-                className="flex h-11 min-w-0 items-center gap-1.5 rounded-full border px-2.5 shadow-[0_8px_24px_rgba(0,0,0,.12),inset_0_1px_0_rgba(255,255,255,.2)]"
+                className="flex h-11 min-w-0 items-center gap-1.5 rounded-full p-[5px] shadow-[0_8px_24px_rgba(0,0,0,.12),inset_0_1px_0_rgba(255,255,255,.2)]"
                 style={{
                   background: 'color-mix(in srgb, var(--theme-surface, var(--theme-bg, #111)) 42%, transparent)',
-                  borderColor: 'color-mix(in srgb, var(--theme-text, #fff) 18%, transparent)',
                   backdropFilter: 'blur(24px) saturate(170%)',
                   WebkitBackdropFilter: 'blur(24px) saturate(170%)',
                 }}
@@ -259,11 +258,10 @@ export function AppHeader({
           
                     {!hideTopBar && (
           <div
-            className="mx-8 flex items-center gap-3 overflow-visible rounded-full border px-5 shadow-[0_8px_24px_rgba(0,0,0,.12),inset_0_1px_0_rgba(255,255,255,.2)]"
+            className="mx-8 flex items-center gap-3 overflow-visible rounded-full p-[5px] shadow-[0_8px_24px_rgba(0,0,0,.12),inset_0_1px_0_rgba(255,255,255,.2)]"
             style={{
               height: `${TITLE_ROW_H}px`,
               background: 'color-mix(in srgb, var(--theme-surface, var(--theme-bg, #111)) 42%, transparent)',
-              borderColor: 'color-mix(in srgb, var(--theme-text, #fff) 18%, transparent)',
               backdropFilter: 'blur(24px) saturate(170%)',
               WebkitBackdropFilter: 'blur(24px) saturate(170%)',
             }}

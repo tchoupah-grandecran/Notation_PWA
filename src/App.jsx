@@ -437,6 +437,7 @@ useEffect(() => { if (activeTab !== 'studio') lastTabRef.current = activeTab; },
             ratingScale={prefs.ratingScale}
             inviteCode={friendInviteCode}
             onInviteConsumed={consumeFriendInvite}
+            onHeaderRight={handleSetHeaderRight}
           />
         )}
         {isStudioActive && (
@@ -464,7 +465,7 @@ useEffect(() => { if (activeTab !== 'studio') lastTabRef.current = activeTab; },
             scrollY={scrollY}
             headerTitle={headerTitle}
             headerRight={headerRight}
-            hideTopBar={activeTab === 'community'}
+            hideTopBar={false}
             isDark={activeIsDark}
             accentColor={activeAccentColor}
           />
