@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'react';
-import { ChevronLeft, GripVertical, MessageCircle, Plus } from 'lucide-react';
 import FilmPicker from './FilmPicker';
 import FilmEditor from './FilmEditor';
 import RankingPreview from './RankingPreview';
@@ -299,25 +298,18 @@ function extractDateParts(film) {
 
 return (
     <div className={`td-studio td-${list}`}>
-      <div className="td-bar">
-        <button type="button" className="td-icon" onClick={onBack} aria-label="Retour à l’Atelier">
-          <ChevronLeft size={22} />
-        </button>
-        <select aria-label="Année" value={year} onChange={(e) => { setChosenYear(Number(e.target.value)); setEditorIndex(null); }}>
-          {(years.length ? years : [year]).map((y) => <option key={y} value={y}>{y}</option>)}
-        </select>
-        <span>{films.length} films vus</span>
-      </div>
-
       <main className="td-main">
         <div className="td-tabs" role="group" aria-label="Type de carrousel">
           {[['top', 'Top'], ['down', 'Down'], ['stats', 'Bilan']].map(([id, label]) => (
             <button key={id} type="button" className={list === id ? 'active' : ''} aria-pressed={list === id} onClick={() => setList(id)}>{label}</button>
           ))}
+          <select aria-label="Année" value={year} onChange={(e) => { setChosenYear(Number(e.target.value)); setEditorIndex(null); }}>
+            {(years.length ? years : [year]).map((y) => <option key={y} value={y}>{y}</option>)}
+          </select>
         </div>
-        <p className="td-hint">
-          {isStatsMode ? 'Tes habitudes de l’année' : list === 'top' ? 'Films notés 4/5 ou plus. Touche une vue pour la modifier.' : 'Films notés 2/5 ou moins. Touche une vue pour la modifier.'}
-        </p>
+        {!isStatsMode && slots.length === 0 && (
+          <p className="td-hint">{list === 'top' ? 'Films notés 4/5 ou plus' : 'Films notés 2/5 ou moins'}</p>
+        )}
 
         {!isStatsMode && saveFailed && <p className="td-error" role="alert">Sauvegarde impossible sur cet appareil.</p>}
         {!isStatsMode && eligibilityErrors && (
@@ -337,16 +329,16 @@ return (
           </dl>
         ) : (
           <PuzzleBoard
-  key={`${year}-${list}`}
-  films={films}
-  list={rankingList}
-  slots={slots}
-  limit={currentLimit}
-  usedBy={usedBy}
-  onChange={(next) => { update({ slots: next }); setEditorIndex(null); }}
-  onEdit={setEditorIndex}
-  onBrowse={() => setPickerIndex(slots.length)}
-/>
+            key={`${year}-${list}`}
+            films={films}
+            list={rankingList}
+            slots={slots}
+            limit={currentLimit}
+            usedBy={usedBy}
+            onChange={(next) => { update({ slots: next }); setEditorIndex(null); }}
+            onEdit={setEditorIndex}
+            onBrowse={() => setPickerIndex(slots.length)}
+          />
         )}
 
         {!films.length && <p className="td-empty">Aucun film dans l’historique pour cette année.</p>}
@@ -360,7 +352,7 @@ return (
         {!isStatsMode && <button type="button" className="td-reset" onClick={reset}>Réinitialiser ce classement</button>}
       </main>
 
-      <footer className="td-bottom">
+      {(isStatsMode || slots.length >= 2) && <footer className="td-bottom">
         <button type="button" className="td-primary" disabled={!activePlan.valid} onClick={() => setPreview(true)}>
           {isStatsMode
             ? films.length ? 'Voir le carrousel' : 'Aucun film cette année'
@@ -368,7 +360,7 @@ return (
               : eligibilityErrors ? 'Vérifie les films sélectionnés'
                 : `Voir le carrousel (${slots.length} films)`}
         </button>
-      </footer>
+      </footer>}
 
       {!isStatsMode && pickerIndex !== null && (
         <FilmPicker films={films} list={rankingList} rank={rankOf(pickerIndex, rankingList, films.length)} usedBy={usedBy} onPick={pick} onClose={() => setPickerIndex(null)} />
@@ -376,6 +368,8 @@ return (
 
       {!isStatsMode && editorIndex !== null && slots[editorIndex] && (
         <FilmEditor
+          historyData={historyData}
+          year={year}
           film={findFilm(films, slots[editorIndex])}
           slot={slots[editorIndex]}
           rank={rankOf(editorIndex, rankingList, films.length)}
@@ -386,8 +380,6 @@ return (
           onRemove={() => remove(editorIndex)}
           onMove={move}
           onChangeFilm={() => { setPickerIndex(editorIndex); setEditorIndex(null); }}
-          historyData={historyData}
-          year={year}
         />
       )}
 

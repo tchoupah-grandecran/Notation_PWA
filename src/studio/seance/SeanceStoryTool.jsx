@@ -1080,24 +1080,10 @@ export default function SeanceStoryTool({ historyData = [], onBack, pendingFilm 
   };
 
   const shareDisabled = isDownloading || !title.trim();
+  const drafts = new Map();
 
   return (
     <div className="animate-in fade-in pb-24 flex flex-col min-h-screen bg-[#0C0C0E] overflow-x-hidden">
-      {/* HEADER */}
-      <header className="sticky top-0 z-[110] flex w-full items-center justify-between border-b border-white/10 bg-[#0C0C0E]/90 px-6 pb-4 pt-[calc(env(safe-area-inset-top)+1rem)] text-white backdrop-blur-xl">
-        <button
-          type="button"
-          onClick={onBack}
-          aria-label="Retourner à l’Atelier"
-          className="flex h-11 w-11 items-center justify-center rounded-full bg-white/5 transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-accent)]"
-        >
-          <ChevronLeft size={20} strokeWidth={2.5} aria-hidden="true" />
-        </button>
-
-        <h2 className="font-galinoy italic text-xl tracking-tight">Story Séance</h2>
-
-        <div className="w-10" />
-      </header>
 
       <div className="px-5 py-6 flex flex-col gap-5">
         {/* PREVIEW */}

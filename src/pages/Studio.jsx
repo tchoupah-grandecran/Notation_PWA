@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Lock } from 'lucide-react';
+import AtelierShell from '../studio/AtelierShell';
 import SeanceStoryTool from '../studio/seance/SeanceStoryTool';
 import RecapTool from '../studio/monthly/MonthlyRecapTool';
 import YearlyRankingTool from '../studio/topdown/YearlyRankingTool';
 import '../Studio.css';
-import '../StudioHome.css';
+import './StudioHome.css';
 
 const TITLES = { seance: 'Story Séance', recap: 'Récap du mois', topdown: 'TOP / DOWN' };
 
@@ -29,7 +29,7 @@ const sessionTime = (film) => {
 
 const filmKey = (film) => film.messageId || film.fingerprint || `${film.titre}-${film.date}-${film.heure}`;
 
-export function Studio({ pendingFilm, pendingFilms, isScanning, activeTool, onSelectTool, onLock, historyData, onHeaderRight, onHeaderTitle }) {
+export function Studio({ pendingFilm, pendingFilms, isScanning, activeTool, onSelectTool, onExit, historyData }) {
   const [selectedKey, setSelectedKey] = useState(null);
 
   // Même liste que la notation. Par défaut : la prochaine séance, sinon la plus récente.
@@ -41,26 +41,12 @@ export function Studio({ pendingFilm, pendingFilms, isScanning, activeTool, onSe
   const poster = posterUrl(film?.affiche);
   const thumbs = (historyData || []).filter((f) => f.affiche);
 
-  useEffect(() => {
-    onHeaderTitle?.(TITLES[activeTool] || 'Atelier');
-  }, [activeTool, onHeaderTitle]);
-
   // Le retour du téléphone ramène à l'accueil de l'Atelier.
   useEffect(() => {
     const handleBack = () => onSelectTool(null);
     window.addEventListener('popstate', handleBack);
     return () => window.removeEventListener('popstate', handleBack);
   }, [onSelectTool]);
-
-  useEffect(() => {
-    if (!onLock) return undefined;
-    onHeaderRight?.(
-      <button type="button" onClick={onLock} aria-label="Verrouiller l’Atelier" className="atelier-lock">
-        <Lock size={16} aria-hidden="true" />
-      </button>
-    );
-    return () => onHeaderRight?.(null);
-  }, [onLock, onHeaderRight]);
 
   const open = (tool) => {
     window.history.pushState({ ...window.history.state, atelier: true }, '');
@@ -69,15 +55,23 @@ export function Studio({ pendingFilm, pendingFilms, isScanning, activeTool, onSe
   };
   const close = () => (window.history.state?.atelier ? window.history.back() : onSelectTool(null));
 
-  if (activeTool === 'seance') {
-    return <SeanceStoryTool key={film ? filmKey(film) : 'libre'} historyData={historyData} pendingFilm={film} onBack={close} />;
-  }
-  if (activeTool === 'recap') return <RecapTool historyData={historyData} onBack={close} />;
-  if (activeTool === 'topdown') return <YearlyRankingTool historyData={historyData} onBack={close} />;
+  // Sortie directe vers l'onglet précédent, quel que soit l'écran.
+  const exit = () => {
+    if (window.history.state?.atelier) window.history.back();
+    onExit();
+  };
 
   const searching = isScanning && !film;
 
-  return (
+  let content;
+  if (activeTool === 'seance') {
+    content = <div className="lab-pad"><SeanceStoryTool key={film ? filmKey(film) : 'libre'} historyData={historyData} pendingFilm={film} /></div>;
+  } else if (activeTool === 'recap') {
+    content = <div className="lab-pad"><RecapTool historyData={historyData} /></div>;
+  } else if (activeTool === 'topdown') {
+    content = <YearlyRankingTool historyData={historyData} />;
+  } else {
+    content = (
     <main className="atelier">
       <section className="atelier-hero" aria-busy={searching}>
         <div className="atelier-easel">
@@ -124,6 +118,13 @@ export function Studio({ pendingFilm, pendingFilms, isScanning, activeTool, onSe
         </ul>
       </section>
     </main>
+    );
+  }
+
+  return (
+    <AtelierShell title={TITLES[activeTool] || 'Atelier'} onBack={activeTool ? close : null} onExit={exit}>
+      {content}
+    </AtelierShell>
   );
 }
 

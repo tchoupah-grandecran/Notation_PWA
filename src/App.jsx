@@ -17,6 +17,7 @@ import { History } from './pages/History';
 import { Profile } from './pages/Profile';
 import { Studio } from './pages/Studio';
 import Notation from './pages/Notation';
+import { AtelierLight } from './studio/AtelierShell';
 
 /* ─── Grain overlay ───────────────────────────────────────────────── */
 const PaperGrain = () => (
@@ -161,6 +162,9 @@ function App() {
   const isOwner = userEmail !== '' && userEmail === OWNER_EMAIL.toLowerCase();
   const safeTab = activeTab === 'studio' && !isOwner ? 'home' : activeTab;
   const isStudioActive = safeTab === 'studio';
+
+  const lastTabRef = useRef('home');
+useEffect(() => { if (activeTab !== 'studio') lastTabRef.current = activeTab; }, [activeTab]);
 
   const prefs    = usePreferences(userToken, spreadsheetId);
   const themeKey = prefs.isDark ? 'dark' : 'light';
@@ -436,13 +440,12 @@ function App() {
             pendingFilm={nextFilm}
             activeTool={studioTool}
             onSelectTool={setStudioTool}
-            onHeaderRight={handleSetHeaderRight}
-            onHeaderTitle={handleSetHeaderTitle}
+            onExit={() => handleTabChange(lastTabRef.current)}
           />
         )}
       </div>
 
-      {!showNotation && (
+      {!showNotation && !isStudioActive && (
         <div
           className={`relative z-40${isStudioActive ? ' dark' : ''}`}
           data-theme={isStudioActive ? 'dark' : themeKey}
@@ -461,6 +464,7 @@ function App() {
           />
         </div>
       )}
+<AtelierLight active={isStudioActive} />
 
       {selectedFilm && (
         <FilmDetailModal
@@ -505,13 +509,13 @@ function App() {
         />
       )}
 
-      {!showNotation && pendingCount > 0 && nextFilm && (
-        <PendingRatingToast
-          film={nextFilm}
-          count={pendingCount}
-          onOpen={() => setShowNotation(true)}
-        />
-      )}
+      {!showNotation && !isStudioActive && pendingCount > 0 && nextFilm && (
+  <PendingRatingToast
+    film={nextFilm}
+    count={pendingCount}
+    onOpen={() => setShowNotation(true)}
+  />
+)}
     </div>
   );
 }

@@ -11,6 +11,7 @@ export default function PuzzleBoard({ films, list, slots, limit, usedBy, onChang
   useEffect(() => () => cleanup.current(), []);
 
   const full = slots.length >= limit;
+  useEffect(() => { setOpen(!full); }, [full]);
   const reserve = films
     .filter((f) => isEligible(f, list) && !usedBy(f))
     .sort((a, b) => (list === 'top' ? b.rating - a.rating : a.rating - b.rating));

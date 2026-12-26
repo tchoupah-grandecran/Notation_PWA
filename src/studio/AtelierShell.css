@@ -1,0 +1,20 @@
+.lab{--header-total-height:calc(env(safe-area-inset-top,0px) + 64px);min-height:100dvh;color:#f1efeb}
+.lab-bar{position:fixed;z-index:120;top:0;left:0;right:0;display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top,0px) + 10px) 16px 10px;background:var(--theme-bg,#0c0c0c);border-bottom:1px solid #2c2b29}
+.lab-bar h1{flex:1;min-width:0;margin:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-family:'galinoy',serif;font-style:italic;font-size:24px;line-height:44px}
+.lab-back{display:grid;place-items:center;width:44px;height:44px;margin-left:-10px}
+.lab-exit{min-height:44px;padding:0 14px;border:1px solid #3a3834;border-radius:6px;font-size:14px;font-weight:600}
+.lab-bar button:focus-visible{outline:2px solid var(--theme-accent,#e8b200);outline-offset:2px}
+.lab-pad{padding-top:var(--header-total-height)}
+/* Sans la navigation, les blocs du bas redescendent */
+.lab .td-bottom{bottom:env(safe-area-inset-bottom,0px)}
+.lab .td-tray{bottom:calc(78px + env(safe-area-inset-bottom,0px))}
+.lab .td-studio:has(.td-tray){padding-bottom:190px}
+.lab .td-studio:has(.pz-closed){padding-bottom:140px}
+.td-tabs select{margin-left:8px;min-height:44px;background:#161615;color:inherit;border:0;font:inherit}
+/* Lumière du labo */
+.lab-light{position:fixed;inset:0;z-index:100000;pointer-events:none}
+.lab-light-in{background:radial-gradient(circle at 50% 30%,#7a140c,#050303 70%);animation:lab-in .65s ease-in forwards}
+.lab-light-out{background:#050505;animation:lab-out .3s ease-out forwards}
+@keyframes lab-in{0%,35%{opacity:1}100%{opacity:0}}
+@keyframes lab-out{to{opacity:0}}
+@media(prefers-reduced-motion:reduce){.lab-light-in{background:#050505;animation:lab-out .2s forwards}}
