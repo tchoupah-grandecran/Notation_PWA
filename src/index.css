@@ -20,9 +20,9 @@
   }
 }
 
-.history-header-search-open { width: calc(min(38vw, 172px) + 15px); }
+.history-header-search-open { width: calc(min(38vw, 172px) + 30px); }
 @media (min-width: 768px) {
-  .history-header-search-open { width: calc(min(58vw, 280px) + 15px); }
+  .history-header-search-open { width: calc(min(58vw, 280px) + 30px); }
 }
 
 .app-modal-backdrop {

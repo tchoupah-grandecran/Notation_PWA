@@ -680,7 +680,7 @@ function InlineSearchBar({ isOpen, searchQuery, setSearchQuery, onOpen, onClose 
       <svg
         width="15" height="15"
         fill="none" stroke="currentColor" viewBox="0 0 24 24"
-        style={{ flexShrink: 0, color: 'rgba(255,255,255,0.5)' }}
+        style={{ flexShrink: 0, color: 'rgba(255,255,255,0.9)' }}
       >
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
       </svg>
@@ -722,12 +722,12 @@ function HistoryHeaderRight({ isSearchOpen, isFilterOpen, searchQuery, setSearch
     >
       {!isSearchOpen && (
         <div className="flex items-center rounded-full border border-white/20 bg-black/30 p-0.5 text-white/85 backdrop-blur-md" role="group" aria-label="Présentation du journal">
-          <button type="button" onClick={() => setViewMode('list')} aria-label="Afficher le journal en liste" aria-pressed={viewMode === 'list'} className={`flex h-8 w-8 items-center justify-center rounded-full ${viewMode === 'list' ? 'bg-white/15 text-white' : 'text-white/60'}`}>
-            <List size={15} aria-hidden="true" />
-          </button>
-          <button type="button" onClick={() => setViewMode('grid')} aria-label="Afficher le journal en grille d’affiches" aria-pressed={viewMode === 'grid'} className={`flex h-8 w-8 items-center justify-center rounded-full ${viewMode === 'grid' ? 'bg-white/15 text-white' : 'text-white/60'}`}>
-            <Grid2X2 size={14} aria-hidden="true" />
-          </button>
+          <button type="button" onClick={() => setViewMode('list')} aria-label="Afficher le journal en liste" aria-pressed={viewMode === 'list'} className={`flex h-7 w-7 items-center justify-center rounded-full ${viewMode === 'list' ? 'bg-white/15 text-white' : 'text-white/60'}`}>
+  <List size={15} aria-hidden="true" />
+</button>
+<button type="button" onClick={() => setViewMode('grid')} aria-label="Afficher le journal en grille d’affiches" aria-pressed={viewMode === 'grid'} className={`flex h-7 w-7 items-center justify-center rounded-full ${viewMode === 'grid' ? 'bg-white/15 text-white' : 'text-white/60'}`}>
+  <Grid2X2 size={14} aria-hidden="true" />
+</button>
         </div>
       )}
       {!isSearchOpen && (
@@ -1104,7 +1104,7 @@ export function History({
         <section
           aria-label="Résultats de recherche et filtres actifs"
           className="px-5 pb-4"
-          style={{ paddingTop: 'calc(var(--header-total-height, 96px) + 0.75rem)' }}
+          style={{ paddingTop: 'calc(var(--header-total-height, 96px) + 0.75rem - 44px)' }}
         >
           <div className="flex items-baseline justify-between gap-3 mb-3">
             <p className="font-outfit text-[13px] font-semibold">
