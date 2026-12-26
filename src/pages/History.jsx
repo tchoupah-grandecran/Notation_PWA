@@ -55,61 +55,39 @@ function FeatureCard({ film, onClick, onAddPoster, isUploadingPoster, tmdbLookup
         role="button"
         tabIndex={0}
         aria-label={`${film.titre || 'Film'}${film.note ? `, note ${film.note}` : ''}${film.coupDeCoeur ? ', coup de cœur' : ''}${repeatCount > 1 ? `, vu ${repeatCount} fois` : ''}`}
-        className="relative overflow-hidden cursor-pointer active:scale-[0.995] transition-transform duration-300 group"
-        style={{
-          height: 'min(34dvh, 340px)',
-          minHeight: '260px',
-          marginLeft: '-20px',
-          marginRight: '-20px',
-          marginBottom: '0',
-          borderRadius: '0 0 1.25rem 1.25rem',
-        }}
+        className="mx-5 mb-6 grid grid-cols-2 overflow-hidden rounded-md border border-[var(--theme-border)] bg-[var(--theme-surface)] text-left cursor-pointer active:scale-[0.995] transition-transform duration-300 group"
       >
-        <SmartPoster
-          afficheInitiale={film.affiche}
-          titre={film.titre}
-          onMissingPosterClick={onAddPoster}
-          isUploadingPoster={isUploadingPoster}
-          disableTmdbFallback
-          tmdbLookupStatus={tmdbLookupStatus}
-          className="absolute inset-0 w-full h-full object-cover object-top transition-transform duration-1000 group-hover:scale-105"
-        />
-        <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-transparent to-transparent" style={{ height: '40%' }} />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent" />
-        <div
-          className="absolute left-6 right-6 flex justify-between items-start z-10"
-          style={{ top: 'calc(env(safe-area-inset-top, 0px) + 88px)' }}
-        >
-          <div className="flex flex-col gap-2">
-            {film.coupDeCoeur && <FavoriPill />}
-            {repeatCount > 1 && <span className="film-pill border border-white/15 bg-black/35 font-outfit text-[11px] font-semibold text-white">Vu {repeatCount} fois</span>}
-          </div>
-          <div className="flex items-center gap-2">
-            {film.numero && (
-              <span className="film-pill border border-white/10 bg-black/20 font-outfit font-black tracking-[0.12em] text-white/90 backdrop-blur-md">
-                #{film.numero}
-              </span>
-            )}
-            {isMarked(film.capucine) && <CapucinePill />}
-          </div>
+        <div className="relative aspect-[2/3] min-w-0 overflow-hidden bg-[var(--theme-bg)]">
+          <SmartPoster
+            afficheInitiale={film.affiche}
+            titre={film.titre}
+            onMissingPosterClick={onAddPoster}
+            isUploadingPoster={isUploadingPoster}
+            disableTmdbFallback
+            tmdbLookupStatus={tmdbLookupStatus}
+            className="h-full w-full object-contain transition-transform duration-500 group-hover:scale-[1.02]"
+          />
         </div>
-        <div className="absolute bottom-0 left-0 right-0 px-6 pb-6 pt-14">
-          <div className="flex items-end justify-between gap-6">
-            <div className="flex-1 min-w-0">
-              <div className="mb-3 flex flex-wrap items-center gap-1.5">
-                {film.genre && (
-                  <span className={`film-pill border font-black uppercase tracking-widest ${GENRE_COLORS[film.genre] || 'border-white/20 text-white/60'}`}>
-                    {film.genre}
-                  </span>
-                )}
-                <ImaxTag salle={film.salle} />
-              </div>
-              <h3 className="font-galinoy text-white text-2xl italic leading-[0.85]">{film.titre}</h3>
-              <span className="film-pill mt-3 border border-white/15 bg-black/20 font-outfit font-semibold tracking-wide text-white/70 backdrop-blur-md">{film.date}</span>
-            </div>
-            {noteDisplay && (
-              <span className="film-pill h-7 border border-white/20 bg-black/25 px-2.5 font-galinoy text-[17px] italic text-white">{noteDisplay}</span>
-            )}
+        <div className="flex min-w-0 flex-col gap-3 p-3.5 sm:p-5">
+          <div className="flex min-w-0 items-center justify-between gap-2">
+            {film.numero && <span className="font-outfit text-[10px] font-semibold tabular-nums text-[var(--theme-text-secondary)]">#{film.numero}</span>}
+            {isMarked(film.capucine) && <CapucinePill compact />}
+          </div>
+
+          <div className="flex flex-wrap gap-1.5">
+            {isMarked(film.coupDeCoeur) && <FavoriPill />}
+            {repeatCount > 1 && <span className="film-pill border border-[var(--theme-border)] bg-[var(--theme-bg)] font-outfit text-[10px] font-semibold text-[var(--theme-text-secondary)]">Vu {repeatCount} fois</span>}
+          </div>
+
+          <div className="min-w-0">
+            {film.genre && <p className="mb-1.5 truncate font-outfit text-[11px] font-medium text-[var(--theme-text-secondary)]">{film.genre}</p>}
+            <h3 className="font-galinoy text-[22px] italic leading-[0.95] text-[var(--theme-text)] [overflow-wrap:anywhere]">{film.titre}</h3>
+            <ImaxTag salle={film.salle} compact />
+          </div>
+
+          <div className="mt-auto flex min-w-0 items-end justify-between gap-2 border-t border-[var(--theme-border)]/70 pt-2.5">
+            {film.date && <span className="min-w-0 truncate font-outfit text-[10px] tabular-nums text-[var(--theme-text-secondary)]">{film.date}</span>}
+            {noteDisplay && <span className="shrink-0 font-galinoy text-[23px] italic leading-none text-[var(--theme-accent)]">{noteDisplay}</span>}
           </div>
         </div>
       </div>
