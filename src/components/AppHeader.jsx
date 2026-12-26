@@ -1,5 +1,6 @@
 import { createElement, useState, useEffect, useRef } from 'react';
 import { BarChart3, Clapperboard, Clock3, UserRound, Users } from 'lucide-react';
+import { UI_LAYERS } from '../uiLayers';
 
 const COLLAPSE_AT = 48;
 const REVEAL_PX = 24;
@@ -86,8 +87,9 @@ export function AppHeader({
       <>
         {!hideTopBar && (
         <header
-          className="fixed inset-x-0 top-0 z-[100] overflow-visible md:hidden"
+          className="fixed inset-x-0 top-0 overflow-visible md:hidden"
           style={{
+            zIndex: UI_LAYERS.appHeader,
             paddingTop: 'calc(env(safe-area-inset-top, 0px) + 16px)',
             color: textPrimary,
           }}
@@ -124,8 +126,8 @@ export function AppHeader({
         </header>
 )}
         <div
-          className="pointer-events-none fixed inset-x-0 bottom-0 z-[100] px-4 md:hidden"
-          style={{ bottom: 'calc(0px + env(safe-area-inset-bottom, 0px))' }}
+          className="pointer-events-none fixed inset-x-0 bottom-0 px-4 md:hidden"
+          style={{ bottom: 'calc(0px + env(safe-area-inset-bottom, 0px))', zIndex: UI_LAYERS.appHeader }}
         >
           <nav
             aria-label="Navigation principale"
@@ -173,8 +175,9 @@ export function AppHeader({
 
       {/* Tablet and desktop: retain the editorial masthead with inline navigation. */}
       <div
-        className="fixed left-0 right-0 top-0 z-[100] hidden md:block"
+        className="fixed left-0 right-0 top-0 hidden md:block"
         style={{
+          zIndex: UI_LAYERS.appHeader,
           height: `calc(env(safe-area-inset-top, 0px) + ${desktopTotalHeight}px)`,
           pointerEvents: 'none',
         }}

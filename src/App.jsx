@@ -18,6 +18,7 @@ import { Profile } from './pages/Profile';
 import { Studio } from './pages/Studio';
 import Notation from './pages/Notation';
 import { AtelierLight } from './studio/AtelierShell';
+import { UI_LAYERS } from './uiLayers';
 
 /* ─── Grain overlay ───────────────────────────────────────────────── */
 const PaperGrain = () => (
@@ -446,9 +447,9 @@ useEffect(() => { if (activeTab !== 'studio') lastTabRef.current = activeTab; },
 
       {!showNotation && !isStudioActive && (
         <div
-          className={`relative z-40${isStudioActive ? ' dark' : ''}`}
+          className={`relative${isStudioActive ? ' dark' : ''}`}
           data-theme={isStudioActive ? 'dark' : themeKey}
-          style={isStudioActive ? { ...studioDarkTokens, color: THEME_COLORS.dark.text } : undefined}
+          style={{ zIndex: UI_LAYERS.appHeader, ...(isStudioActive ? { ...studioDarkTokens, color: THEME_COLORS.dark.text } : {}) }}
         >
           <AppHeader
             activeTab={safeTab}

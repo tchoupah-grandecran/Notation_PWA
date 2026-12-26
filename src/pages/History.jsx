@@ -7,6 +7,7 @@ import { ImaxTag } from '../components/ImaxTag';
 import { DataStateNotice } from '../components/DataStateNotice';
 import { uploadPosterFile } from '../posterUpload';
 import { searchMovieByTitle, updatePosterInSheet, updateTmdbMetadataInSheet } from '../api';
+import { UI_LAYERS } from '../uiLayers';
 
 /* ── Custom assets ─────────────────────────────────────────────────── */
 
@@ -383,6 +384,15 @@ function FilterDrawer({
     if (!isOpen) setGenreQuery('');
   }, [isOpen]);
 
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
+
   return (
     <>
       <style>{`
@@ -404,14 +414,14 @@ function FilterDrawer({
 
       {/* Backdrop */}
       <div
-        className={`fixed inset-0 z-[300] ${
+        className={`fixed inset-0 ${
           isOpen
             ? 'pointer-events-auto fd-backdrop-enter'
             : hasOpened
               ? 'pointer-events-none fd-backdrop-exit'
               : 'pointer-events-none opacity-0'
         }`}
-        style={{ background: 'rgba(0,0,0,0.45)', backdropFilter: 'blur(4px)', WebkitBackdropFilter: 'blur(4px)' }}
+        style={{ zIndex: UI_LAYERS.filterBackdrop, background: 'rgba(0,0,0,0.45)', backdropFilter: 'blur(4px)', WebkitBackdropFilter: 'blur(4px)' }}
         onClick={onClose}
         aria-hidden="true"
       />
@@ -419,12 +429,13 @@ function FilterDrawer({
       {/* Sheet */}
       <div
         ref={sheetRef}
+        id="history-filter-drawer"
         role="dialog"
         aria-modal={isOpen ? 'true' : undefined}
-        aria-label="Filtres du journal"
+        aria-labelledby="history-filter-title"
         aria-hidden={!isOpen}
         inert={!isOpen}
-        className={`fixed bottom-0 left-0 right-0 z-[301] ${
+        className={`fixed bottom-0 left-0 right-0 ${
           isOpen
             ? 'fd-sheet-enter'
             : hasOpened
@@ -432,6 +443,7 @@ function FilterDrawer({
               : 'translate-y-full'
         }`}
         style={{
+          zIndex: UI_LAYERS.filterSheet,
           borderRadius: '28px 28px 0 0',
           background: 'rgba(18,18,22,0.94)',
           backdropFilter: 'blur(36px)',
@@ -456,7 +468,7 @@ function FilterDrawer({
           <div>
             <p className="font-outfit text-[10px] font-semibold uppercase tracking-[0.18em] text-white/40">Journal cinéma</p>
             <div className="mt-1 flex items-baseline gap-2.5">
-              <h2 className="font-outfit text-[22px] font-semibold tracking-tight text-white">Filtres</h2>
+              <h2 id="history-filter-title" className="font-outfit text-[22px] font-semibold tracking-tight text-white">Filtres</h2>
               <span className="font-outfit text-[11px] text-white/40">{totalActive ? `${totalActive} sélection${totalActive > 1 ? 's' : ''}` : 'Affinez votre journal'}</span>
             </div>
           </div>
@@ -718,7 +730,7 @@ function InlineSearchBar({ isOpen, searchQuery, setSearchQuery, onOpen, onClose 
 
 /* ── Header right ──────────────────────────────────────────────────── */
 
-function HistoryHeaderRight({ isSearchOpen, searchQuery, setSearchQuery, totalActiveFilters, viewMode, setViewMode, onSearchOpen, onSearchClose, onFilterOpen }) {
+function HistoryHeaderRight({ isSearchOpen, isFilterOpen, searchQuery, setSearchQuery, totalActiveFilters, viewMode, setViewMode, onSearchOpen, onSearchClose, onFilterToggle }) {
   return (
     <div
       className="flex items-center gap-2"
@@ -741,16 +753,19 @@ function HistoryHeaderRight({ isSearchOpen, searchQuery, setSearchQuery, totalAc
       )}
       {!isSearchOpen && (
         <button
-          onClick={onFilterOpen}
+          onClick={onFilterToggle}
           type="button"
           aria-label={`Ouvrir les filtres${totalActiveFilters ? `, ${totalActiveFilters} actifs` : ''}`}
+          aria-haspopup="dialog"
+          aria-expanded={isFilterOpen}
+          aria-controls="history-filter-drawer"
           className="relative flex-shrink-0 flex items-center justify-center active:scale-90 transition-transform"
           style={{
             width: '2.5rem',
             height: '2.5rem',
             borderRadius: '50%',
-            color: totalActiveFilters > 0 ? 'var(--theme-accent)' : 'rgba(255,255,255,0.9)',
-            background: 'rgba(0,0,0,0.30)',
+            color: totalActiveFilters > 0 || isFilterOpen ? 'var(--theme-accent)' : 'rgba(255,255,255,0.9)',
+            background: isFilterOpen ? 'color-mix(in srgb, var(--theme-accent) 15%, rgba(0,0,0,0.30))' : 'rgba(0,0,0,0.30)',
             backdropFilter: 'blur(12px)',
             WebkitBackdropFilter: 'blur(12px)',
             border: '1px solid rgba(255,255,255,0.20)',
@@ -881,9 +896,9 @@ export function History({
   const totalActiveFilters = activeTypes.size + activeYears.size + activeGenres.size + Number(ratingRangeActive);
   const hasActiveCriteria = Boolean(searchQuery.trim()) || totalActiveFilters > 0 || ratingRangeActive;
 
-  const handleSearchOpen  = useCallback(() => setIsSearchOpen(true),  []);
+  const handleSearchOpen  = useCallback(() => { setIsFilterOpen(false); setIsSearchOpen(true); }, []);
   const handleSearchClose = useCallback(() => setIsSearchOpen(false), []);
-  const handleFilterOpen  = useCallback(() => setIsFilterOpen(true),  []);
+  const handleFilterToggle = useCallback(() => { setIsSearchOpen(false); setIsFilterOpen((open) => !open); }, []);
 
   /* ── Available years ── */
   const availableYears = useMemo(() =>
@@ -1055,6 +1070,7 @@ export function History({
     onHeaderRight?.(
       <HistoryHeaderRight
         isSearchOpen={isSearchOpen}
+        isFilterOpen={isFilterOpen}
         searchQuery={searchQuery}
         setSearchQuery={setSearchQuery}
         totalActiveFilters={totalActiveFilters}
@@ -1062,10 +1078,10 @@ export function History({
         setViewMode={setViewMode}
         onSearchOpen={handleSearchOpen}
         onSearchClose={handleSearchClose}
-        onFilterOpen={handleFilterOpen}
+        onFilterToggle={handleFilterToggle}
       />
     );
-  }, [isSearchOpen, searchQuery, totalActiveFilters, viewMode, onHeaderRight, handleSearchOpen, handleSearchClose, handleFilterOpen]);
+  }, [isSearchOpen, isFilterOpen, searchQuery, totalActiveFilters, viewMode, onHeaderRight, handleSearchOpen, handleSearchClose, handleFilterToggle]);
 
   /* ── Render ── */
   return (
@@ -1254,8 +1270,8 @@ export function History({
       />
 
       <input ref={posterInputRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={handlePosterFile} />
-      {uploadingPosterRow !== null && <div role="status" className="fixed bottom-5 left-1/2 z-[180] flex -translate-x-1/2 items-center gap-2 rounded-full bg-black/75 px-4 py-2.5 font-outfit text-xs text-white shadow-xl"><LoaderCircle size={15} className="animate-spin"/> Téléversement de l’affiche…</div>}
-      {posterUploadError && <div role="alert" className="fixed bottom-5 left-1/2 z-[180] -translate-x-1/2 rounded-2xl bg-red-950/90 px-4 py-3 font-outfit text-xs text-white shadow-xl">{posterUploadError}</div>}
+      {uploadingPosterRow !== null && <div role="status" className="fixed bottom-5 left-1/2 flex -translate-x-1/2 items-center gap-2 rounded-full bg-black/75 px-4 py-2.5 font-outfit text-xs text-white shadow-xl" style={{ zIndex: UI_LAYERS.uploadNotice }}><LoaderCircle size={15} className="animate-spin"/> Téléversement de l’affiche…</div>}
+      {posterUploadError && <div role="alert" className="fixed bottom-5 left-1/2 -translate-x-1/2 rounded-2xl bg-red-950/90 px-4 py-3 font-outfit text-xs text-white shadow-xl" style={{ zIndex: UI_LAYERS.uploadNotice }}>{posterUploadError}</div>}
     </div>
   );
 }

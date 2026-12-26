@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Ticket } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { UI_LAYERS } from '../uiLayers';
 
 const EXPANDED_DURATION_MS = 4000;
 
@@ -49,7 +50,7 @@ const PendingRatingToast = ({ film, onOpen, count = 1 }) => {
       className="fixed right-4 flex items-center justify-end pointer-events-none"
       style={{
         bottom: 'calc(65px + env(safe-area-inset-bottom, 0px))',
-        zIndex: 99999,
+        zIndex: UI_LAYERS.pendingRatingToast,
       }}
     >
       <motion.div
@@ -84,7 +85,7 @@ const PendingRatingToast = ({ film, onOpen, count = 1 }) => {
           {count > 1 && (
             <div
               className="absolute -top-1 -right-1 bg-[var(--theme-accent)] text-[var(--theme-accent-ink)] text-[10px] font-black w-5 h-5 rounded-full flex items-center justify-center leading-none shadow"
-              style={{ zIndex: 100000 }}
+              style={{ zIndex: 1 }}
             >
               +{count - 1}
             </div>

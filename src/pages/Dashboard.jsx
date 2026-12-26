@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { SmartPoster } from '../components/SmartPoster';
 import { DataStateNotice } from '../components/DataStateNotice';
+import { UI_LAYERS } from '../uiLayers';
 import {
   normalizeRatingScale,
   normalizeSession,
@@ -2615,7 +2616,7 @@ return (
           FILTER DRAWER (version v2, plus complète)
       ================================================================ */}
       {showFilter && (
-        <div className="fixed inset-0 z-[100] flex flex-col justify-end">
+        <div className="fixed inset-0 flex flex-col justify-end" style={{ zIndex: UI_LAYERS.modal }}>
           <div
             className="absolute inset-0 bg-black/60 backdrop-blur-sm"
             onClick={() => setShowFilter(false)}

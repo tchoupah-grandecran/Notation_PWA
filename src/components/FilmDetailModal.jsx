@@ -2,6 +2,7 @@ import { createElement, useEffect, useLayoutEffect, useRef, useState } from 'rea
 import { GENRE_COLORS } from '../constants';
 import { SmartPoster } from './SmartPoster';
 import { CapucinePill } from './CapucinePill';
+import { UI_LAYERS } from '../uiLayers';
 import { ImaxTag } from './ImaxTag';
 import {
   Armchair,
@@ -257,8 +258,9 @@ export function FilmDetailModal({ film, onClose, ratingScale = 5, token, spreads
 
   return (
     <div
-      className="fixed inset-0 z-[150] flex items-center justify-center overflow-y-auto px-4 py-5"
+      className="fixed inset-0 flex items-center justify-center overflow-y-auto px-4 py-5"
       style={{
+        zIndex: UI_LAYERS.filmDetailModal,
         paddingTop: 'max(1.25rem, env(safe-area-inset-top))',
         paddingBottom: 'max(1.25rem, env(safe-area-inset-bottom))',
       }}

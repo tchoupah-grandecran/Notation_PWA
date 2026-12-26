@@ -4,6 +4,7 @@ import { QRCodeSVG } from 'qrcode.react';
 import { CompareView } from '../components/CompareView';
 import { FeedGroup, FeedSkeleton } from '../components/FeedPost';
 import { buildFeedGroups, withReaction } from '../communityStats';
+import { UI_LAYERS } from '../uiLayers';
 import { EmptyState, FriendAvatar, Skeleton } from '../components/communityUi';
 import {
   addFriendByCode,
@@ -218,7 +219,7 @@ function ShareModal({
     'flex min-h-11 items-center gap-2 rounded-lg border border-[var(--theme-border)] bg-[var(--theme-surface)] px-4 font-outfit text-[12px] font-semibold active:scale-[0.98] transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-accent)]';
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center px-5 py-6">
+    <div className="fixed inset-0 flex items-center justify-center px-5 py-6" style={{ zIndex: UI_LAYERS.modal }}>
       <div className="absolute inset-0 bg-black/60 backdrop-blur-md" aria-hidden="true" onClick={onClose} />
       <div
         ref={dialogRef}

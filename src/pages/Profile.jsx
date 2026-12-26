@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { ACCENT_PALETTES, AVATAR_PRESETS } from '../constants';
 import { Avatar3D } from '../components/Avatar3D';
 import { ManualSessionModal } from '../components/ManualSessionModal';
+import { UI_LAYERS } from '../uiLayers';
 import { convertHistoryRatingScaleInSheet } from '../api';
 import { 
   RefreshCw, ChevronRight, ChevronDown, LogOut, Save, Check,
@@ -272,7 +273,7 @@ export function Profile({
       
       {/* MODAL GOOGLE SHEET */}
       {showSheetModal && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center px-6 py-6">
+        <div className="fixed inset-0 flex items-center justify-center px-6 py-6" style={{ zIndex: UI_LAYERS.modal }}>
           <div className="absolute inset-0 bg-black/60 backdrop-blur-md" aria-hidden="true" onClick={() => setShowSheetModal(false)} />
           <div
             ref={sheetDialogRef}
@@ -316,7 +317,7 @@ export function Profile({
       )}
 
       {showAvatarModal && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center px-5 py-6">
+        <div className="fixed inset-0 flex items-center justify-center px-5 py-6" style={{ zIndex: UI_LAYERS.modal }}>
           <button type="button" className="absolute inset-0 bg-black/65 backdrop-blur-sm" aria-label="Fermer la sélection d’avatar" onClick={() => setShowAvatarModal(false)} />
           <div ref={avatarDialogRef} role="dialog" aria-modal="true" aria-labelledby="avatar-dialog-title" className="relative max-h-[85dvh] w-full max-w-sm overflow-y-auto rounded-3xl border border-[var(--theme-border)] bg-[var(--theme-surface)] p-5 shadow-2xl">
             <div className="mb-5 flex items-start justify-between gap-4">
