@@ -741,7 +741,7 @@ function PosterExamples({ label, films = [], onSelectFilm }) {
             className="w-[74px] sm:w-[86px] flex-shrink-0 self-start text-left"
             aria-label={'Ouvrir la fiche de ' + film.title}
           >
-            <div className="aspect-[2/3] overflow-hidden bg-[var(--theme-surface)]">
+            <div className="aspect-[2/3] overflow-hidden rounded-md bg-[var(--theme-surface)]">
               <SmartPoster afficheInitiale={film.poster} titre={film.title} className="w-full h-full object-cover" />
             </div>
             <span className="block font-outfit text-[10px] leading-tight mt-1.5 line-clamp-2">{film.title}</span>
@@ -1379,14 +1379,14 @@ return (
             </div>
           </div>
 
-          <div className="grid grid-cols-3 mt-8 border-y" style={{ borderColor: 'color-mix(in srgb, var(--theme-border) 55%, transparent)' }}>
+          <div className="grid grid-cols-3 mt-8 border overflow-hidden rounded-xl" style={{ borderColor: 'color-mix(in srgb, var(--theme-border) 55%, transparent)', background: 'color-mix(in srgb, var(--theme-surface) 40%, transparent)' }}>
             {[
               [formatCount(totalFilms), 'séances'],
               [formatCount(uniqueFilmCount), 'films uniques'],
               [formatCount(metric.rewatchSessionCount), 'revisionnages'],
             ].map(([value, label], index) => (
-              <div key={label} className={index === 0 ? 'py-4 pr-2' : 'py-4 px-3 border-l'} style={{ borderColor: 'color-mix(in srgb, var(--theme-border) 55%, transparent)' }}>
-                <p className="font-galinoy italic text-[clamp(27px,7vw,42px)] leading-none" style={{ color: index === 0 ? 'var(--theme-accent)' : 'var(--theme-text)' }}>{value}</p>
+              <div key={label} className={index === 0 ? 'py-4 px-3 sm:px-5' : 'py-4 px-3 sm:px-5 border-l'} style={{ borderColor: 'color-mix(in srgb, var(--theme-border) 55%, transparent)' }}>
+                <p className="font-galinoy italic text-[clamp(31px,8vw,48px)] leading-none" style={{ color: index === 0 ? 'var(--theme-accent)' : 'var(--theme-text)' }}>{value}</p>
                 <p className="font-outfit text-[10px] sm:text-[12px] mt-2 leading-tight" style={{ opacity: .55 }}>{label}</p>
               </div>
             ))}
@@ -1400,17 +1400,19 @@ return (
               Données détaillées
             </button>
           </div>
+          <p className="font-outfit text-[12px] leading-relaxed opacity-55 mt-5">{totalFilms ? `${totalFilms} séances au fil du temps, ${uniqueFilmCount} films différents — et quelques histoires auxquelles tu es revenu.` : 'Ton histoire de cinéma commencera avec ta prochaine séance.'}</p>
         </section>
 
         <section className="max-w-[900px] mx-auto mt-12 pt-7 border-t" style={{ borderColor: 'color-mix(in srgb, var(--theme-border) 55%, transparent)' }}>
           <div className="flex items-end justify-between gap-4 mb-5">
             <div>
               <p className="font-outfit text-[12px] text-[var(--theme-accent)]">Les films qui restent</p>
-              <h2 className="font-galinoy italic text-[32px] leading-none mt-1">{favoriteFilmEntries.length ? 'Coups de cœur et notes' : 'Quelques affiches de la période'}</h2>
+          <h2 className="font-galinoy italic text-[32px] leading-none mt-1">{favoriteFilmEntries.length ? 'Ceux qui restent avec toi' : 'Quelques affiches de la période'}</h2>
+          <p className="font-outfit text-[12px] leading-relaxed opacity-55 mt-2">{favoriteFilmEntries.length ? 'Parmi les films qui ont compté, quelques-uns reviennent ici. Leurs affiches racontent mieux la période que n’importe quel classement.' : 'Une petite traversée des films vus pendant cette période.'}</p>
             </div>
-            <div className="text-right flex-shrink-0">
-              <p className="font-galinoy italic text-[28px] leading-none">{avgNote === null ? '—' : avgNote.toFixed(1).replace('.', ',')}</p>
-              <p className="font-outfit text-[10px] opacity-50 mt-1">/{scale} · {notes.length} notées</p>
+            <div className="text-right flex-shrink-0 px-3 py-2 border rounded-xl" style={{ borderColor: 'color-mix(in srgb, var(--theme-accent) 28%, var(--theme-border))', background: 'color-mix(in srgb, var(--theme-accent) 7%, transparent)' }}>
+              <p className="font-galinoy italic text-[32px] leading-none" style={{ color: 'var(--theme-accent)' }}>{avgNote === null ? '—' : avgNote.toFixed(1).replace('.', ',')}</p>
+              <p className="font-outfit text-[10px] opacity-55 mt-1">/{scale} · {notes.length} notes</p>
             </div>
           </div>
 
@@ -1419,16 +1421,16 @@ return (
               <button
                 type="button"
                 onClick={() => setSelectedFilm(leadFilm.latestRatedSession || leadFilm.latestSession)}
-                className="grid grid-cols-2 w-full text-left border overflow-hidden"
+                className="grid grid-cols-2 w-full text-left border overflow-hidden rounded-xl"
                 style={{ borderColor: 'color-mix(in srgb, var(--theme-border) 55%, transparent)' }}
                 aria-label={'Ouvrir la fiche de ' + leadFilm.title}
               >
-                <div className="aspect-[2/3] overflow-hidden bg-[var(--theme-surface)]">
+                <div className="aspect-[2/3] overflow-hidden rounded-l-xl bg-[var(--theme-surface)]">
                   <SmartPoster afficheInitiale={leadFilm.poster} titre={leadFilm.title} className="w-full h-full object-cover" />
                 </div>
                 <div className="flex flex-col justify-between p-3 sm:p-5 min-w-0">
                   <div>
-                    <p className="font-outfit text-[11px] text-[var(--theme-accent)]">{leadFilmLabel}</p>
+                    <p className="font-outfit text-[11px] text-[var(--theme-accent)]">{leadFilm.anyFavorite ? 'Un film que tu as gardé près de toi' : leadFilmLabel}</p>
                     <h3 className="font-galinoy italic text-[clamp(20px,5.5vw,36px)] leading-[.96] mt-2 line-clamp-4">{leadFilm.title}</h3>
                     <p className="font-outfit text-[11px] leading-snug opacity-55 mt-3">{(leadFilm.latestRatedSession?.genres || leadFilm.latestSession?.genres || []).slice(0, 2).join(' · ') || 'Film de la période'}</p>
                   </div>
@@ -1436,7 +1438,7 @@ return (
                     <p className="font-galinoy italic text-[28px] sm:text-[34px] leading-none" style={{ color: 'var(--theme-accent)' }}>
                       {leadFilm.highestRating === null ? '—' : leadFilm.highestRating.toString().replace('.', ',') + ' / ' + scale}
                     </p>
-                    <p className="font-outfit text-[10px] opacity-50 mt-2">{leadFilm.sessionCount > 1 ? 'Vu ' + leadFilm.sessionCount + ' fois' : 'Vu une fois'} dans cette période</p>
+                    <p className="font-outfit text-[11px] opacity-55 mt-2">{leadFilm.sessionCount > 1 ? 'Tu y es revenu ' + leadFilm.sessionCount + ' fois.' : 'Une seule séance, une impression durable.'}</p>
                   </div>
                 </div>
               </button>
@@ -1447,7 +1449,7 @@ return (
                   <div className="flex items-start gap-3 overflow-x-auto scrollbar-hide pb-1">
                     {supportingFilmEntries.map((film) => (
                       <button key={film.key} type="button" onClick={() => setSelectedFilm(film.latestRatedSession || film.latestSession)} className="w-[26vw] min-w-[82px] max-w-[130px] flex-shrink-0 self-start text-left" aria-label={'Ouvrir la fiche de ' + film.title}>
-                        <div className="aspect-[2/3] overflow-hidden bg-[var(--theme-surface)]">
+                        <div className="aspect-[2/3] overflow-hidden rounded-md bg-[var(--theme-surface)]">
                           <SmartPoster afficheInitiale={film.poster} titre={film.title} className="w-full h-full object-cover" />
                         </div>
                         <p className="font-outfit text-[10px] leading-tight mt-1.5 line-clamp-2">{film.title}</p>
@@ -1465,7 +1467,7 @@ return (
 
         <section className="max-w-[900px] mx-auto mt-12 pt-7 border-t" style={{ borderColor: 'color-mix(in srgb, var(--theme-border) 55%, transparent)' }}>
           <p className="font-outfit text-[12px] text-[var(--theme-accent)]">Le programme</p>
-          <h2 className="font-galinoy italic text-[32px] leading-none mt-1">Genres et langues</h2>
+          <h2 className="font-galinoy italic text-[32px] leading-none mt-1">Les histoires vers lesquelles tu reviens</h2>
 
           <div className="grid sm:grid-cols-2 gap-8 mt-6">
             <div>
@@ -1476,7 +1478,7 @@ return (
               {topGenres.length ? (
                 <div>
                   <p className="font-galinoy italic text-[clamp(28px,6vw,42px)] leading-[.95]">{topGenres[0].name}</p>
-                  <p className="font-outfit text-[11px] opacity-50 mt-2">Le genre qui revient le plus · {topGenres[0].count} occurrences</p>
+                  <p className="font-outfit text-[13px] leading-relaxed opacity-65 mt-2">Le {topGenres[0].name.toLowerCase()} revient le plus souvent : {topGenres[0].count} apparitions dans ton journal. Peut-être une façon de retrouver une émotion familière.</p>
                   {topGenres.length > 1 && <div className="flex flex-wrap gap-x-4 gap-y-2 mt-5 pt-4 border-t font-outfit text-[12px]" style={{ borderColor: 'color-mix(in srgb, var(--theme-border) 40%, transparent)' }}>
                     {topGenres.slice(1).map((item) => <span key={item.name}><span className="opacity-50">{item.count}</span> {item.name}</span>)}
                   </div>}
@@ -1493,10 +1495,10 @@ return (
               {metric.languageCount ? (
                 <>
                   <div className="grid grid-cols-2 gap-3 mt-2">
-                    <div><p className="font-galinoy italic text-[clamp(28px,6vw,42px)] leading-none">{metric.voPct}%</p><p className="font-outfit text-[12px] mt-1">VO <span className="opacity-50">· {metric.voCount}</span></p></div>
-                    <div className="border-l pl-3" style={{ borderColor: 'color-mix(in srgb, var(--theme-border) 55%, transparent)' }}><p className="font-galinoy italic text-[clamp(28px,6vw,42px)] leading-none">{metric.vfPct}%</p><p className="font-outfit text-[12px] mt-1">VF <span className="opacity-50">· {metric.vfCount}</span></p></div>
+                    <div className="rounded-lg border p-3" style={{ borderColor: 'color-mix(in srgb, var(--theme-border) 50%, transparent)', background: 'color-mix(in srgb, var(--theme-surface) 45%, transparent)' }}><p className="font-galinoy italic text-[clamp(32px,7vw,46px)] leading-none" style={{ color: 'var(--theme-accent)' }}>{metric.voPct}%</p><p className="font-outfit text-[12px] mt-1">en VO <span className="opacity-50">· {metric.voCount} séances</span></p></div>
+                    <div className="rounded-lg border p-3" style={{ borderColor: 'color-mix(in srgb, var(--theme-border) 50%, transparent)', background: 'color-mix(in srgb, var(--theme-surface) 45%, transparent)' }}><p className="font-galinoy italic text-[clamp(32px,7vw,46px)] leading-none">{metric.vfPct}%</p><p className="font-outfit text-[12px] mt-1">en VF <span className="opacity-50">· {metric.vfCount} séances</span></p></div>
                   </div>
-                  <p className="font-outfit text-[10px] opacity-45 mt-3">Sur {metric.languageCount} séances dont la langue est renseignée.</p>
+                  <p className="font-outfit text-[11px] leading-relaxed opacity-50 mt-3">Les versions originales prennent leur place dans tes séances où la langue est renseignée ({metric.languageCount} au total).</p>
                 </>
               ) : <p className="font-outfit text-[12px] opacity-45">Aucune langue renseignée sur cette période.</p>}
             </div>
@@ -1511,13 +1513,14 @@ return (
 
         <section className="max-w-[900px] mx-auto mt-12 pt-7 border-t" style={{ borderColor: 'color-mix(in srgb, var(--theme-border) 55%, transparent)' }}>
           <p className="font-outfit text-[12px] text-[var(--theme-accent)]">Le rythme</p>
-          <h2 className="font-galinoy italic text-[32px] leading-none mt-1">Tes habitudes de cinéma</h2>
+          <h2 className="font-galinoy italic text-[32px] leading-none mt-1">Le cinéma à ton rythme</h2>
+          <p className="font-outfit text-[12px] leading-relaxed opacity-55 mt-2">Des séances qui trouvent leur place dans les semaines, les saisons et les retours en salle.</p>
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-4 gap-y-6 mt-6">
-            <div><p className="font-galinoy italic text-[26px] leading-none">{monthlyAvg ?? '—'}</p><p className="font-outfit text-[11px] opacity-50 mt-2">séances datées par mois</p></div>
-            <div><p className="font-galinoy italic text-[26px] leading-none">{avgDuration === null ? '—' : formatAvgDuration(avgDuration)}</p><p className="font-outfit text-[11px] opacity-50 mt-2">durée moyenne · {metric.durationCount} renseignées</p></div>
-            <div><p className="font-galinoy italic text-[26px] leading-none">{metric.rewatchedFilmCount}</p><p className="font-outfit text-[11px] opacity-50 mt-2">films revus · {metric.rewatchSessionCount} revisionnages</p></div>
-            <div><p className="font-galinoy italic text-[26px] leading-none">{formatTotalTime(metric.totalMinutes).value} {formatTotalTime(metric.totalMinutes).unit}</p><p className="font-outfit text-[11px] opacity-50 mt-2">temps cumulé · {metric.durationCount} durées renseignées</p></div>
+            <div className="rounded-lg border p-3" style={{ borderColor: 'color-mix(in srgb, var(--theme-border) 50%, transparent)', background: 'color-mix(in srgb, var(--theme-surface) 40%, transparent)' }}><p className="font-galinoy italic text-[30px] leading-none" style={{ color: 'var(--theme-accent)' }}>{monthlyAvg ?? '—'}</p><p className="font-outfit text-[11px] opacity-55 mt-2">séances par mois</p></div>
+            <div className="rounded-lg border p-3" style={{ borderColor: 'color-mix(in srgb, var(--theme-border) 50%, transparent)', background: 'color-mix(in srgb, var(--theme-surface) 40%, transparent)' }}><p className="font-galinoy italic text-[30px] leading-none">{avgDuration === null ? '—' : formatAvgDuration(avgDuration)}</p><p className="font-outfit text-[11px] opacity-55 mt-2">durée d’une séance</p></div>
+            <div className="rounded-lg border p-3" style={{ borderColor: 'color-mix(in srgb, var(--theme-border) 50%, transparent)', background: 'color-mix(in srgb, var(--theme-surface) 40%, transparent)' }}><p className="font-galinoy italic text-[30px] leading-none">{metric.rewatchedFilmCount}</p><p className="font-outfit text-[11px] opacity-55 mt-2">films retrouvés en salle</p></div>
+            <div className="rounded-lg border p-3" style={{ borderColor: 'color-mix(in srgb, var(--theme-border) 50%, transparent)', background: 'color-mix(in srgb, var(--theme-surface) 40%, transparent)' }}><p className="font-galinoy italic text-[30px] leading-none">{formatTotalTime(metric.totalMinutes).value} {formatTotalTime(metric.totalMinutes).unit}</p><p className="font-outfit text-[11px] opacity-55 mt-2">passés devant un écran</p></div>
           </div>
 
           <div className="grid sm:grid-cols-2 gap-6 mt-7 pt-5 border-t" style={{ borderColor: 'color-mix(in srgb, var(--theme-border) 40%, transparent)' }}>
@@ -1539,54 +1542,49 @@ return (
         <section className="max-w-[900px] mx-auto mt-14 pt-8 border-t" style={{ borderColor: 'color-mix(in srgb, var(--theme-border) 55%, transparent)' }}>
           <p className="font-outfit text-[12px] text-[var(--theme-accent)]">Portrait de spectateur</p>
           <h2 className="font-galinoy italic text-[36px] leading-[.95] mt-1">Mon profil ciné</h2>
-          <p className="font-outfit text-[13px] opacity-55 mt-3">Tu es déjà dans la salle. Voici la séance qui te ressemble le plus.</p>
+          <p className="font-outfit text-[13px] opacity-55 mt-3">Le film, le moment et la place où tu te sens chez toi.</p>
 
-          <div className="relative mt-6 overflow-hidden bg-[#171511] text-[#f4eee4]">
+          <div className="relative mt-6 overflow-hidden rounded-xl bg-[#171511] text-[#f4eee4]">
             <div className="absolute inset-0 pointer-events-none" aria-hidden="true" style={{ background: 'radial-gradient(ellipse at 50% 12%, rgba(201,126,69,.2), transparent 55%), linear-gradient(180deg, #211d18 0%, #171511 68%, #100f0d 100%)' }} />
             <div className="relative px-4 pt-7 sm:px-8 sm:pt-10">
               <div className="mx-auto max-w-[660px]">
-                <div className="relative aspect-video overflow-hidden bg-[#080807] shadow-[0_12px_42px_rgba(0,0,0,.4)]">
+                <div className="relative aspect-video overflow-hidden rounded-md bg-[#080807] shadow-[0_12px_42px_rgba(0,0,0,.4)]">
                   {profileFilm?.poster && <SmartPoster afficheInitiale={profileFilm.poster} titre={profileFilm.title} className="absolute inset-0 w-full h-full object-cover opacity-70" />}
                   <div className="absolute inset-0 flex flex-col justify-end p-4 sm:p-7" style={{ background: 'linear-gradient(180deg, transparent 22%, rgba(0,0,0,.78) 100%)' }}>
-                    <p className="font-outfit text-[10px] sm:text-[11px] opacity-75">À l’écran · {topGenres[0]?.name || 'ta séance type'}</p>
                     <p className="font-galinoy italic text-[clamp(24px,6vw,48px)] leading-[.92] mt-1">{profileFilm?.title || 'Ton prochain film'}</p>
                   </div>
                 </div>
                 <div className="h-5 mx-[-4%] mt-2" aria-hidden="true" style={{ background: 'linear-gradient(180deg, rgba(210,172,129,.23), transparent)' }} />
               </div>
 
-              <div className="grid sm:grid-cols-[1fr_auto] items-end gap-6 mt-4 sm:mt-1 pb-8 sm:pb-10">
+              <div className="grid sm:grid-cols-[1fr_auto] items-end gap-6 mt-4 sm:mt-1 pb-7 sm:pb-9">
                 <div>
-                  <p className="font-outfit text-[11px] opacity-50">Ta séance idéale</p>
-                  <h3 className="font-galinoy italic text-[clamp(28px,7vw,50px)] leading-[.92] mt-2">{topGenres[0]?.name || 'Une séance de cinéma'}</h3>
-                  <p className="font-outfit text-[13px] opacity-70 mt-3">{favDay !== '--' ? favDay : 'Jour non défini'}{favTime !== '--' ? ' · ' + favTime : ''}{topRoom ? ' · salle ' + topRoom[0] : ''}</p>
+                  <p className="font-outfit text-[11px] opacity-55">Dans ton journal, le {favDay === '--' ? 'moment reste à découvrir' : favDay + (favTime !== '--' ? ', plutôt en ' + favTime.toLowerCase() : '')}.</p>
+                  <h3 className="font-galinoy italic text-[clamp(31px,7vw,50px)] leading-[.92] mt-2">{topGenres[0]?.name || 'Une séance de cinéma'}</h3>
+                  <p className="font-outfit text-[13px] opacity-70 mt-3">{[topRoom ? 'salle ' + topRoom[0] : null, favoriteSeat ? favoriteSeat[0] === 'Libre' ? 'place libre' : 'siège ' + favoriteSeat[0] : null].filter(Boolean).join(' · ') || 'Ta salle et ta place restent à découvrir'}</p>
                 </div>
-                <div className="min-w-[220px] sm:w-[280px]">
-                  <p className="font-outfit text-[10px] opacity-50 mb-2">Plan de salle · rangs A à M</p>
-                  <div className="space-y-1" role="img" aria-label={favoriteSeatPosition ? 'Siège favori ' + favoriteSeatPosition.row + favoriteSeatPosition.seat + ' mis en évidence dans un plan de salle schématique' : favoriteSeat?.[0] === 'Libre' ? 'Placement libre le plus fréquent, aucun siège numéroté' : 'Plan de salle schématique, siège favori non renseigné ou non reconnu'}>
-                    {Array.from({ length: 13 }, (_, rowIndex) => {
-                      const rowName = String.fromCharCode(65 + rowIndex);
-                      return <div key={rowName} className="flex items-center gap-1">
-                        <span className="w-3 font-outfit text-[8px] opacity-40">{rowName}</span>
-                        <div className="grid flex-1 gap-[2px]" style={{ gridTemplateColumns: 'repeat(20, minmax(0, 1fr))' }}>
-                          {Array.from({ length: 20 }, (_, seatIndex) => {
-                            const selected = favoriteSeatPosition?.row === rowName && favoriteSeatPosition.seat === seatIndex + 1;
-                            return <span key={seatIndex} className="h-[5px] sm:h-[6px]" style={{ backgroundColor: selected ? 'var(--theme-accent)' : 'rgba(255,255,255,.17)', borderRadius: '2px 2px 1px 1px' }} />;
-                          })}
-                        </div>
-                      </div>;
-                    })}
-                  </div>
-                  <p className="font-outfit text-[10px] mt-2 opacity-70">{favoriteSeat ? favoriteSeat[0] === 'Libre' ? 'Placement favori : libre' : 'Ton siège : ' + favoriteSeat[0] : 'Siège favori non renseigné'}</p>
+                <div className="relative w-[230px] max-w-full justify-self-center sm:justify-self-end" role="img" aria-label={favoriteSeatPosition ? 'Ton siège favori, ' + favoriteSeatPosition.row + favoriteSeatPosition.seat + ', se situe près du centre de la salle' : favoriteSeat?.[0] === 'Libre' ? 'Ton placement favori est libre' : 'Emplacement du siège favori non disponible'}>
+                  <svg viewBox="0 0 280 150" className="w-full h-auto overflow-visible" aria-hidden="true">
+                    <path d="M38 129 Q140 150 242 129" fill="none" stroke="rgba(255,255,255,.12)" strokeWidth="1" />
+                    <path d="M51 112 Q140 132 229 112" fill="none" stroke="rgba(255,255,255,.18)" strokeWidth="1" />
+                    <path d="M65 94 Q140 112 215 94" fill="none" stroke="rgba(255,255,255,.24)" strokeWidth="1" />
+                    <path d="M80 76 Q140 91 200 76" fill="none" stroke="rgba(255,255,255,.3)" strokeWidth="1" />
+                    <path d="M94 58 Q140 70 186 58" fill="none" stroke="rgba(255,255,255,.38)" strokeWidth="1" />
+                    <path d="M105 40 Q140 50 175 40" fill="none" stroke="rgba(255,255,255,.45)" strokeWidth="1" />
+                    <path d="M115 22 Q140 30 165 22" fill="none" stroke="rgba(255,255,255,.55)" strokeWidth="1" />
+                    <path d="M26 139 Q140 158 254 139" fill="none" stroke="rgba(255,255,255,.08)" strokeWidth="5" strokeLinecap="round" />
+                    {favoriteSeatPosition && <g>
+                      <circle cx={72 + ((Number(favoriteSeatPosition.seat) - 1) / 19) * 136} cy={48 + ((favoriteSeatPosition.row.charCodeAt(0) - 65) / 12) * 76} r="16" fill="var(--theme-accent)" opacity=".15" />
+                      <circle cx={72 + ((Number(favoriteSeatPosition.seat) - 1) / 19) * 136} cy={48 + ((favoriteSeatPosition.row.charCodeAt(0) - 65) / 12) * 76} r="4" fill="var(--theme-accent)" />
+                    </g>}
+                  </svg>
+                  {favoriteSeatPosition && <p className="font-outfit text-[11px] text-right opacity-65 mt-[-8px]">{favoriteSeatPosition.row}{favoriteSeatPosition.seat} · près du centre</p>}
                 </div>
               </div>
             </div>
             <div className="absolute bottom-0 left-0 right-0 h-5 pointer-events-none" aria-hidden="true" style={{ background: 'linear-gradient(180deg, transparent, rgba(0,0,0,.42))' }} />
           </div>
 
-          <p className="font-outfit text-[10px] opacity-45 mt-3">
-            {metric.roomCount} séances avec salle et {metric.seatCount} avec placement sur {metric.sessionCount}. Le plan situe uniquement un siège reconnu au format rang + numéro; « Libre » reste une catégorie à part.
-          </p>
         </section>
 
         <div className="max-w-[900px] mx-auto mt-12 pt-5 border-t" style={{ borderColor: 'color-mix(in srgb, var(--theme-border) 55%, transparent)' }}>

@@ -468,7 +468,7 @@ useEffect(() => { if (activeTab !== 'studio') lastTabRef.current = activeTab; },
 
       {selectedFilm && (
         <FilmDetailModal
-          film={selectedFilm}
+          film={selectedFilm?.source || selectedFilm}
           onClose={() => setSelectedFilm(null)}
           ratingScale={prefs.ratingScale}
           isDark={activeIsDark}
