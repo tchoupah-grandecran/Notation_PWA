@@ -57,8 +57,8 @@ function FeatureCard({ film, onClick, onAddPoster, isUploadingPoster, tmdbLookup
         aria-label={`${film.titre || 'Film'}${film.note ? `, note ${film.note}` : ''}${film.coupDeCoeur ? ', coup de cœur' : ''}${repeatCount > 1 ? `, vu ${repeatCount} fois` : ''}`}
         className="relative overflow-hidden cursor-pointer active:scale-[0.995] transition-transform duration-300 group"
         style={{
-          height: 'min(48dvh, 500px)',
-          minHeight: '320px',
+          height: 'min(34dvh, 340px)',
+          minHeight: '260px',
           marginLeft: '-20px',
           marginRight: '-20px',
           marginBottom: '0',
@@ -93,7 +93,7 @@ function FeatureCard({ film, onClick, onAddPoster, isUploadingPoster, tmdbLookup
             {isMarked(film.capucine) && <CapucinePill />}
           </div>
         </div>
-        <div className="absolute bottom-0 left-0 right-0 p-8 pt-20">
+        <div className="absolute bottom-0 left-0 right-0 px-6 pb-6 pt-14">
           <div className="flex items-end justify-between gap-6">
             <div className="flex-1 min-w-0">
               <div className="mb-3 flex flex-wrap items-center gap-1.5">

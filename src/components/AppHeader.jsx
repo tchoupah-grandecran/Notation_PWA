@@ -100,7 +100,7 @@ export function AppHeader({
             aria-hidden="true"
             className="pointer-events-none absolute inset-0"
             style={{
-              background: 'linear-gradient(to bottom, color-mix(in srgb, var(--theme-bg, #111) 70%, transparent) 0%, color-mix(in srgb, var(--theme-bg, #111) 38%, transparent) 55%, transparent 100%)',
+              background: 'linear-gradient(to bottom, color-mix(in srgb, var(--theme-bg, #111) 78%, transparent) 0%, color-mix(in srgb, var(--theme-bg, #111) 58%, transparent) 68%, transparent 100%)',
             }}
           />
           <div
@@ -109,8 +109,8 @@ export function AppHeader({
             style={{
               backdropFilter: 'blur(22px) saturate(145%)',
               WebkitBackdropFilter: 'blur(22px) saturate(145%)',
-              maskImage: 'linear-gradient(to bottom, rgba(0,0,0,.7) 0%, rgba(0,0,0,.42) 55%, transparent 100%)',
-              WebkitMaskImage: 'linear-gradient(to bottom, rgba(0,0,0,.7) 0%, rgba(0,0,0,.42) 55%, transparent 100%)',
+              maskImage: 'linear-gradient(to bottom, rgba(0,0,0,.78) 0%, rgba(0,0,0,.58) 68%, transparent 100%)',
+              WebkitMaskImage: 'linear-gradient(to bottom, rgba(0,0,0,.78) 0%, rgba(0,0,0,.58) 68%, transparent 100%)',
             }}
           />
           <div className="relative z-[1] px-5">
@@ -120,16 +120,12 @@ export function AppHeader({
             {headerTitle && (
               <div
                 className="-mx-5 flex h-10 min-w-0 items-center px-5"
-                style={{
-                  background: 'color-mix(in srgb, var(--theme-bg, #111) 76%, transparent)',
-                  backdropFilter: 'blur(8px)',
-                  WebkitBackdropFilter: 'blur(8px)',
-                }}
               >
                 <h1
                   className="font-galinoy italic block min-w-0 w-full truncate text-[28px] leading-none"
                   title={headerTitle}
                   aria-label={headerTitle}
+                  style={{ textShadow: '0 1px 12px color-mix(in srgb, var(--theme-bg, #111) 88%, transparent)' }}
                 >
                   {headerTitle}
                 </h1>
