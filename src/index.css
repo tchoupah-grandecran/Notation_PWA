@@ -155,8 +155,8 @@ body {
 .ticket-posters .aspect-\[2\/3\],
 .ticket-posters [style*="aspect-ratio: 2 / 3"] {
   --notch: clamp(7px, 2.2vw, 14px);
-  --cut: radial-gradient(circle at 0 66.6%, transparent var(--notch), #000 calc(var(--notch) + .5px));
-  --cut-r: radial-gradient(circle at 100% 66.6%, transparent var(--notch), #000 calc(var(--notch) + .5px));
+  --cut: radial-gradient(circle at 0 75%, transparent var(--notch), #000 calc(var(--notch) + .5px));
+  --cut-r: radial-gradient(circle at 100% 75%, transparent var(--notch), #000 calc(var(--notch) + .5px));
   -webkit-mask: var(--cut) left / 51% 100% no-repeat, var(--cut-r) right / 51% 100% no-repeat;
   mask: var(--cut) left / 51% 100% no-repeat, var(--cut-r) right / 51% 100% no-repeat;
 }

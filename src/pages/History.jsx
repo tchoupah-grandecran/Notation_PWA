@@ -57,7 +57,7 @@ function FeatureCard({ film, onClick, onAddPoster, isUploadingPoster, tmdbLookup
         role="button"
         tabIndex={0}
         aria-label={`${film.titre || 'Film'}${film.note ? `, note ${film.note}` : ''}${film.coupDeCoeur ? ', coup de cœur' : ''}${repeatCount > 1 ? `, vu ${repeatCount} fois` : ''}`}
-        className="mx-0 mb-6 grid grid-cols-2 overflow-hidden rounded-md border border-[var(--theme-border)] bg-[var(--theme-surface)] text-left cursor-pointer active:scale-[0.995] transition-transform duration-300 group"
+        className="mx-0 mb-6 grid grid-cols-2 overflow-hidden rounded-md text-left cursor-pointer active:scale-[0.995] transition-transform duration-300 group"
       >
         <div className="relative aspect-[2/3] min-w-0 overflow-hidden bg-[var(--theme-bg)]">
           <SmartPoster
@@ -70,7 +70,7 @@ function FeatureCard({ film, onClick, onAddPoster, isUploadingPoster, tmdbLookup
             className="h-full w-full object-contain transition-transform duration-500 group-hover:scale-[1.02]"
           />
         </div>
-        <div className="flex min-w-0 flex-col gap-3 p-3.5 sm:p-5">
+        <div className="flex min-w-0 flex-col gap-3 bg-[var(--theme-surface)] p-3.5 sm:p-5">
           <div className="flex min-w-0 items-center justify-between gap-2">
             {film.numero && <span className="font-outfit text-[10px] font-semibold tabular-nums text-[var(--theme-text-secondary)]">#{film.numero}</span>}
             {isMarked(film.capucine) && <CapucinePill compact />}
@@ -164,7 +164,7 @@ function StandardRow({ film, onClick, onAddPoster, isUploadingPoster, tmdbLookup
         aria-label={`${film.titre || 'Film'}${film.note ? `, note ${film.note}` : ''}${isFavorite ? ', coup de cœur' : ''}${repeatCount > 1 ? `, vu ${repeatCount} fois` : ''}`}
         className={`grid grid-cols-[auto_1fr_auto] items-center gap-4 py-2 px-2 pr-4 cursor-pointer active:bg-white/5 rounded-xl transition-colors ${isFavorite ? 'bg-[var(--theme-surface)]' : ''}`}
       >
-        <div className={`relative overflow-hidden rounded-md bg-[var(--theme-surface)] border ${isFavorite ? 'h-[138px] w-[92px] border-[var(--theme-accent)]/50' : 'h-[117px] w-[78px] border-[var(--theme-border)]'}`}>
+        <div className={`relative overflow-hidden rounded-md bg-[var(--theme-surface)] aspect-[2/3] ${isFavorite ? 'h-[138px] w-[92px] border-[var(--theme-accent)]/50' : 'h-[117px] w-[78px] border-[var(--theme-border)]'}`}>
           <SmartPoster afficheInitiale={film.affiche} titre={film.titre} className="w-full h-full object-cover" onMissingPosterClick={onAddPoster} isUploadingPoster={isUploadingPoster} disableTmdbFallback tmdbLookupStatus={tmdbLookupStatus} />
         </div>
         <div className="min-w-0">
@@ -1070,7 +1070,7 @@ export function History({
 
   /* ── Render ── */
   return (
-    <div className="bg-transparent text-[var(--theme-text)] font-outfit min-h-full overflow-x-hidden">
+    <div className="ticket-posters bg-transparent text-[var(--theme-text)] font-outfit min-h-full overflow-x-hidden">
       {(isLoadingHistory || historyStatus === 'loading') && historyData.length > 0 && (
         <div style={{ paddingTop: PAGE_PADDING_TOP }}>
           <DataStateNotice compact kind="loading" title="Actualisation du journal" message="Tes séances déjà chargées restent visibles." />
