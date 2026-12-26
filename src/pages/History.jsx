@@ -1064,7 +1064,7 @@ export function History({
   return (
     <div className="bg-transparent text-[var(--theme-text)] font-outfit min-h-full overflow-x-hidden">
       {(isLoadingHistory || historyStatus === 'loading') && historyData.length > 0 && (
-        <div className="pt-[calc(var(--header-total-height,96px)+0.25rem)]">
+        <div className="pt-[calc(var(--header-total-height,96px)+0.75rem)]">
           <DataStateNotice compact kind="loading" title="Actualisation du journal" message="Tes séances déjà chargées restent visibles." />
         </div>
       )}

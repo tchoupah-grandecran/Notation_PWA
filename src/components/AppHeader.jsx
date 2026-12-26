@@ -67,11 +67,13 @@ export function AppHeader({
     :root {
       --header-opaque-height: calc(env(safe-area-inset-top, 0px) + ${desktopContentHeight}px);
       --header-total-height: calc(env(safe-area-inset-top, 0px) + ${desktopTotalHeight}px);
+      --header-page-offset: calc(env(safe-area-inset-top, 0px) + ${desktopTotalHeight - MOBILE_CAPSULE_H}px);
     }
     @media (max-width: 767px) {
       :root {
         --header-opaque-height: calc(env(safe-area-inset-top, 0px) + ${mobileOpaqueHeight}px);
         --header-total-height: calc(env(safe-area-inset-top, 0px) + ${mobileTotalHeight}px);
+        --header-page-offset: calc(env(safe-area-inset-top, 0px) + ${mobileTotalHeight - MOBILE_CAPSULE_H}px);
       }
       #main-scroll-container {
         padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px));
@@ -117,7 +119,7 @@ export function AppHeader({
           <div className="relative z-[1] px-3">
             {(headerTitle || hasMobileActions) && (
               <div
-                className="flex h-11 min-w-0 items-center gap-1.5 rounded-full p-[5px] shadow-[0_8px_24px_rgba(0,0,0,.12),inset_0_1px_0_rgba(255,255,255,.2)]"
+                className="flex h-11 min-w-0 items-center gap-1.5 rounded-full py-[5px] pr-[5px] pl-2 shadow-[0_8px_24px_rgba(0,0,0,.12),inset_0_1px_0_rgba(255,255,255,.2)]"
                 style={{
                   background: 'color-mix(in srgb, var(--theme-surface, var(--theme-bg, #111)) 42%, transparent)',
                   backdropFilter: 'blur(24px) saturate(170%)',
@@ -258,7 +260,7 @@ export function AppHeader({
           
                     {!hideTopBar && (
           <div
-            className="mx-8 flex items-center gap-3 overflow-visible rounded-full p-[5px] shadow-[0_8px_24px_rgba(0,0,0,.12),inset_0_1px_0_rgba(255,255,255,.2)]"
+            className="mx-8 flex items-center gap-3 overflow-visible rounded-full py-[5px] pr-[5px] pl-2 shadow-[0_8px_24px_rgba(0,0,0,.12),inset_0_1px_0_rgba(255,255,255,.2)]"
             style={{
               height: `${TITLE_ROW_H}px`,
               background: 'color-mix(in srgb, var(--theme-surface, var(--theme-bg, #111)) 42%, transparent)',

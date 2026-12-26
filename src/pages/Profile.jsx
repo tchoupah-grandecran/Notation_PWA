@@ -368,7 +368,7 @@ export function Profile({
       <main
         className="space-y-7 px-4"
         style={{
-          paddingTop: 'calc(var(--header-total-height, 96px) + 0.75rem)',
+          paddingTop: 'calc(var(--header-page-offset, calc(var(--header-total-height, 96px) - 44px)) + 0.75rem)',
           paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 3rem)',
         }}
       >

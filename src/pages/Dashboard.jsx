@@ -1241,7 +1241,7 @@ export function Dashboard({
         : 'Les séances enregistrées et leurs statistiques apparaîtront ici.';
 
     return (
-      <main className="min-h-[70dvh] bg-[var(--theme-bg)] pt-[calc(var(--header-total-height,96px)+1.5rem)] pb-12">
+      <main className="min-h-[70dvh] bg-[var(--theme-bg)] pt-[calc(var(--header-page-offset,calc(var(--header-total-height,96px)-44px))+1.5rem)] pb-12">
         <div className="mx-auto max-w-xl space-y-3">
           <DataStateNotice
             kind={historyKind}
@@ -1269,12 +1269,12 @@ return (
   <>
     <div className="bg-[var(--theme-bg)] text-[var(--theme-text)] pb-12 relative w-full overflow-x-clip">
       {historyStatus === 'error' && (
-        <div className="pt-[calc(var(--header-total-height,96px)+0.75rem)]">
+        <div className="pt-[calc(var(--header-page-offset,calc(var(--header-total-height,96px)-44px))+0.75rem)]">
           <DataStateNotice compact kind="error" title="Journal partiellement indisponible" message={historyError} actionLabel="Réessayer" onAction={onRetryHistory} />
         </div>
       )}
       {scanError && (
-        <div className={historyStatus === 'error' ? 'pt-3' : 'pt-[calc(var(--header-total-height,96px)+0.75rem)]'}>
+        <div className={historyStatus === 'error' ? 'pt-3' : 'pt-[calc(var(--header-page-offset,calc(var(--header-total-height,96px)-44px))+0.75rem)]'}>
           <DataStateNotice compact kind="error" title="Lecture des séances impossible" message={scanError} actionLabel="Réessayer" onAction={onRetryScan} />
         </div>
       )}
@@ -1364,9 +1364,9 @@ return (
       )}
 
       <main className="px-5 sm:px-8 pb-18">
-        <section className="relative isolate -mx-5 flex min-h-[760px] flex-col justify-end overflow-visible px-5 pb-8 pt-[calc(var(--header-total-height,96px)+1.25rem)] text-[var(--theme-text)] sm:-mx-8 sm:min-h-[800px] sm:px-8 sm:pb-10">
+        <section className="relative isolate -mx-5 flex min-h-[760px] flex-col justify-end overflow-visible px-5 pb-8 pt-[calc(var(--header-page-offset,calc(var(--header-total-height,96px)-44px))+1.25rem)] text-[var(--theme-text)] sm:-mx-8 sm:min-h-[800px] sm:px-8 sm:pb-10">
           <div className="absolute inset-0 -z-10 bg-[var(--theme-bg)]" />
-          <div className="absolute inset-x-0 -z-10 mx-auto flex max-w-[760px] items-end justify-center overflow-visible px-3" style={{ top: 'calc(var(--header-total-height,96px) - 2.5rem)', height: '39%', paddingBottom: '12px' }}>
+          <div className="absolute inset-x-0 -z-10 mx-auto flex max-w-[760px] items-end justify-center overflow-visible px-3" style={{ top: 'calc(var(--header-page-offset, calc(var(--header-total-height, 96px) - 44px)) - 2.5rem)', height: '39%', paddingBottom: '12px' }}>
             {introFilmEntries.map((film, index) => (
               <button
                 key={film.key}

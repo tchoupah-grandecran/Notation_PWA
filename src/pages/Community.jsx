@@ -54,7 +54,7 @@ const PAGE_CSS = `
   }
   .ge-slide-from-right { animation: ge-slide-from-right 300ms cubic-bezier(0.22, 1, 0.36, 1) both; }
   .ge-slide-from-left  { animation: ge-slide-from-left 300ms cubic-bezier(0.22, 1, 0.36, 1) both; }
-  .ge-community-main { padding-top: calc(var(--header-total-height, 96px) + 0.75rem); }
+  .ge-community-main { padding-top: calc(var(--header-page-offset, calc(var(--header-total-height, 96px) - 44px)) + 0.75rem); }
 
   @media (prefers-reduced-motion: reduce) {
     .ge-skeleton, .ge-slide-from-right, .ge-slide-from-left { animation: none; }
@@ -62,7 +62,7 @@ const PAGE_CSS = `
 `;
 
 const SUB_TABS = [
-  { id: 'activity', label: 'Activité' },
+  { id: 'activity', label: 'Fil' },
   { id: 'compare', label: 'Comparer' },
 ];
 const SWIPE_MIN_DISTANCE = 60;
@@ -109,11 +109,11 @@ function ProfileButton({ name, url, onClick, compact = false }) {
     <button
       type="button"
       onClick={onClick}
-      aria-label="Mes amis et mon code de partage"
+      aria-label="Ouvrir ma fiche communauté et mon code QR"
       aria-haspopup="dialog"
       className={`relative flex items-center justify-center rounded-full active:scale-95 transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-accent)] ${compact ? 'h-[34px] w-[34px]' : 'h-11 w-11'}`}
     >
-      <span className={`rounded-full ${compact ? 'ring-1.5' : 'ring-2'} ring-[var(--theme-accent)]`}>
+      <span className={`rounded-full ${compact ? 'ring-1' : 'ring-2'} ring-[var(--theme-accent)]`}>
         <FriendAvatar name={name} url={url} size={compact ? 27 : 34} />
       </span>
       <span
@@ -141,7 +141,7 @@ function CommunityHeaderActions({ activeSubTab, onSelectSubTab, onOpenShare, use
 
   return (
     <div className="flex h-[34px] items-center gap-1.5">
-      <div role="tablist" aria-label="Sections de la communauté" onKeyDown={handleKeys} className="flex h-full items-center gap-1">
+      <div role="tablist" aria-label="Sections de la communauté" onKeyDown={handleKeys} className="flex h-[34px] items-center rounded-full border border-white/20 bg-black/25 p-px text-white/85 backdrop-blur-md">
         {SUB_TABS.map(({ id, label }) => {
           const isActive = activeSubTab === id;
           return (
@@ -154,11 +154,13 @@ function CommunityHeaderActions({ activeSubTab, onSelectSubTab, onOpenShare, use
               aria-controls={`community-panel-${id}`}
               tabIndex={isActive ? 0 : -1}
               onClick={() => onSelectSubTab(id)}
-              className="relative flex h-full items-center rounded-full px-2 font-outfit text-[12px] font-semibold text-[var(--theme-text)] transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-accent)]"
-              style={{ opacity: isActive ? 1 : 0.55 }}
+              className="relative flex h-[30px] items-center justify-center rounded-full px-2.5 font-outfit text-[12px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-accent)]"
+              style={{
+                background: isActive ? 'color-mix(in srgb, var(--theme-text) 15%, transparent)' : 'transparent',
+                color: isActive ? 'var(--theme-text)' : 'color-mix(in srgb, var(--theme-text) 62%, transparent)',
+              }}
             >
               {label}
-              {isActive && <span aria-hidden="true" className="absolute bottom-0.5 left-1/2 h-[2px] w-4 -translate-x-1/2 rounded-full" style={{ background: 'var(--theme-accent)' }} />}
             </button>
           );
         })}
