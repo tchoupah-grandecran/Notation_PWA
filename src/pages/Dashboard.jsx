@@ -1364,21 +1364,23 @@ return (
       )}
 
       <main className="px-5 sm:px-8 pb-12">
-        <section className="relative isolate -mx-5 flex min-h-[760px] flex-col justify-end overflow-hidden px-5 pb-8 pt-[calc(var(--header-total-height,96px)+env(safe-area-inset-top)+1.5rem)] text-[var(--theme-text)] sm:-mx-8 sm:min-h-[800px] sm:px-8 sm:pb-10">
+        <section className="relative isolate -mx-5 flex min-h-[760px] flex-col justify-end overflow-visible px-5 pb-8 pt-[calc(var(--header-total-height,96px)+1.25rem)] text-[var(--theme-text)] sm:-mx-8 sm:min-h-[800px] sm:px-8 sm:pb-10">
           <div className="absolute inset-0 -z-10 bg-[var(--theme-bg)]" />
-          <div className="absolute inset-x-0 -z-10 flex items-start justify-center gap-2 overflow-visible px-3 sm:gap-4 sm:px-8" style={{ top: 'calc(var(--header-total-height,96px) + env(safe-area-inset-top) + 1rem)', height: '48%' }}>
+          <div className="absolute inset-x-0 -z-10 mx-auto flex max-w-[760px] items-start justify-center overflow-visible px-3" style={{ top: 'calc(var(--header-total-height,96px) + .25rem)', height: '48%' }}>
             {introFilmEntries.map((film, index) => (
               <button
                 key={film.key}
                 type="button"
                 onClick={() => setSelectedFilm(film.latestRatedSession || film.latestSession)}
                 aria-label={'Ouvrir la fiche de ' + film.title}
-                className={`relative block flex-shrink-0 overflow-hidden rounded-md bg-[var(--theme-surface)] shadow-[0_16px_40px_rgba(0,0,0,.24)] ${index === 1 ? 'w-[40vw] max-w-[250px] self-start' : 'w-[27vw] max-w-[175px] self-start'}`}
+                className={`relative block flex-shrink-0 overflow-hidden rounded-md bg-[var(--theme-surface)] shadow-[0_16px_40px_rgba(0,0,0,.24)] ${index === 1 ? 'w-[48vw] max-w-[300px] self-start' : 'w-[32.4vw] max-w-[210px] self-start'}`}
                 style={{
                   aspectRatio: '2 / 3',
                   transform: index === 0 ? 'rotate(-6deg)' : index === 2 ? 'rotate(6deg)' : 'none',
                   transformOrigin: 'bottom center',
                   marginTop: index === 1 ? '0' : '2rem',
+                  marginLeft: index === 1 ? '-1.5rem' : 0,
+                  marginRight: index === 1 ? '-1.5rem' : 0,
                   zIndex: index === 1 ? 2 : 1,
                 }}
               >
