@@ -18,7 +18,7 @@ import {
 
 /* ─── Styles partagés ─────────────────────────────────────────────── */
 const ACTION_STYLE = {
-  background: 'linear-gradient(var(--theme-action-bg), var(--theme-action-bg)) padding-box, var(--theme-accent-gradient) border-box',
+  background: 'var(--theme-accent)',
   color: 'var(--theme-action-ink)',
 };
 
@@ -82,7 +82,7 @@ const BAR_BG = 'color-mix(in srgb, var(--theme-bg) 1%, transparent)';
 const BAR_MASK = `linear-gradient(to bottom, #000 calc(100% - ${FADE_HEIGHT}px), transparent 100%)`;
 
 const SectionLabel = ({ children, className = 'ml-5' }) => (
-  <h3 className={`font-outfit text-[10px] font-black uppercase tracking-[0.2em] opacity-30 mb-2 ${className}`}>
+  <h3 className={`font-outfit text-[12px] font-semibold text-[var(--theme-text-secondary)] mb-3 ${className}`}>
     {children}
   </h3>
 );
@@ -215,7 +215,7 @@ function ShareModal({
   };
 
   const outlineButton =
-    'flex min-h-11 items-center gap-2 rounded-full border border-[var(--theme-border)] bg-[var(--theme-surface)] px-4 font-outfit text-[10px] font-black uppercase tracking-widest active:scale-95 transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-accent)]';
+    'flex min-h-11 items-center gap-2 rounded-lg border border-[var(--theme-border)] bg-[var(--theme-surface)] px-4 font-outfit text-[12px] font-semibold active:scale-[0.98] transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-accent)]';
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center px-5 py-6">
@@ -225,12 +225,12 @@ function ShareModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="share-dialog-title"
-        className="relative max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-[2.5rem] border border-[var(--theme-border)] bg-[var(--theme-surface)] p-6 shadow-2xl sm:p-8"
+        className="relative max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-2xl border border-[var(--theme-border)] bg-[var(--theme-surface)] p-6 shadow-2xl sm:p-8"
       >
         <div className="mb-6 flex items-start justify-between">
           <div className="text-left">
             <h3 id="share-dialog-title" className="font-outfit text-xl font-bold text-[var(--theme-text)]">Mes amis</h3>
-            <p className="mt-1 font-outfit text-[10px] font-black uppercase tracking-widest text-[var(--theme-accent)]">
+            <p className="mt-1 font-outfit text-[12px] font-medium text-[var(--theme-text-secondary)]">
               Code & invitations
             </p>
           </div>
@@ -253,7 +253,7 @@ function ShareModal({
             <button
               type="button"
               onClick={onRetry}
-              className="min-h-11 rounded-full border-2 border-transparent px-5 font-outfit text-[10px] font-black uppercase tracking-widest active:scale-95 transition-transform"
+              className="min-h-11 rounded-lg border-2 border-transparent px-5 font-outfit text-[12px] font-semibold active:scale-[0.98] transition-transform"
               style={ACTION_STYLE}
             >
               Réessayer
@@ -315,7 +315,7 @@ function ShareModal({
                 <button
                   type="submit"
                   disabled={previewing || adding || codeInput.replace(/[^A-Z0-9]/gi, '').length !== 8}
-                  className="flex min-h-12 items-center gap-2 rounded-2xl border-2 border-transparent px-4 font-outfit text-[10px] font-black uppercase tracking-widest active:scale-95 transition-transform disabled:opacity-40"
+                  className="flex min-h-12 items-center gap-2 rounded-lg border-2 border-transparent px-4 font-outfit text-[12px] font-semibold active:scale-[0.98] transition-transform disabled:opacity-40"
                   style={ACTION_STYLE}
                 >
                   <UserPlus size={14} aria-hidden="true" />
@@ -335,7 +335,7 @@ function ShareModal({
                   {friendPreview.alreadyFriends ? (
                     <p className="mt-3 text-center font-outfit text-[11px] text-[var(--theme-text-secondary)]">Cette personne est déjà dans ta liste d’amis.</p>
                   ) : (
-                    <button type="button" onClick={onConfirmAdd} disabled={adding} className="mt-3 flex min-h-11 w-full items-center justify-center gap-2 rounded-full border-2 border-transparent px-4 font-outfit text-[10px] font-black uppercase tracking-widest active:scale-95 transition-transform disabled:opacity-50" style={ACTION_STYLE}>
+                    <button type="button" onClick={onConfirmAdd} disabled={adding} className="mt-3 flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border-2 border-transparent px-4 font-outfit text-[12px] font-semibold active:scale-[0.98] transition-transform disabled:opacity-50" style={ACTION_STYLE}>
                       <UserPlus size={14} aria-hidden="true" /> {adding ? 'Ajout…' : 'Confirmer l’ajout'}
                     </button>
                   )}
@@ -797,7 +797,7 @@ export function Community({ userName, userAvatar, historyData, ratingScale, invi
                     className="absolute bottom-1 left-1/2 h-[2px] -translate-x-1/2 rounded-full transition-all duration-300"
                     style={{
                       width: isActive ? '100%' : '0%',
-                      background: 'var(--theme-accent-gradient, var(--theme-accent))',
+                      background: 'var(--theme-accent)',
                     }}
                   />
                 </button>

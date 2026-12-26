@@ -34,17 +34,21 @@ export async function fetchTMDBPosterByTitle(titre) {
 // HELPERS
 // ─────────────────────────────────────────────
 const parseDuration = (duree) => {
-  if (!duree) return 110;
+  if (!duree) return null;
   const str = String(duree).toLowerCase().replace(/\s/g, '');
   if (str.includes('h')) {
     const parts = str.split('h');
-    return (parseInt(parts[0], 10) * 60) + (parseInt(parts[1], 10) || 0);
+    const hours = parseInt(parts[0], 10);
+    const minutes = parseInt(parts[1], 10) || 0;
+    const total = (hours * 60) + minutes;
+    return Number.isFinite(hours) && total > 0 ? total : null;
   }
   const fallback = parseInt(str, 10);
-  return isNaN(fallback) ? 110 : fallback;
+  return Number.isNaN(fallback) || fallback <= 0 ? null : fallback;
 };
 
 const formatAvgDuration = (totalMins) => {
+  if (!Number.isFinite(totalMins)) return '—';
   const h = Math.floor(totalMins / 60);
   const m = totalMins % 60;
   return `${h}h${String(m).padStart(2, '0')}`;
@@ -159,7 +163,8 @@ const getSubscriptionCostForMonths = (pricing, year, monthCount) => {
   return total;
 };
 
-const computeMetrics = (periodView, periodValue, historyData, pricing) => {
+const computeMetrics = (periodView, periodValue, historyData, pricing, ratingScale = 5) => {
+  const scale = Number(ratingScale) === 10 ? 10 : 5;
   const now = new Date();
   const currentYear = now.getFullYear().toString();
   const currentMonthIndex = now.getMonth();
@@ -204,28 +209,28 @@ const computeMetrics = (periodView, periodValue, historyData, pricing) => {
 
   const notes = dashData
     .map((f) => parseFloat(String(f.note || '').replace(',', '.')))
-    .filter((n) => !isNaN(n) && n > 0);
+    .filter((n) => !isNaN(n) && n > 0 && n <= scale);
 
   const avgNote =
     notes.length > 0
       ? notes.reduce((a, b) => a + b, 0) / notes.length
-      : 0;
+      : null;
 
-  const durations = dashData.map((f) => parseDuration(f.duree));
+  const durations = dashData.map((f) => parseDuration(f.duree)).filter(Number.isFinite);
   const totalMinutes = durations.reduce((a, b) => a + b, 0);
   const avgDuration =
     durations.length > 0
       ? Math.round(totalMinutes / durations.length)
-      : 0;
+      : null;
 
   let vfCount = 0;
   let voCount = 0;
 
   dashData.forEach((film) => {
-    const language = String(film.langue || 'VF').toUpperCase().trim();
-    if (language === 'VF' || language === 'FRA' || language === 'VFQ') {
+    const language = String(film.langue || '').toUpperCase().trim();
+    if (['VF', 'FRA', 'VFQ'].includes(language)) {
       vfCount++;
-    } else {
+    } else if (language === 'VO' || language.startsWith('VO ') || language.startsWith('VOST')) {
       voCount++;
     }
   });
@@ -240,7 +245,7 @@ const computeMetrics = (periodView, periodValue, historyData, pricing) => {
       film.coupDeCoeur === 'OUI' ||
       film.coupDeCoeur === 1;
     const note = parseFloat(String(film.note || '0').replace(',', '.'));
-    return explicit || note >= 4.5;
+    return explicit || note >= scale * 0.9;
   }).length;
 
   const totalStandardValue = dashData.reduce(
@@ -265,13 +270,10 @@ const computeMetrics = (periodView, periodValue, historyData, pricing) => {
   const costPerFilm = totalFilms > 0 ? totalSubCost / totalFilms : 0;
 
   /* ── distribution des notes ── */
+  const normalizedNotes = notes.map((note) => (note / scale) * 5);
   const ratingDistribution = [1, 2, 3, 4, 5].map((rating) => ({
     rating,
-    count: notes.filter(
-      (note) =>
-        Math.round(note * 2) / 2 >= rating - 0.25 &&
-        Math.round(note * 2) / 2 < rating + 0.25
-    ).length,
+    count: normalizedNotes.filter((note) => Math.round(note) === rating).length,
   }));
 
   /* ── films pour les affiches ── */
@@ -695,7 +697,7 @@ function CompareSelector({ dashView, dashValue, availableYears, availableMonthsR
 // COMPARE VIEW — CINEMA STORY
 // ─────────────────────────────────────────────
 
-function CompareView({ allMetrics, onClose, setSelectedFilm }) {
+function CompareView({ allMetrics, onClose, setSelectedFilm, ratingScale = 5 }) {
   const [mounted, setMounted] = useState(false);
   const [activeMetric, setActiveMetric] = useState('films');
   const [posterPeriod, setPosterPeriod] = useState(0);
@@ -742,14 +744,14 @@ function CompareView({ allMetrics, onClose, setSelectedFilm }) {
       : 0;
 
   const noteDelta =
-    second && first
+    second && first && Number.isFinite(second.avgNote) && Number.isFinite(first.avgNote)
       ? second.avgNote - first.avgNote
-      : 0;
+      : null;
 
   const durationDelta =
-    second && first
+    second && first && Number.isFinite(second.avgDuration) && Number.isFinite(first.avgDuration)
       ? second.avgDuration - first.avgDuration
-      : 0;
+      : null;
 
   const formatDelta = (value, suffix = '') => {
     if (value === 0) return 'même niveau';
@@ -758,6 +760,7 @@ function CompareView({ allMetrics, onClose, setSelectedFilm }) {
   };
 
   const formatDuration = (minutes) => {
+    if (!Number.isFinite(minutes) || minutes <= 0) return '—';
     const hours = Math.floor(minutes / 60);
     const mins = minutes % 60;
 
@@ -1389,19 +1392,16 @@ function CompareView({ allMetrics, onClose, setSelectedFilm }) {
                     className="compare-story-number text-[64px]"
                     style={{ color: palette[0] }}
                   >
-                    {formatDelta(
-                      Math.round(
-                        noteDelta * 10
-                      ) / 10,
-                      ' pt'
-                    )}
+                    {noteDelta === null
+                      ? '—'
+                      : formatDelta(Math.round(noteDelta * 10) / 10, ' pt')}
                   </span>
 
                   <p
                     className="font-outfit text-[12px] mt-1"
                     style={{ opacity: .6 }}
                   >
-                    évolution de la note moyenne
+                    {noteDelta === null ? 'pas assez de notes pour comparer' : 'évolution de la note moyenne'}
                   </p>
                 </div>
               </div>
@@ -1594,7 +1594,7 @@ function CompareView({ allMetrics, onClose, setSelectedFilm }) {
                   </span>
 
                   <span className="font-outfit text-[18px] ml-2">
-                    / 5
+                    / {ratingScale}
                   </span>
                 </div>
               </div>
@@ -1643,15 +1643,7 @@ function CompareView({ allMetrics, onClose, setSelectedFilm }) {
                 </div>
 
                 <p className="font-outfit text-[15px] leading-snug self-end">
-                  La différence de moyenne est de{' '}
-                  <strong>
-                    {Math.abs(
-                      Math.round(
-                        noteDelta * 10
-                      ) / 10
-                    ).toFixed(1).replace('.', ',')}{' '}
-                    point
-                  </strong>.
+                  {noteDelta === null ? 'Pas assez de notes dans les deux périodes pour calculer un écart.' : <>La différence de moyenne est de <strong>{Math.abs(Math.round(noteDelta * 10) / 10).toFixed(1).replace('.', ',')} point</strong>.</>}
                 </p>
               </div>
             )}
@@ -1743,7 +1735,7 @@ function CompareView({ allMetrics, onClose, setSelectedFilm }) {
                     <div
                       className="h-full rounded-full"
                       style={{
-                        width: mounted
+                        width: mounted && metric.totalMinutes > 0
                           ? `${Math.max(
                               4,
                               (metric.totalMinutes /
@@ -1772,7 +1764,7 @@ function CompareView({ allMetrics, onClose, setSelectedFilm }) {
 
             </div>
 
-            {secondary && (
+            {secondary && durationDelta !== null && (
               <div className="mt-16 flex items-center gap-5">
 
                 <span
@@ -2154,12 +2146,12 @@ function DistributionRow({ name, count, pct, color }) {
 // ─────────────────────────────────────────────
 // DETAILED STATS VIEW (données brutes)
 // ─────────────────────────────────────────────
-function DetailedStatsView({ historyData, pricing, onClose }) {
+function DetailedStatsView({ historyData, pricing, ratingScale = 5, onClose }) {
   const [showAllFilms, setShowAllFilms] = useState(false);
   const [showAllRooms, setShowAllRooms] = useState(false);
   const [showAllSeats, setShowAllSeats] = useState(false);
   const [showAllGenres, setShowAllGenres] = useState(false);
-  const metric = computeMetrics('all', '', historyData, pricing);
+  const metric = computeMetrics('all', '', historyData, pricing, ratingScale);
   const films = metric.timeline || [];
 
   const roomDist = computeDistribution(films, 'salle');
@@ -2448,6 +2440,7 @@ function SectionDivider() {
 export function Dashboard({
   historyData,
   pricing,
+  ratingScale = 5,
   historyStatus = 'idle',
   historyError = '',
   isLoadingHistory = false,
@@ -2469,6 +2462,7 @@ export function Dashboard({
   const [compareSelections, setCompareSelections] = useState([]);
   const [topPosterIdx, setTopPosterIdx] = useState(0);
   const [showDetails, setShowDetails] = useState(false);
+  const [showMoreStats, setShowMoreStats] = useState(false);
 
   const now = new Date();
   const currentYear = now.getFullYear().toString();
@@ -2495,18 +2489,19 @@ export function Dashboard({
   });
 
   const totalFilms = dashData.length;
-  const notes = dashData.map((f) => parseFloat(String(f.note).replace(',', '.'))).filter((n) => !isNaN(n) && n > 0);
+  const scale = Number(ratingScale) === 10 ? 10 : 5;
+  const notes = dashData.map((f) => parseFloat(String(f.note).replace(',', '.'))).filter((n) => !isNaN(n) && n > 0 && n <= scale);
   const avgNote = notes.length > 0 ? notes.reduce((a, b) => a + b, 0) / notes.length : 0;
 
-  const durations = dashData.map((f) => parseDuration(f.duree));
+  const durations = dashData.map((f) => parseDuration(f.duree)).filter(Number.isFinite);
   const totalMinutes = durations.reduce((a, b) => a + b, 0);
-  const avgDuration = durations.length > 0 ? Math.round(totalMinutes / durations.length) : 0;
+  const avgDuration = durations.length > 0 ? Math.round(totalMinutes / durations.length) : null;
 
   let vfCount = 0, voCount = 0;
   dashData.forEach((f) => {
-    const l = (f.langue || 'VF').toUpperCase().trim();
-    if (l === 'VF' || l === 'FRA' || l === 'VFQ') vfCount++;
-    else voCount++;
+    const l = String(f.langue || '').toUpperCase().trim();
+    if (['VF', 'FRA', 'VFQ'].includes(l)) vfCount++;
+    else if (l === 'VO' || l.startsWith('VO ') || l.startsWith('VOST')) voCount++;
   });
   const totalLang = vfCount + voCount;
   const voPct = totalLang > 0 ? Math.round((voCount / totalLang) * 100) : 0;
@@ -2563,7 +2558,8 @@ export function Dashboard({
       const prev = availableYears[idx + 1];
       const pf = historyData.filter(f => f.date?.endsWith(prev));
       if (!pf.length) return null;
-      return Math.round(pf.map(f => parseDuration(f.duree)).reduce((a, b) => a + b, 0) / pf.length);
+      const knownDurations = pf.map((f) => parseDuration(f.duree)).filter(Number.isFinite);
+      return knownDurations.length ? Math.round(knownDurations.reduce((a, b) => a + b, 0) / knownDurations.length) : null;
     }
     if (dashView === 'month') {
       const idx = availableMonthsRaw.indexOf(activeMonth);
@@ -2571,19 +2567,22 @@ export function Dashboard({
       const [py, pm] = availableMonthsRaw[idx + 1].split('-');
       const pf = historyData.filter(f => f.date?.endsWith(`${pm}/${py}`));
       if (!pf.length) return null;
-      return Math.round(pf.map(f => parseDuration(f.duree)).reduce((a, b) => a + b, 0) / pf.length);
+      const knownDurations = pf.map((f) => parseDuration(f.duree)).filter(Number.isFinite);
+      return knownDurations.length ? Math.round(knownDurations.reduce((a, b) => a + b, 0) / knownDurations.length) : null;
     }
     return null;
   };
 
   const prevAvgDuration = getPrevAvgDuration();
-  const durationDeltaPct = prevAvgDuration ? Math.round(((avgDuration - prevAvgDuration) / prevAvgDuration) * 100) : 12;
+  const durationDeltaPct = Number.isFinite(avgDuration) && Number.isFinite(prevAvgDuration) && prevAvgDuration > 0
+    ? Math.round(((avgDuration - prevAvgDuration) / prevAvgDuration) * 100)
+    : null;
 
   const coupsDeCoeur = dashData
     .filter(f => {
       const ok = f.coupDeCoeur === true || f.coupDeCoeur === 'OUI' || f.coupDeCoeur === 1;
       const n = parseFloat(String(f.note || '0').replace(',', '.'));
-      return ok || n >= 4.5;
+      return ok || n >= scale * 0.9;
     })
     .sort((a, b) => {
       const p = (d) => { if (!d) return 0; const [dd, mm, yy] = d.split('/').map(Number); return new Date(yy, mm - 1, dd).getTime(); };
@@ -2605,7 +2604,22 @@ export function Dashboard({
     ? Math.min(100, Math.round((capucinesCount / capucinesTotalForPeriod) * 100))
     : 0;
 
-  const monthlyAvg = Math.round(totalFilms / Math.max(1, dashView === 'year' ? getMonthsToCharge(activeYear) : dashView === 'month' ? 1 : Math.max(1, availableYears.length * 12))) || 9;
+  const firstSeen = historyData
+    .map((film) => {
+      const [day, month, year] = String(film.date || '').split('/').map(Number);
+      return day && month && year ? new Date(year, month - 1, day) : null;
+    })
+    .filter(Boolean)
+    .sort((a, b) => a - b)[0];
+  const allPeriodMonths = firstSeen
+    ? Math.max(1, (currentYear - firstSeen.getFullYear()) * 12 + currentMonthIndex - firstSeen.getMonth() + 1)
+    : 0;
+  const periodMonths = dashView === 'month'
+    ? 1
+    : dashView === 'year'
+      ? getMonthsToCharge(activeYear)
+      : allPeriodMonths;
+  const monthlyAvg = periodMonths > 0 ? (totalFilms / periodMonths).toFixed(1).replace('.', ',') : null;
   const periodLabel = dashView === 'year' ? activeYear : dashView === 'month' ? (() => { const [y, m] = activeMonth.split('-'); return `${monthNames[parseInt(m, 10) - 1]} ${y}`; })() : currentYear;
 
   const sortedByDate = dashData
@@ -2624,7 +2638,8 @@ export function Dashboard({
   };
 
   const timeFormatted = formatTotalTime(totalMinutes);
-  const avgNoteLabel = avgNote < 3 ? 'un critique chevronné' : avgNote <= 4 ? 'un fin connaisseur' : 'très bon public';
+  const normalizedAvgNote = scale > 0 ? (avgNote / scale) * 5 : 0;
+  const avgNoteLabel = normalizedAvgNote < 3 ? 'un critique chevronné' : normalizedAvgNote <= 4 ? 'un fin connaisseur' : 'très bon public';
   const formatLabel = (val, view) => {
     if (!val) return '';
     if (view === 'year') return val;
@@ -2645,8 +2660,8 @@ export function Dashboard({
       return p(b.date) - p(a.date);
     })[0] || null;
 
-  const seatSharePct = favoriteSeat && totalFilms > 0 ? Math.round((favoriteSeat[1] / totalFilms) * 100) : 38;
-  const roomSharePct = topRoom && totalFilms > 0 ? Math.round((topRoom[1] / totalFilms) * 100) : 14;
+  const roomCount = Object.values(roomCounts).reduce((sum, count) => sum + count, 0);
+  const roomSharePct = topRoom && roomCount > 0 ? Math.round((topRoom[1] / roomCount) * 100) : null;
 
   const handleCompareClick = () => {
     if (dashView === 'all') return;
@@ -2664,7 +2679,8 @@ export function Dashboard({
       dashView,
       refValue,
       historyData,
-      pricing
+      pricing,
+      scale
     ),
 
     ...compareSelections.map((value) =>
@@ -2672,7 +2688,8 @@ export function Dashboard({
         dashView,
         value,
         historyData,
-        pricing
+        pricing,
+        scale
       )
     ),
   ];
@@ -2946,13 +2963,16 @@ return (
                 {avgNote > 0 ? avgNote.toFixed(1).replace('.', ',') : '—'}
               </span>
               <p className="font-outfit text-[10px] uppercase tracking-wider mt-2" style={{ opacity: .45 }}>
-                note moyenne / 5
+                note moyenne / {scale}
+              </p>
+              <p className="font-outfit text-[11px] mt-1" style={{ opacity: .55 }}>
+                sur {notes.length} séance{notes.length === 1 ? '' : 's'} notée{notes.length === 1 ? '' : 's'}
               </p>
             </div>
 
             <div className="p-5 sm:p-7" style={{ backgroundColor: 'var(--theme-bg)' }}>
               <span className="font-galinoy italic text-[48px] sm:text-[64px] leading-none">
-                {monthlyAvg}
+                {monthlyAvg ?? '—'}
               </span>
               <p className="font-outfit text-[10px] uppercase tracking-wider mt-2" style={{ opacity: .45 }}>
                 films / mois
@@ -2986,6 +3006,18 @@ return (
         </section>
       )}
 
+      <div className="px-6 pb-10 text-center">
+        <button
+          type="button"
+          aria-expanded={showMoreStats}
+          onClick={() => setShowMoreStats((current) => !current)}
+          className="min-h-11 rounded-lg border border-[var(--theme-border)] px-5 font-outfit text-[13px] font-semibold text-[var(--theme-text)] transition-colors hover:bg-[var(--theme-surface)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-accent)]"
+        >
+          {showMoreStats ? 'Masquer l’analyse détaillée' : 'Explorer l’analyse détaillée'}
+        </button>
+      </div>
+
+      {showMoreStats && <div id="detailed-statistics">
       <SectionDivider />
 
       {/* ================================================================
@@ -3031,7 +3063,9 @@ return (
                 Temps cumulé
               </span>
               <span className="font-outfit text-[12px]" style={{ opacity: .6 }}>
-                {timeFormatted.value} {timeFormatted.unit}
+                {totalMinutes > 0
+                  ? `${timeFormatted.value} ${timeFormatted.unit} · ${durations.length} séance${durations.length === 1 ? '' : 's'} renseignée${durations.length === 1 ? '' : 's'}`
+                  : 'Aucune durée renseignée'}
               </span>
             </div>
 
@@ -3092,7 +3126,7 @@ return (
 
                     {film.note && (
                       <span className="inline-flex mt-2 px-2 py-1 rounded-full border border-white/50 font-outfit text-[9px] text-white">
-                        {String(film.note).replace('.', ',')}/5
+                        {String(film.note).replace('.', ',')}/{scale}
                       </span>
                     )}
                   </div>
@@ -3145,7 +3179,7 @@ return (
                 durée moyenne d'un film.
               </p>
 
-              {durationDeltaPct !== 0 && (
+              {durationDeltaPct !== null && durationDeltaPct !== 0 && (
                 <p className="font-outfit text-[13px] mt-5">
                   <strong>{Math.abs(durationDeltaPct)}%</strong>{' '}
                   {durationDeltaPct >= 0 ? 'plus long' : 'plus court'} que ta période précédente.
@@ -3155,10 +3189,12 @@ return (
 
             <div className="p-6 rounded-[22px]" style={{ backgroundColor: 'color-mix(in srgb, #6E8CFF 10%, transparent)' }}>
               <span className="font-galinoy italic text-[54px] leading-none" style={{ color: '#6E8CFF' }}>
-                {voPct}%
+                {totalLang > 0 ? `${voPct}%` : '—'}
               </span>
               <p className="font-outfit text-[12px] leading-relaxed mt-3" style={{ opacity: .55 }}>
-                de tes séances en version originale étrangère.
+                {totalLang > 0
+                  ? `de tes séances renseignées (${totalLang} au total) en version originale étrangère.`
+                  : 'Aucune langue de séance renseignée pour cette période.'}
               </p>
               <p className="font-outfit text-[14px] font-semibold mt-5">Hello. Ciao. Guten Tag.</p>
             </div>
@@ -3209,7 +3245,7 @@ return (
                   <p className="font-outfit text-[9px] uppercase tracking-[.18em] opacity-50">Ta salle</p>
                   <p className="font-galinoy italic text-[46px] sm:text-[58px] leading-[.9] mt-4">{topRoom[0]}</p>
                   <p className="font-outfit text-[12px] mt-5 max-w-[220px]" style={{ opacity: .65 }}>
-                    {roomSharePct}% de tes séances ont eu lieu ici.
+                    {roomSharePct}% des séances avec une salle renseignée ont eu lieu ici.
                   </p>
                 </div>
               )}
@@ -3382,6 +3418,7 @@ return (
           )}
         </div>
       </section>
+      </div>}
 
       {/* ================================================================
           11 — FINAL / COMPARAISON
@@ -3449,6 +3486,7 @@ return (
       <CompareView
         allMetrics={buildAllMetrics()}
         setSelectedFilm={setSelectedFilm}
+        ratingScale={ratingScale}
         onClose={() => { setCompareMode(false); setCompareSelections([]); }}
       />
     )}
@@ -3457,6 +3495,7 @@ return (
     <DetailedStatsView
       historyData={historyData}
       pricing={pricing}
+      ratingScale={ratingScale}
       dashView={dashView}
       onClose={() => setShowDetails(false)}
     />

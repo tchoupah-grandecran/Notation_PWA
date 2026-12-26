@@ -1,5 +1,5 @@
 import { createElement, useState, useEffect, useRef } from 'react';
-import { Clapperboard, Clock3, House, UserRound, Users } from 'lucide-react';
+import { BarChart3, Clapperboard, Clock3, UserRound, Users } from 'lucide-react';
 
 const COLLAPSE_AT = 48;
 const REVEAL_PX = 24;
@@ -10,10 +10,10 @@ const TITLE_ROW_H = 44;
 const TAIL_H = 24;
 
 const TABS = [
-  { id: 'home', label: 'Accueil', Icon: House },
   { id: 'history', label: 'Journal', Icon: Clock3 },
-  { id: 'studio', label: 'Atelier', Icon: Clapperboard, ownerOnly: true },
   { id: 'community', label: 'Amis', Icon: Users },
+  { id: 'home', label: 'Bilan', Icon: BarChart3 },
+  { id: 'studio', label: 'Atelier', Icon: Clapperboard, ownerOnly: true },
   { id: 'profile', label: 'Profil', Icon: UserRound },
 ];
 

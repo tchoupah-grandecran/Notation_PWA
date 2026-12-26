@@ -11,7 +11,7 @@ import { FriendAvatar, Skeleton } from './communityUi';
  */
 
 /* ─── Constantes & formats ────────────────────────────────────────── */
-const POST = 'border-b-4 border-[var(--theme-bg)] bg-[var(--theme-surface)] px-4 pt-3 pb-1';
+const POST = 'border-b border-[var(--theme-border)] bg-[var(--theme-surface)] px-4 pt-3 pb-3';
 const POSTER_SIZE = 'h-[72px] w-12 shrink-0 rounded-md';
 const BUBBLE = 'color-mix(in srgb, var(--theme-text) 7%, var(--theme-surface))';
 const MINE_BUBBLE = 'color-mix(in srgb, var(--theme-accent) 14%, var(--theme-surface))';
@@ -119,7 +119,7 @@ function RatingBadge({ entry }) {
   }
   return (
     <span
-      className="inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 font-outfit text-[10px] font-black"
+      className="inline-flex shrink-0 items-center gap-1 rounded-md border px-2 py-0.5 font-outfit text-[11px] font-semibold"
       style={{ borderColor: 'var(--theme-accent)', color: 'var(--theme-accent)' }}
     >
       {formatRating(entry.rating, entry.scale)}
@@ -238,7 +238,7 @@ function Comment({ entry, userName, userAvatar, showWhen = true }) {
       />
       <div className="min-w-0 text-left">
         <div
-          className="rounded-2xl px-3 py-2"
+          className="rounded-xl px-3 py-2"
           style={{ background: isMe ? MINE_BUBBLE : BUBBLE }}
         >
           <div className="flex items-center gap-2">

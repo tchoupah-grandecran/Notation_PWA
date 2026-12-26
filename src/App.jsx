@@ -33,7 +33,7 @@ const PaperGrain = () => (
 
 /* ─── Default titles per tab ─────────────────────────────────────── */
 const DEFAULT_TITLES = {
-  home:      'Ton cinéma',
+  home:      'Bilan',
   history:   'Journal',
   studio:    'Atelier',
   community: '',
@@ -45,7 +45,7 @@ function App() {
   const [spreadsheetId, setSpreadsheetId] = useState('');
   const [spreadsheetIdInput, setSpreadsheetIdInput] = useState('');
   const [spreadsheetLinkError, setSpreadsheetLinkError] = useState('');
-  const [activeTab,     setActiveTab]     = useState('home');
+  const [activeTab,     setActiveTab]     = useState('history');
   const [friendInviteCode, setFriendInviteCode] = useState(() => new URLSearchParams(window.location.search).get('friend') || '');
   const [scrollY,       setScrollY]       = useState(0);
   const [selectedFilm,  setSelectedFilm]  = useState(null);
@@ -163,7 +163,7 @@ function App() {
   const safeTab = activeTab === 'studio' && !isOwner ? 'home' : activeTab;
   const isStudioActive = safeTab === 'studio';
 
-  const lastTabRef = useRef('home');
+  const lastTabRef = useRef('history');
 useEffect(() => { if (activeTab !== 'studio') lastTabRef.current = activeTab; }, [activeTab]);
 
   const prefs    = usePreferences(userToken, spreadsheetId);
@@ -357,6 +357,7 @@ useEffect(() => { if (activeTab !== 'studio') lastTabRef.current = activeTab; },
           <Dashboard
             historyData={historyData}
             pricing={prefs.pricing}
+            ratingScale={prefs.ratingScale}
             historyStatus={historyStatus}
             historyError={historyError}
             isLoadingHistory={isLoadingHistory}

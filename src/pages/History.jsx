@@ -2,7 +2,7 @@ import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react'
 import { GENRE_COLORS } from '../constants';
 import { SmartPoster } from '../components/SmartPoster';
 import { CapucinePill } from '../components/CapucinePill';
-import { SlidersHorizontal, X, Ticket, LoaderCircle, Check, Search, ArrowDown, ArrowUp } from 'lucide-react';
+import { SlidersHorizontal, X, Ticket, LoaderCircle, Check, Search, ArrowDown, ArrowUp, Grid2X2, List } from 'lucide-react';
 import { ImaxTag } from '../components/ImaxTag';
 import { DataStateNotice } from '../components/DataStateNotice';
 import { uploadPosterFile } from '../posterUpload';
@@ -56,11 +56,12 @@ function FeatureCard({ film, onClick, onAddPoster, isUploadingPoster, tmdbLookup
         aria-label={`${film.titre || 'Film'}${film.note ? `, note ${film.note}` : ''}`}
         className="relative overflow-hidden cursor-pointer active:scale-[0.995] transition-transform duration-300 group"
         style={{
-          height: '62dvh',
+          height: 'min(48dvh, 500px)',
+          minHeight: '320px',
           marginLeft: '-20px',
           marginRight: '-20px',
           marginBottom: '0',
-          borderRadius: '0 0 2.5rem 2.5rem',
+          borderRadius: '0 0 1.25rem 1.25rem',
         }}
       >
         <SmartPoster
@@ -204,6 +205,29 @@ function StandardRow({ film, onClick, onAddPoster, isUploadingPoster, tmdbLookup
       </div>
       {showSeparator && <div className="h-px bg-[var(--theme-border)] mx-2 opacity-30" />}
     </div>
+  );
+}
+
+function PosterGridCard({ film, onClick }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={`${film.titre || 'Film'}${film.note ? `, note ${film.note}` : ''}${film.date ? `, séance du ${film.date}` : ''}`}
+      className="min-w-0 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--theme-bg)]"
+    >
+      <span className="relative block aspect-[2/3] overflow-hidden rounded-md bg-[var(--theme-surface)]">
+        <SmartPoster afficheInitiale={film.affiche} titre={film.titre} className="h-full w-full object-cover" />
+        {film.note && (
+          <span className="absolute bottom-2 left-2 bg-black/70 px-1.5 py-1 font-outfit text-[11px] font-semibold tabular-nums text-white">
+            {String(film.note).replace('.', ',')}
+          </span>
+        )}
+      </span>
+      <span className="mt-2 block truncate font-outfit text-[13px] font-semibold text-[var(--theme-text)]">{film.titre || 'Film sans titre'}</span>
+      {film.genre && <span className="mt-0.5 block truncate font-outfit text-[11px] text-[var(--theme-text-secondary)]">{film.genre}</span>}
+      {film.date && <span className="mt-0.5 block font-outfit text-[10px] tabular-nums text-[var(--theme-text-secondary)]">{film.date}</span>}
+    </button>
   );
 }
 
@@ -680,7 +704,7 @@ function InlineSearchBar({ isOpen, searchQuery, setSearchQuery, onOpen, onClose 
 
 /* ── Header right ──────────────────────────────────────────────────── */
 
-function HistoryHeaderRight({ isSearchOpen, searchQuery, setSearchQuery, totalActiveFilters, onSearchOpen, onSearchClose, onFilterOpen }) {
+function HistoryHeaderRight({ isSearchOpen, searchQuery, setSearchQuery, totalActiveFilters, viewMode, setViewMode, onSearchOpen, onSearchClose, onFilterOpen }) {
   return (
     <div
       className="flex items-center gap-2"
@@ -691,6 +715,16 @@ function HistoryHeaderRight({ isSearchOpen, searchQuery, setSearchQuery, totalAc
         overflow: 'visible',
       }}
     >
+      {!isSearchOpen && (
+        <div className="flex items-center rounded-full border border-white/20 bg-black/30 p-0.5 text-white/85 backdrop-blur-md" role="group" aria-label="Présentation du journal">
+          <button type="button" onClick={() => setViewMode('list')} aria-label="Afficher le journal en liste" aria-pressed={viewMode === 'list'} className={`flex h-9 w-9 items-center justify-center rounded-full ${viewMode === 'list' ? 'bg-white/15 text-white' : 'text-white/60'}`}>
+            <List size={16} aria-hidden="true" />
+          </button>
+          <button type="button" onClick={() => setViewMode('grid')} aria-label="Afficher le journal en grille d’affiches" aria-pressed={viewMode === 'grid'} className={`flex h-9 w-9 items-center justify-center rounded-full ${viewMode === 'grid' ? 'bg-white/15 text-white' : 'text-white/60'}`}>
+            <Grid2X2 size={15} aria-hidden="true" />
+          </button>
+        </div>
+      )}
       {!isSearchOpen && (
         <button
           onClick={onFilterOpen}
@@ -765,6 +799,7 @@ export function History({
   const [activeGenres, setActiveGenres] = useState(new Set());
   const [ratingRange, setRatingRange] = useState([0, Number(ratingScale) || 5]);
   const [sortDirection, setSortDirection] = useState('desc');
+  const [viewMode, setViewMode] = useState('list');
   const [searchQuery,  setSearchQuery]  = useState('');
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isFilterOpen, setIsFilterOpen] = useState(false);
@@ -1000,12 +1035,14 @@ export function History({
         searchQuery={searchQuery}
         setSearchQuery={setSearchQuery}
         totalActiveFilters={totalActiveFilters}
+        viewMode={viewMode}
+        setViewMode={setViewMode}
         onSearchOpen={handleSearchOpen}
         onSearchClose={handleSearchClose}
         onFilterOpen={handleFilterOpen}
       />
     );
-  }, [isSearchOpen, searchQuery, totalActiveFilters, onHeaderRight, handleSearchOpen, handleSearchClose, handleFilterOpen]);
+  }, [isSearchOpen, searchQuery, totalActiveFilters, viewMode, onHeaderRight, handleSearchOpen, handleSearchClose, handleFilterOpen]);
 
   /* ── Render ── */
   return (
@@ -1125,34 +1162,29 @@ export function History({
                   </p>
                 </div>
               )}
-              <div>
+              <div className={viewMode === 'grid' ? 'grid grid-cols-3 gap-x-3 gap-y-6 px-5 sm:grid-cols-4 md:grid-cols-6' : ''}>
                 {films.map((film, idx) => {
-                  const isHighlighted = parseFilmNote(film.note) > getHighRatingThreshold(ratingScale) || film.coupDeCoeur;
                   const isHero        = isFirstMonth && idx === 0;
                   const rowKey = String(film.sheetRow || '');
                   const tmdbLookupStatus = tmdbLookupStatuses[rowKey] || (film.tmdbId && !film.affiche ? 'no-poster' : '');
                   const canAddPoster = !film.affiche && tmdbLookupStatus === 'missing';
                   const onAddPoster = canAddPoster ? () => openPosterPicker(film) : undefined;
+                  if (viewMode === 'grid') {
+                    return <PosterGridCard key={film.sheetRow || `${film.titre}-${film.date}-${idx}`} film={film} onClick={() => setSelectedFilm(film)} />;
+                  }
                   if (isHero) {
                     return <FeatureCard key={idx} film={film} onClick={() => setSelectedFilm(film)} onAddPoster={onAddPoster} isUploadingPoster={uploadingPosterRow === film.sheetRow} tmdbLookupStatus={tmdbLookupStatus} isHero />;
                   }
                   return (
                     <div key={idx} className="px-5">
-                      {isHighlighted ? (
-                        <FeatureCard film={film} onClick={() => setSelectedFilm(film)} onAddPoster={onAddPoster} isUploadingPoster={uploadingPosterRow === film.sheetRow} tmdbLookupStatus={tmdbLookupStatus} />
-                      ) : (
-                        <StandardRow
-                          film={film}
-                          onClick={() => setSelectedFilm(film)}
-                          onAddPoster={onAddPoster}
-                          isUploadingPoster={uploadingPosterRow === film.sheetRow}
-                          tmdbLookupStatus={tmdbLookupStatus}
-                          showSeparator={
-                            !!films[idx + 1] &&
-                            !(parseFilmNote(films[idx + 1].note) > getHighRatingThreshold(ratingScale) || films[idx + 1].coupDeCoeur)
-                          }
-                        />
-                      )}
+                      <StandardRow
+                        film={film}
+                        onClick={() => setSelectedFilm(film)}
+                        onAddPoster={onAddPoster}
+                        isUploadingPoster={uploadingPosterRow === film.sheetRow}
+                        tmdbLookupStatus={tmdbLookupStatus}
+                        showSeparator={!!films[idx + 1]}
+                      />
                     </div>
                   );
                 })}
