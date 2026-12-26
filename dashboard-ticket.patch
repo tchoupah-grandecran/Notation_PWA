@@ -1,0 +1,21 @@
+--- a/src/pages/Dashboard.jsx
++++ b/src/pages/Dashboard.jsx
+@@ -480,3 +480,3 @@
+   return (
+-    <div className="fixed inset-0 z-[300] flex flex-col bg-[var(--theme-bg)] text-[var(--theme-text)]" role="dialog" aria-modal="true" aria-labelledby="period-duel-title">
++    <div className="ticket-posters fixed inset-0 z-[300] flex flex-col bg-[var(--theme-bg)] text-[var(--theme-text)]" role="dialog" aria-modal="true" aria-labelledby="period-duel-title">
+       <header className="flex-shrink-0 px-4 sm:px-7 pt-[calc(env(safe-area-inset-top)+.75rem)] pb-3 border-b" style={{ borderColor: 'color-mix(in srgb, var(--theme-border) 55%, transparent)' }}>
+@@ -1200,4 +1200,4 @@
+ return (
+   <>
+-    <div className="bg-[var(--theme-bg)] text-[var(--theme-text)] pb-12 relative w-full overflow-x-clip">
++    <div className="ticket-posters bg-[var(--theme-bg)] text-[var(--theme-text)] pb-12 relative w-full overflow-x-clip">
+       {historyStatus === 'error' && (
+@@ -1400,6 +1400,6 @@
+               <button
+                 type="button"
+                 onClick={() => setSelectedFilm(leadFilm.latestRatedSession || leadFilm.latestSession)}
+-                className="grid grid-cols-2 w-full text-left border overflow-hidden rounded-xl"
++                className="grid grid-cols-2 w-full text-left overflow-hidden rounded-xl"
+                 style={{ borderColor: 'color-mix(in srgb, var(--theme-border) 55%, transparent)' }}
+                 aria-label={'Ouvrir la fiche de ' + leadFilm.title}

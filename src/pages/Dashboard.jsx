@@ -533,7 +533,7 @@ function CompareView({ allMetrics, onClose, setSelectedFilm, ratingScale = 5 }) 
   };
 
   return (
-    <div className="fixed inset-0 z-[300] flex flex-col bg-[var(--theme-bg)] text-[var(--theme-text)]" role="dialog" aria-modal="true" aria-labelledby="period-duel-title">
+    <div className="ticket-posters fixed inset-0 z-[300] flex flex-col bg-[var(--theme-bg)] text-[var(--theme-text)]" role="dialog" aria-modal="true" aria-labelledby="period-duel-title">
       <header className="flex-shrink-0 px-4 sm:px-7 pt-[calc(env(safe-area-inset-top)+.75rem)] pb-3 border-b" style={{ borderColor: 'color-mix(in srgb, var(--theme-border) 55%, transparent)' }}>
         <div className="flex items-center justify-between gap-3">
           <button type="button" onClick={onClose} className="min-h-10 px-2 font-outfit text-[13px] font-medium" aria-label="Retour au Bilan">‹ <span className="ml-1">Bilan</span></button>
@@ -1273,7 +1273,7 @@ export function Dashboard({
 
 return (
   <>
-    <div className="bg-[var(--theme-bg)] text-[var(--theme-text)] pb-12 relative w-full overflow-x-clip">
+    <div className="ticket-posters bg-[var(--theme-bg)] text-[var(--theme-text)] pb-12 relative w-full overflow-x-clip">
       {historyStatus === 'error' && (
         <div className="pt-[calc(var(--header-page-offset,calc(var(--header-total-height,96px)-44px))+0.75rem)]">
           <DataStateNotice compact kind="error" title="Journal partiellement indisponible" message={historyError} actionLabel="Réessayer" onAction={onRetryHistory} />
@@ -1436,7 +1436,7 @@ return (
               <button
                 type="button"
                 onClick={() => setSelectedFilm(leadFilm.latestRatedSession || leadFilm.latestSession)}
-                className="grid grid-cols-2 w-full text-left border overflow-hidden rounded-xl"
+                className="grid grid-cols-2 w-full text-left overflow-hidden rounded-xl"
                 style={{ borderColor: 'color-mix(in srgb, var(--theme-border) 55%, transparent)' }}
                 aria-label={'Ouvrir la fiche de ' + leadFilm.title}
               >
