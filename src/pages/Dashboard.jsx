@@ -1378,7 +1378,7 @@ return (
                   aspectRatio: '2 / 3',
                   transform: index === 0 ? 'rotate(-6deg)' : index === 2 ? 'rotate(6deg)' : 'none',
                   transformOrigin: 'bottom center',
-                  marginTop: 0,
+                  marginBottom: index === 1 ? 0 : '12px',
                   marginLeft: index === 1 ? '-1.5rem' : 0,
                   marginRight: index === 1 ? '-1.5rem' : 0,
                   zIndex: index === 1 ? 2 : 1,
