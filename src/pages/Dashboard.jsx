@@ -1128,8 +1128,17 @@ export function Dashboard({
     films: selectPosterExamples((film) => film.genres.includes(genre.name), 3),
   }));
   const voFilmExamples = selectPosterExamples((film) => film.language === 'vo');
-  const introFilmEntries = [...featuredFilmEntries, ...recentFilmEntries, ...bestRatedFilmEntries]
-    .filter((film, index, entries) => film.poster && entries.findIndex((entry) => entry.key === film.key) === index)
+  const featuredKeys = new Set(featuredFilmEntries.map((film) => film.key));
+  const shuffleRank = (film) => seededFilmHash('hero' + favoriteShuffleSeed + film.key);
+  const introFilmEntries = summary.uniqueFilms
+    .filter((film) => film.poster)
+    .sort((a, b) =>
+      // 1. films absents de « Les films qui restent »
+      Number(featuredKeys.has(a.key)) - Number(featuredKeys.has(b.key))
+      // 2. coups de cœur en priorité
+      || Number(Boolean(b.anyFavorite)) - Number(Boolean(a.anyFavorite))
+      // 3. variété d'une visite à l'autre
+      || shuffleRank(a) - shuffleRank(b))
     .slice(0, 3);
   const rhythmFilmSession = [...summary.sessions].reverse().find((session) => {
     const timeMatch = /^(\d{1,2}):(\d{2})/.exec(String(session.heure || '').trim());
@@ -1375,8 +1384,7 @@ return (
               </button>
             ))}
           </div>
-          <div className="absolute inset-0 -z-10" aria-hidden="true" style={{ background: 'linear-gradient(180deg, transparent 0%, transparent 48%, color-mix(in srgb, var(--theme-bg) 86%, transparent) 76%, var(--theme-bg) 100%)' }} />
-
+          <div className="pointer-events-none absolute inset-0 -z-10" aria-hidden="true" style={{ background: 'linear-gradient(180deg, transparent 0%, transparent 48%, color-mix(in srgb, var(--theme-bg) 86%, transparent) 76%, var(--theme-bg) 100%)' }} />
           <div className="mx-auto w-full max-w-[900px]">
             <p className="font-outfit text-[12px] text-[var(--theme-accent)]">Bilan · {dashView === 'all' ? 'depuis le début' : 'période choisie'}</p>
             <h1 className="font-galinoy italic text-[clamp(42px,11vw,70px)] leading-[.86] mt-2">{dashView === 'all' ? 'Une vie de cinéma' : periodLabel}</h1>
