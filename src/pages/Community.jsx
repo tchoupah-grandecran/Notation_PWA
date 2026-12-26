@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Check, Copy, Film, Share2, UserPlus, Users, X } from 'lucide-react';
+import { ArrowLeftRight, Check, Copy, Film, Newspaper, Share2, UserPlus, Users, X } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { CompareView } from '../components/CompareView';
 import { FeedGroup, FeedSkeleton } from '../components/FeedPost';
@@ -62,8 +62,8 @@ const PAGE_CSS = `
 `;
 
 const SUB_TABS = [
-  { id: 'activity', label: 'Fil' },
-  { id: 'compare', label: 'Comparer' },
+  { id: 'activity', label: 'Fil', Icon: Newspaper },
+  { id: 'compare', label: 'Comparer', Icon: ArrowLeftRight },
 ];
 const SWIPE_MIN_DISTANCE = 60;
 const SectionLabel = ({ children, className = 'ml-5' }) => (
@@ -142,7 +142,7 @@ function CommunityHeaderActions({ activeSubTab, onSelectSubTab, onOpenShare, use
   return (
     <div className="flex h-[34px] items-center gap-1.5">
       <div role="tablist" aria-label="Sections de la communauté" onKeyDown={handleKeys} className="flex h-[34px] items-center rounded-full border border-white/20 bg-black/25 p-px text-white/85 backdrop-blur-md">
-        {SUB_TABS.map(({ id, label }) => {
+        {SUB_TABS.map(({ id, label, Icon }) => {
           const isActive = activeSubTab === id;
           return (
             <button
@@ -150,17 +150,19 @@ function CommunityHeaderActions({ activeSubTab, onSelectSubTab, onOpenShare, use
               id={`community-tab-${id}`}
               type="button"
               role="tab"
+              aria-label={label}
+              title={label}
               aria-selected={isActive}
               aria-controls={`community-panel-${id}`}
               tabIndex={isActive ? 0 : -1}
               onClick={() => onSelectSubTab(id)}
-              className="relative flex h-[30px] items-center justify-center rounded-full px-2.5 font-outfit text-[12px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-accent)]"
+              className="relative flex h-[30px] w-[30px] items-center justify-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-accent)]"
               style={{
                 background: isActive ? 'color-mix(in srgb, var(--theme-text) 15%, transparent)' : 'transparent',
                 color: isActive ? 'var(--theme-text)' : 'color-mix(in srgb, var(--theme-text) 62%, transparent)',
               }}
             >
-              {label}
+              <Icon size={15} aria-hidden="true" />
             </button>
           );
         })}
@@ -418,7 +420,7 @@ function ShareModal({
 }
 
 /* ─── Page ────────────────────────────────────────────────────────── */
-export function Community({ userName, userAvatar, historyData, ratingScale, inviteCode = '', onInviteConsumed, onHeaderRight }) {
+export function Community({ userName, userAvatar, historyData, ratingScale, inviteCode = '', onInviteConsumed, onHeaderTitle, onHeaderRight }) {
   const [activeSubTab, setActiveSubTab] = useState('activity'); // activity | compare
   const [slideDir, setSlideDir] = useState(null); // null | 'left' | 'right'
   const swipeRef = useRef(null);
@@ -734,6 +736,10 @@ export function Community({ userName, userAvatar, historyData, ratingScale, invi
     const next = SUB_TABS[index + step];
     if (next) selectSubTab(next.id, options);
   };
+
+  useEffect(() => {
+    onHeaderTitle?.(activeSubTab === 'compare' ? 'Comparaison' : 'Activité');
+  }, [activeSubTab, onHeaderTitle]);
 
   useEffect(() => {
     onHeaderRight?.(

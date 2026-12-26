@@ -42,6 +42,8 @@ const parseHistoryDate = (value) => {
   return new Date(year, month - 1, day).getTime();
 };
 
+const PAGE_PADDING_TOP = 'calc(var(--header-page-offset, calc(var(--header-total-height, 96px) - 44px)) + 0.75rem)';
+
 /* ── Cards ─────────────────────────────────────────────────────────── */
 
 function FeatureCard({ film, onClick, onAddPoster, isUploadingPoster, tmdbLookupStatus, repeatCount = 0, isHero = false }) {
@@ -1070,37 +1072,37 @@ export function History({
   return (
     <div className="bg-transparent text-[var(--theme-text)] font-outfit min-h-full overflow-x-hidden">
       {(isLoadingHistory || historyStatus === 'loading') && historyData.length > 0 && (
-        <div className="pt-[calc(var(--header-total-height,96px)+0.75rem - 44px)]">
+        <div style={{ paddingTop: PAGE_PADDING_TOP }}>
           <DataStateNotice compact kind="loading" title="Actualisation du journal" message="Tes séances déjà chargées restent visibles." />
         </div>
       )}
       {historyStatus === 'error' && (
-        <div className="pt-[calc(var(--header-total-height,96px)+0.75rem)]">
+        <div style={{ paddingTop: PAGE_PADDING_TOP }}>
           <DataStateNotice compact kind="error" title="Impossible d’actualiser le journal" message={historyError || 'Vérifie ta connexion Google puis réessaie.'} actionLabel="Réessayer" onAction={onRetryHistory} />
         </div>
       )}
       {scanError && (
-        <div className="pt-[calc(var(--header-total-height,96px)+0.75rem)]">
+        <div style={{ paddingTop: PAGE_PADDING_TOP }}>
           <DataStateNotice compact kind="error" title="Lecture des séances impossible" message={scanError} actionLabel="Réessayer" onAction={onRetryScan} />
         </div>
       )}
       {isScanning && !scanError && (
-        <div className="pt-[calc(var(--header-total-height,96px)+0.75rem)]">
+        <div style={{ paddingTop: PAGE_PADDING_TOP }}>
           <DataStateNotice compact kind="loading" title="Recherche des séances en cours" message="Je vérifie les confirmations dans Gmail." />
         </div>
       )}
       {historyData.length === 0 && historyStatus === 'loading' && (
-        <div className="pt-[calc(var(--header-total-height,96px)+1.5rem)]">
+        <div style={{ paddingTop: PAGE_PADDING_TOP }}>
           <DataStateNotice kind="loading" title="Chargement de ton journal" message="Tes séances vont apparaître ici." />
         </div>
       )}
       {historyData.length === 0 && historyStatus === 'error' && (
-        <div className="pt-[calc(var(--header-total-height,96px)+1.5rem)]">
+        <div style={{ paddingTop: PAGE_PADDING_TOP }}>
           <DataStateNotice kind="error" title="Ton journal est indisponible" message={historyError || 'Vérifie ta connexion Google puis réessaie.'} actionLabel="Réessayer" onAction={onRetryHistory} />
         </div>
       )}
       {historyData.length === 0 && historyStatus === 'success' && !hasActiveCriteria && (
-        <div className="pt-[calc(var(--header-total-height,96px)+1.5rem)]">
+        <div style={{ paddingTop: PAGE_PADDING_TOP }}>
           <DataStateNotice kind="empty" title="Ton histoire cinéma commence ici" message="Les séances enregistrées apparaîtront dans cette timeline." />
         </div>
       )}
@@ -1108,7 +1110,7 @@ export function History({
         <section
           aria-label="Résultats de recherche et filtres actifs"
           className="px-5 pb-4"
-          style={{ paddingTop: 'calc(var(--header-total-height, 96px) + 0.75rem - 44px)' }}
+          style={{ paddingTop: PAGE_PADDING_TOP }}
         >
           <div className="flex items-baseline justify-between gap-3 mb-3">
             <p className="font-outfit text-[13px] font-semibold">
@@ -1176,7 +1178,7 @@ export function History({
               style={{
                 position: 'relative',
                 paddingTop: isFirstMonth && !hasActiveCriteria
-                  ? 'calc(var(--header-total-height, 96px) + 0.75rem)'
+                  ? PAGE_PADDING_TOP
                   : undefined,
               }}
             >
