@@ -3,13 +3,14 @@ import { Heart, Sparkles, Users } from 'lucide-react';
 import { compareWithFriend, syncActivity } from '../communityApi';
 import { buildComparison, computeStats, formatScore } from '../communityStats';
 import { EmptyState, FriendAvatar, Skeleton } from './communityUi';
+import { SmartPoster } from './SmartPoster';
 
 const COMMON_PREVIEW = 8;
-const CARD = 'rounded-[20px] border border-[var(--theme-border)] bg-[var(--theme-surface)]';
+const CARD = 'rounded-xl border border-[var(--theme-border)] bg-[var(--theme-surface)]';
 const MUTED_BAR = 'color-mix(in srgb, var(--theme-text) 28%, transparent)';
 
 const SectionLabel = ({ children }) => (
-  <h3 className="mb-2 ml-5 font-outfit text-[10px] font-black uppercase tracking-[0.2em] opacity-30">{children}</h3>
+  <h3 className="mb-2 font-outfit text-[12px] font-semibold text-[var(--theme-text-secondary)]">{children}</h3>
 );
 
 /* ─── Anneau d'affinité ───────────────────────────────────────────── */
@@ -188,9 +189,9 @@ export function CompareView({ friends, userName, userAvatar, historyData, rating
           <button
             type="button"
             onClick={onOpenShare}
-            className="mt-6 min-h-12 rounded-full border-2 border-transparent px-6 font-outfit text-[10px] font-black uppercase tracking-widest active:scale-95 transition-transform"
+            className="mt-6 min-h-12 rounded-lg border-2 border-transparent px-6 font-outfit text-[12px] font-semibold active:scale-[0.98] transition-transform"
             style={{
-              background: 'linear-gradient(var(--theme-action-bg), var(--theme-action-bg)) padding-box, var(--theme-accent-gradient) border-box',
+              background: 'var(--theme-accent)',
               color: 'var(--theme-action-ink)',
             }}
           >
@@ -211,9 +212,9 @@ export function CompareView({ friends, userName, userAvatar, historyData, rating
           <button
             type="button"
             onClick={() => void load(selected)}
-            className="min-h-11 rounded-full border-2 border-transparent px-5 font-outfit text-[10px] font-black uppercase tracking-widest active:scale-95 transition-transform"
+            className="min-h-11 rounded-lg border-2 border-transparent px-5 font-outfit text-[12px] font-semibold active:scale-[0.98] transition-transform"
             style={{
-              background: 'linear-gradient(var(--theme-action-bg), var(--theme-action-bg)) padding-box, var(--theme-accent-gradient) border-box',
+              background: 'var(--theme-accent)',
               color: 'var(--theme-action-ink)',
             }}
           >
@@ -246,6 +247,13 @@ export function CompareView({ friends, userName, userAvatar, historyData, rating
     if (!comparison) return <CompareSkeleton />;
 
     const commonShown = showAllCommon ? comparison.commonSorted : comparison.commonSorted.slice(0, COMMON_PREVIEW);
+    const commonRatedCount = result.data.common?.length || 0;
+    const hasSharedGenreData = Object.keys(mine.genres || {}).length > 0 && Object.keys(result.data.stats.genres || {}).length > 0;
+    const affinityExplanation = hasSharedGenreData && commonRatedCount >= 3
+      ? `Genres et notes comparés sur ${commonRatedCount} films en commun.`
+      : hasSharedGenreData
+        ? `Affinité calculée à partir des genres ; notes non comparées (${commonRatedCount} film${commonRatedCount === 1 ? '' : 's'} en commun).`
+        : `Notes comparées sur ${commonRatedCount} films en commun.`;
 
     return (
       <div className="space-y-7">
@@ -254,8 +262,8 @@ export function CompareView({ friends, userName, userAvatar, historyData, rating
           <div className={`${CARD} flex flex-col items-center px-6 py-6 text-center`}>
             <MatchRing score={comparison.score} />
             <p className="mt-3 font-galinoy text-[22px] italic text-[var(--theme-text)]">{comparison.label}</p>
-            <p className="mt-1 max-w-[30ch] font-outfit text-[11px] leading-relaxed text-[var(--theme-text-secondary)]">
-              Affinité avec {friendName}, d’après vos genres préférés et vos notes sur les films en commun.
+            <p className="mt-1 max-w-[34ch] font-outfit text-[12px] leading-relaxed text-[var(--theme-text-secondary)]">
+              Avec {friendName} · {affinityExplanation}
             </p>
           </div>
         )}
@@ -319,23 +327,25 @@ export function CompareView({ friends, userName, userAvatar, historyData, rating
               {commonShown.map((film, index) => {
                 const same = Math.abs(film.mine - film.theirs) < 0.1;
                 return (
-                  <li key={`${film.title}|${index}`} className="px-4 py-3">
-                    <p className="break-words font-outfit text-[14px] font-semibold leading-snug text-[var(--theme-text)]">
-                      {film.title}
-                    </p>
-                    <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1.5 font-outfit text-[11px] text-[var(--theme-text-secondary)]">
-                      <span
-                        className="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-black"
-                        style={{ borderColor: 'var(--theme-accent)', color: 'var(--theme-accent)' }}
-                      >
-                        Toi {formatScore(film.mine, ratingScale)}/{ratingScale}
-                        {film.mineHeart && <Heart size={10} fill="currentColor" aria-label="Coup de cœur" />}
-                      </span>
-                      <span className="inline-flex items-center gap-1 rounded-full border border-[var(--theme-border)] px-2 py-0.5 text-[10px] font-black text-[var(--theme-text)]">
-                        {friendName} {formatScore(film.theirs, ratingScale)}/{ratingScale}
-                        {film.theirsHeart && <Heart size={10} fill="currentColor" aria-label="Coup de cœur" />}
-                      </span>
-                      {same && <span>· même avis</span>}
+                  <li key={`${film.title}|${index}`} className="flex gap-3 px-4 py-3">
+                    {film.poster && (
+                      <SmartPoster afficheInitiale={film.poster} titre={film.title} className="h-[72px] w-12 shrink-0 rounded-sm object-cover" />
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <p className="break-words font-outfit text-[14px] font-semibold leading-snug text-[var(--theme-text)]">
+                        {film.title}
+                      </p>
+                      <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1.5 font-outfit text-[11px] text-[var(--theme-text-secondary)]">
+                        <span className="inline-flex items-center gap-1 text-[12px] font-semibold text-[var(--theme-accent)]">
+                          Toi · {formatScore(film.mine, ratingScale)}/{ratingScale}
+                          {film.mineHeart && <Heart size={10} fill="currentColor" aria-label="Coup de cœur" />}
+                        </span>
+                        <span className="inline-flex items-center gap-1 text-[12px] font-semibold text-[var(--theme-text)]">
+                          {friendName} · {formatScore(film.theirs, ratingScale)}/{ratingScale}
+                          {film.theirsHeart && <Heart size={10} fill="currentColor" aria-label="Coup de cœur" />}
+                        </span>
+                        {same && <span>· même avis</span>}
+                      </div>
                     </div>
                   </li>
                 );
@@ -345,7 +355,7 @@ export function CompareView({ friends, userName, userAvatar, historyData, rating
               <button
                 type="button"
                 onClick={() => setShowAllCommon((value) => !value)}
-                className="mx-auto mt-3 flex min-h-11 items-center rounded-full px-5 font-outfit text-[10px] font-black uppercase tracking-widest text-[var(--theme-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-accent)]"
+                className="mx-auto mt-3 flex min-h-11 items-center rounded-md px-5 font-outfit text-[12px] font-semibold text-[var(--theme-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-accent)]"
               >
                 {showAllCommon ? 'Réduire' : `Voir les ${comparison.commonSorted.length} films`}
               </button>

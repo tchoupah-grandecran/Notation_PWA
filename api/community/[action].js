@@ -390,6 +390,7 @@ async function stats(account, body, res) {
     avgRatio: toRatio(raw.avgRatio),
     coupsDeCoeur: toInt(raw.coupsDeCoeur, 100000),
     totalMinutes: toInt(raw.totalMinutes, 10_000_000),
+    durationCount: toInt(raw.durationCount, 100000),
     genres: cleanCounts(raw.genres, 40, (key) => key.length <= 60),
     byYear: cleanCounts(raw.byYear, 60, (key) => /^\d{4}$/.test(key)),
   };
@@ -401,7 +402,14 @@ async function stats(account, body, res) {
       const normalized = text(film?.n, 120);
       const ratio = toRatio(film?.r);
       if (!title || !normalized || ratio === null) return null;
-      return { k: text(film.k, 40) || null, n: normalized, t: title, r: ratio, h: film.h === true };
+      return {
+        k: text(film.k, 40) || null,
+        n: normalized,
+        t: title,
+        p: text(film.p, 1000) || null,
+        r: ratio,
+        h: film.h === true,
+      };
     })
     .filter(Boolean);
 
@@ -453,6 +461,7 @@ async function compare(account, body, res) {
     if (match) {
       common.push({
         title: film.t,
+        poster: film.p || match.p || null,
         mine: film.r,
         theirs: match.r,
         mineHeart: film.h === true,

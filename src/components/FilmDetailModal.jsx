@@ -37,7 +37,7 @@ function DetailRow({ icon, label, value }) {
         'aria-hidden': true,
         className: 'shrink-0 text-[var(--theme-accent)] opacity-80',
       })}
-      <span className="w-[82px] shrink-0 font-outfit text-[10px] font-medium uppercase tracking-[0.12em] text-[var(--theme-text)] opacity-45">
+      <span className="w-[82px] shrink-0 font-outfit text-[12px] font-medium text-[var(--theme-text-secondary)]">
         {label}
       </span>
       <span className="min-w-0 flex-1 break-words text-right font-outfit text-[13px] font-medium tabular-nums text-[var(--theme-text)]">
@@ -318,11 +318,11 @@ export function FilmDetailModal({ film, onClose, ratingScale = 5, token, spreads
             aria-hidden={showDetails}
             inert={showDetails}
             className="film-card-face absolute inset-0 flex cursor-pointer flex-col overflow-hidden bg-[var(--theme-bg)] shadow-[0_32px_90px_rgba(0,0,0,.6)]"
-            style={{ borderRadius: 24 }}
+            style={{ borderRadius: 16 }}
           >
             <div
               className="relative min-h-0 w-full flex-1 overflow-hidden"
-              style={{ borderRadius: '24px 24px 0 0' }}
+              style={{ borderRadius: '16px 16px 0 0' }}
             >
               <SmartPoster
                 afficheInitiale={film.affiche}
@@ -419,12 +419,12 @@ export function FilmDetailModal({ film, onClose, ratingScale = 5, token, spreads
             className="film-card-face absolute inset-0 flex cursor-pointer flex-col overflow-hidden bg-[var(--theme-surface)] text-[var(--theme-text)] shadow-[0_32px_90px_rgba(0,0,0,.6)]"
             style={{
               transform: 'rotateY(180deg)',
-              borderRadius: 24,
+              borderRadius: 16,
             }}
           >
             <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-5 pt-3 scrollbar-hide sm:px-8">
               <div className="mb-2 flex min-h-10 items-center pr-14">
-                <p className="font-outfit text-[9px] font-bold uppercase tracking-[0.2em] text-[var(--theme-accent)]">
+                <p className="font-outfit text-[12px] font-medium text-[var(--theme-text-secondary)]">
                   Le souvenir de la séance
                 </p>
               </div>
@@ -454,11 +454,11 @@ export function FilmDetailModal({ film, onClose, ratingScale = 5, token, spreads
               </div>
 
               {film.commentaire ? (
-                <blockquote className="mb-6 border-l-2 border-[var(--theme-accent)]/55 pl-4 font-outfit text-[14px] font-light italic leading-relaxed text-[var(--theme-text)]/85">
+                <blockquote className="mb-6 font-galinoy text-[20px] italic leading-relaxed text-[var(--theme-text)]">
                   “{film.commentaire}”
                 </blockquote>
               ) : (
-                <p className="mb-6 font-outfit text-[12px] italic text-[var(--theme-text)]/45">
+                <p className="mb-6 font-outfit text-[13px] text-[var(--theme-text-secondary)]">
                   Aucun commentaire pour cette séance.
                 </p>
               )}

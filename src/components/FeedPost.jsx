@@ -13,8 +13,6 @@ import { FriendAvatar, Skeleton } from './communityUi';
 /* ─── Constantes & formats ────────────────────────────────────────── */
 const POST = 'border-b border-[var(--theme-border)] bg-[var(--theme-surface)] px-4 pt-3 pb-3';
 const POSTER_SIZE = 'h-[72px] w-12 shrink-0 rounded-md';
-const BUBBLE = 'color-mix(in srgb, var(--theme-text) 7%, var(--theme-surface))';
-const MINE_BUBBLE = 'color-mix(in srgb, var(--theme-accent) 14%, var(--theme-surface))';
 const MAX_NAMES = 3;
 const MAX_AVATARS = 3;
 
@@ -225,31 +223,28 @@ function FilmRow({ film, posters, className = '', children }) {
   );
 }
 
-/* Commentaire façon Facebook : avatar + bulle (nom, note, texte) + date */
+/* Avis de séance : personne, note, commentaire et date */
 function Comment({ entry, userName, userAvatar, showWhen = true }) {
   const isMe = entry.who === 'me';
   const when = showWhen ? formatWatched(entry.watchedOn) : '';
   return (
-    <li className="mt-2 flex gap-2 first:mt-0">
+    <li className="mt-3 flex gap-2 first:mt-0">
       <FriendAvatar
         name={isMe ? userName : entry.name}
         url={isMe ? userAvatar : entry.avatarUrl}
         size={28}
       />
       <div className="min-w-0 text-left">
-        <div
-          className="rounded-xl px-3 py-2"
-          style={{ background: isMe ? MINE_BUBBLE : BUBBLE }}
-        >
+        <div className="min-w-0">
           <div className="flex items-center gap-2">
-            <span className="min-w-0 truncate font-outfit text-[13px] font-bold text-[var(--theme-text)]">
+            <span className="min-w-0 truncate font-outfit text-[13px] font-semibold text-[var(--theme-text)]">
               {isMe ? 'Toi' : entry.name}
             </span>
             <RatingBadge entry={entry} />
           </div>
           {entry.comment && (
-            <p className="mt-0.5 whitespace-pre-line break-words font-outfit text-[13px] leading-snug text-[var(--theme-text)]">
-              {entry.comment}
+            <p className="mt-1 whitespace-pre-line break-words font-galinoy text-[16px] italic leading-snug text-[var(--theme-text)]">
+              “{entry.comment}”
             </p>
           )}
         </div>
@@ -302,7 +297,7 @@ function ReactionSection({ group, userName, userAvatar, onReact, canReact }) {
                   aria-label={names ? `${label} (${names})` : label}
                   title={names || label}
                   onClick={() => onReact(group, kind, !mine)}
-                  className="flex min-h-10 items-center justify-center gap-1.5 rounded-full px-3 font-outfit text-[13px] font-semibold transition-transform active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-accent)]"
+                  className="flex min-h-10 items-center justify-center gap-1.5 rounded-md px-3 font-outfit text-[13px] font-semibold transition-colors hover:bg-[var(--theme-bg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-accent)]"
                   style={{ color: mine ? 'var(--theme-accent)' : 'var(--theme-text-secondary)' }}
                 >
                   <Icon

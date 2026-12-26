@@ -43,6 +43,7 @@ export function computeStats(historyData, ratingScale) {
   let ratioSum = 0;
   let coupsDeCoeur = 0;
   let totalMinutes = 0;
+  let durationCount = 0;
 
   for (const film of rows) {
     const iso = toIsoDate(film?.date);
@@ -55,7 +56,11 @@ export function computeStats(historyData, ratingScale) {
     if (genre && genre !== GENERIC_GENRE) genres[genre] = (genres[genre] || 0) + 1;
 
     if (film?.coupDeCoeur) coupsDeCoeur += 1;
-    totalMinutes += parseMinutes(film?.duree);
+    const minutes = parseMinutes(film?.duree);
+    if (minutes > 0) {
+      totalMinutes += minutes;
+      durationCount += 1;
+    }
 
     const rating = parseNote(film?.note);
     if (rating === null || rating < 0 || rating > ratingScale) continue;
@@ -73,6 +78,7 @@ export function computeStats(historyData, ratingScale) {
         k: film.tmdbId ? `t${film.tmdbId}` : null,
         n: normalized,
         t: String(film.titre).slice(0, 200),
+        p: film.affiche ? String(film.affiche).slice(0, 1000) : previous?.p || null,
         r: Math.round(ratio * 1000) / 1000,
         h: Boolean(film.coupDeCoeur),
       });
@@ -90,12 +96,13 @@ export function computeStats(historyData, ratingScale) {
       avgRatio: ratedFilms ? Math.round((ratioSum / ratedFilms) * 10000) / 10000 : null,
       coupsDeCoeur,
       totalMinutes,
+      durationCount,
       genres: topGenres,
       byYear,
     },
     films: [...unique.values()]
       .slice(0, MAX_FILMS)
-      .map(({ k, n, t, r, h }) => ({ k, n, t, r, h })),
+      .map(({ k, n, t, p, r, h }) => ({ k, n, t, p, r, h })),
   };
 }
 
@@ -380,16 +387,19 @@ export function buildComparison({ mine, theirs, common = [], ratingScale, friend
       fmt: (v) => formatScore(v, ratingScale),
     },
     { id: 'hearts', label: 'Coups de cœur', a: mine.coupsDeCoeur, b: theirs.coupsDeCoeur, fmt: String },
+    { id: 'durationCount', label: 'Séances avec durée renseignée', a: mine.durationCount || 0, b: theirs.durationCount || 0, fmt: String },
     {
       id: 'hours',
       label: 'Temps en salle',
       a: Math.round(mine.totalMinutes / 60),
       b: Math.round(theirs.totalMinutes / 60),
       fmt: (v) => `${v} h`,
+      hideUnlessBothKnown: true,
     },
   ]
     .filter(Boolean)
     .filter((row) => row.a > 0 || row.b > 0)
+    .filter((row) => !row.hideUnlessBothKnown || (mine.durationCount > 0 && theirs.durationCount > 0))
     .map((row) => ({ ...row, fmtA: row.fmt(row.a), fmtB: row.fmt(row.b) }));
 
   /* Genres : les 6 plus présents chez l'un ou l'autre */

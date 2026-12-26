@@ -53,7 +53,7 @@ function FeatureCard({ film, onClick, onAddPoster, isUploadingPoster, tmdbLookup
         onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onClick(); } }}
         role="button"
         tabIndex={0}
-        aria-label={`${film.titre || 'Film'}${film.note ? `, note ${film.note}` : ''}`}
+        aria-label={`${film.titre || 'Film'}${film.note ? `, note ${film.note}` : ''}${film.commentaire ? `, commentaire : ${film.commentaire}` : ''}`}
         className="relative overflow-hidden cursor-pointer active:scale-[0.995] transition-transform duration-300 group"
         style={{
           height: 'min(48dvh, 500px)',
@@ -103,6 +103,11 @@ function FeatureCard({ film, onClick, onAddPoster, isUploadingPoster, tmdbLookup
                 <ImaxTag salle={film.salle} />
               </div>
               <h3 className="font-galinoy text-white text-2xl italic leading-[0.85]">{film.titre}</h3>
+              {film.commentaire && (
+                <p className="mt-2 max-w-2xl font-galinoy text-[15px] italic leading-snug text-white/85" style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
+                  “{film.commentaire}”
+                </p>
+              )}
               <span className="film-pill mt-3 border border-white/15 bg-black/20 font-outfit font-semibold tracking-wide text-white/70 backdrop-blur-md">{film.date}</span>
             </div>
             {noteDisplay && (
@@ -178,7 +183,7 @@ function StandardRow({ film, onClick, onAddPoster, isUploadingPoster, tmdbLookup
         onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onClick(); } }}
         role="button"
         tabIndex={0}
-        aria-label={`${film.titre || 'Film'}${film.note ? `, note ${film.note}` : ''}`}
+        aria-label={`${film.titre || 'Film'}${film.note ? `, note ${film.note}` : ''}${film.commentaire ? `, commentaire : ${film.commentaire}` : ''}`}
         className="grid grid-cols-[auto_1fr_auto] items-center gap-5 py-1.5 px-2 pr-4 cursor-pointer active:bg-white/5 rounded-2xl transition-colors"
       >
         <div className="relative w-[78px] h-[117px] rounded-xl overflow-hidden bg-[var(--theme-surface)] border border-[var(--theme-border)]">
@@ -190,9 +195,14 @@ function StandardRow({ film, onClick, onAddPoster, isUploadingPoster, tmdbLookup
             {isMarked(film.capucine) && <CapucinePill compact />}
           </div>
           <p className="font-outfit text-[15px] font-semibold leading-snug text-[var(--theme-text)]">{film.titre}</p>
-          <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-            {film.date && <span className="film-pill film-pill-compact border border-[var(--theme-border)] bg-[var(--theme-surface)] font-outfit font-medium text-[var(--theme-text-secondary)]">{film.date}</span>}
-            {film.genre && <span title={film.genre} className="film-pill film-pill-compact max-w-28 truncate border border-[var(--theme-border)] bg-[var(--theme-surface)] font-outfit font-medium text-[var(--theme-text-secondary)]">{film.genre}</span>}
+          {film.commentaire && (
+            <p className="mt-1 font-galinoy text-[15px] italic leading-snug text-[var(--theme-text-secondary)]" style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
+              “{film.commentaire}”
+            </p>
+          )}
+          <div className="mt-1.5 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 font-outfit text-[11px] text-[var(--theme-text-secondary)]">
+            {film.genre && <span className="max-w-32 truncate font-medium" title={film.genre}>{film.genre}</span>}
+            {film.date && <span className="tabular-nums">{film.date}</span>}
             {film.coupDeCoeur && <span className="film-pill film-pill-compact border border-[var(--theme-border)] bg-[var(--theme-surface)] text-[var(--theme-accent)]" aria-label="Coup de cœur"><ChubbyHeart className="h-3 w-3" /></span>}
             <ImaxTag salle={film.salle} compact />
           </div>
@@ -213,11 +223,11 @@ function PosterGridCard({ film, onClick }) {
     <button
       type="button"
       onClick={onClick}
-      aria-label={`${film.titre || 'Film'}${film.note ? `, note ${film.note}` : ''}${film.date ? `, séance du ${film.date}` : ''}`}
+      aria-label={`${film.titre || 'Film'}${film.note ? `, note ${film.note}` : ''}${film.commentaire ? `, commentaire : ${film.commentaire}` : ''}${film.date ? `, séance du ${film.date}` : ''}`}
       className="min-w-0 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--theme-bg)]"
     >
       <span className="relative block aspect-[2/3] overflow-hidden rounded-md bg-[var(--theme-surface)]">
-        <SmartPoster afficheInitiale={film.affiche} titre={film.titre} className="h-full w-full object-cover" />
+        <SmartPoster afficheInitiale={film.affiche} titre={film.titre} className="h-full w-full object-cover" disableTmdbFallback />
         {film.note && (
           <span className="absolute bottom-2 left-2 bg-black/70 px-1.5 py-1 font-outfit text-[11px] font-semibold tabular-nums text-white">
             {String(film.note).replace('.', ',')}
@@ -226,6 +236,7 @@ function PosterGridCard({ film, onClick }) {
       </span>
       <span className="mt-2 block truncate font-outfit text-[13px] font-semibold text-[var(--theme-text)]">{film.titre || 'Film sans titre'}</span>
       {film.genre && <span className="mt-0.5 block truncate font-outfit text-[11px] text-[var(--theme-text-secondary)]">{film.genre}</span>}
+      {film.commentaire && <span className="mt-1 block font-galinoy text-[13px] italic leading-snug text-[var(--theme-text-secondary)]" style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>“{film.commentaire}”</span>}
       {film.date && <span className="mt-0.5 block font-outfit text-[10px] tabular-nums text-[var(--theme-text-secondary)]">{film.date}</span>}
     </button>
   );

@@ -2700,7 +2700,10 @@ export function Dashboard({
     if (!onHeaderRight) return;
     onHeaderRight(
       <button
+        type="button"
         onClick={() => setShowFilter(true)}
+        aria-label={`Choisir la période du Bilan, période actuelle : ${periodLabel}`}
+        title={`Période : ${periodLabel}`}
         className={`relative w-10 h-10 rounded-full flex items-center justify-center border transition-all active:scale-90 ${
           dashView !== 'all'
             ? 'border-transparent text-[var(--theme-bg)]'
@@ -2716,7 +2719,7 @@ export function Dashboard({
           <line x1="4" y1="6" x2="20" y2="6" /><line x1="8" y1="12" x2="16" y2="12" /><line x1="11" y1="18" x2="13" y2="18" />
         </svg>
         {dashView !== 'all' && (
-          <span className="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-red-500 border-2 border-[var(--theme-bg)]" />
+          <span aria-hidden="true" className="absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-[var(--theme-bg)] bg-[var(--theme-accent)]" />
         )}
       </button>
     );
@@ -2886,7 +2889,7 @@ return (
           <button
             type="button"
             onClick={() => setTopPosterIdx(prev => prev + 1)}
-            className="relative block w-[min(72vw,300px)] aspect-[2/3] mx-auto rounded-[22px] overflow-hidden shadow-[0_22px_60px_rgba(0,0,0,0.35)] active:scale-[0.985] transition-transform duration-300 z-10"
+            className="relative block w-[min(72vw,300px)] aspect-[2/3] mx-auto rounded-md overflow-hidden shadow-[0_22px_60px_rgba(0,0,0,0.35)] active:scale-[0.985] transition-transform duration-300 z-10"
           >
             <SmartPoster
               afficheInitiale={decoPoolWithFallback[topPosterIdx % decoPoolWithFallback.length]?.affiche}
@@ -2952,7 +2955,7 @@ return (
           </p>
 
           <div
-            className="grid grid-cols-2 gap-px overflow-hidden rounded-[20px]"
+            className="grid grid-cols-2 gap-px overflow-hidden rounded-lg"
             style={{ backgroundColor: 'color-mix(in srgb, var(--theme-text) 12%, transparent)' }}
           >
             <div className="p-5 sm:p-7" style={{ backgroundColor: 'var(--theme-bg)' }}>
@@ -3043,7 +3046,7 @@ return (
           </p>
 
           <h2 className="font-galinoy italic leading-[.82]" style={{ fontSize: 'clamp(4rem,14vw,8rem)' }}>
-            Dans le noir.
+            Le temps en salle.
           </h2>
 
           <p className="font-outfit text-[18px] sm:text-[23px] leading-[1.25] mt-8 max-w-[520px]" style={{ opacity: .7 }}>
@@ -3245,7 +3248,7 @@ return (
                   <p className="font-outfit text-[9px] uppercase tracking-[.18em] opacity-50">Ta salle</p>
                   <p className="font-galinoy italic text-[46px] sm:text-[58px] leading-[.9] mt-4">{topRoom[0]}</p>
                   <p className="font-outfit text-[12px] mt-5 max-w-[220px]" style={{ opacity: .65 }}>
-                    {roomSharePct}% des séances avec une salle renseignée ont eu lieu ici.
+                    {roomSharePct}% des séances avec une salle renseignée ont eu lieu ici ({topRoom[1]} séances).
                   </p>
                 </div>
               )}
@@ -3258,7 +3261,7 @@ return (
                   <p className="font-outfit text-[9px] uppercase tracking-[.18em] opacity-60">Ton siège</p>
                   <p className="font-galinoy italic text-[56px] leading-none mt-3">{favoriteSeat[0]}</p>
                   <p className="font-outfit text-[12px] mt-4 opacity-70">
-                    Ton poste préféré, séance après séance.
+                    Le siège le plus souvent indiqué ({favoriteSeat[1]} séance{favoriteSeat[1] === 1 ? '' : 's'}).
                   </p>
                 </div>
               )}
@@ -3381,7 +3384,7 @@ return (
           </h2>
 
           <p className="font-outfit text-[18px] leading-snug mt-8 max-w-[500px]" style={{ opacity: .65 }}>
-            Avec ton Cinépass, chaque séance revient à seulement
+            Estimation calculée à partir des tarifs disponibles : une séance revient à environ
           </p>
 
           <div className="mt-3">
@@ -3430,7 +3433,7 @@ return (
           </p>
 
           <h2 className="font-galinoy italic leading-[.82]" style={{ fontSize: 'clamp(4rem,14vw,8rem)' }}>
-            Une période<br />n'existe jamais<br />toute seule.
+            Ce qui change<br />d'une période<br />à l'autre.
           </h2>
 
           <p className="font-outfit text-[17px] sm:text-[20px] leading-[1.3] mt-9 mx-auto max-w-[500px]" style={{ opacity: .6 }}>
