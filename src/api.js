@@ -752,58 +752,6 @@ export const saveFilmToSheet = async (token, spreadsheetId, data) => {
   }
 };
 
-export async function getStats(token, spreadsheetId) {
-  try {
-    const response = await fetch(
-      `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values/${FILMS_RANGE}`,
-      {
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
-      }
-    );
-
-    const data = await readGoogleApiResponse(response, 'Impossible de charger le journal des séances.');
-
-    if (data.error) {
-      console.error("Erreur de l'API Google :", data.error.message);
-      return { totalFilms: "--", coupsDeCoeur: "--" };
-    }
-
-    if (!data.values || data.values.length <= 1) {
-      return { totalFilms: 0, coupsDeCoeur: 0 };
-    }
-
-    const enTetes = data.values[0];
-    const lignes = data.values.slice(1);
-
-    const indexCoupDeCoeur = enTetes.findIndex(
-      (titre) => titre && (titre.toLowerCase().includes("coeur") || titre.toLowerCase().includes("cœur"))
-    );
-
-    const totalFilms = lignes.length;
-    let coupsDeCoeur = 0;
-
-    if (indexCoupDeCoeur !== -1) {
-      coupsDeCoeur = lignes.filter((ligne) => {
-        const valeur = ligne[indexCoupDeCoeur];
-        // CORRECTION : On vérifie si la valeur vaut 1 (en convertissant en texte au cas où)
-        return valeur !== undefined && String(valeur).trim() === "1";
-      }).length;
-    } else {
-      console.warn("🚨 Colonne 'Coup de coeur' introuvable dans :", enTetes);
-    }
-
-    return { totalFilms, coupsDeCoeur };
-
-  } catch (error) {
-    console.error("Erreur technique lors de la récupération des statistiques :", error);
-    return { totalFilms: "--", coupsDeCoeur: "--" };
-  }
-}
-
-// Récupère l'historique complet pour l'affichage de l'onglet "Billets"
 export const getFullHistory = async (token, spreadsheetId) => {
   try {
     // On récupère les colonnes A à P

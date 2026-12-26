@@ -43,7 +43,7 @@ const parseHistoryDate = (value) => {
 
 /* ── Cards ─────────────────────────────────────────────────────────── */
 
-function FeatureCard({ film, onClick, onAddPoster, isUploadingPoster, tmdbLookupStatus, isHero = false }) {
+function FeatureCard({ film, onClick, onAddPoster, isUploadingPoster, tmdbLookupStatus, repeatCount = 0, isHero = false }) {
   const noteDisplay = film.note ? String(film.note).replace(',', '.') : null;
 
   if (isHero) {
@@ -53,7 +53,7 @@ function FeatureCard({ film, onClick, onAddPoster, isUploadingPoster, tmdbLookup
         onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onClick(); } }}
         role="button"
         tabIndex={0}
-        aria-label={`${film.titre || 'Film'}${film.note ? `, note ${film.note}` : ''}${film.commentaire ? `, commentaire : ${film.commentaire}` : ''}`}
+        aria-label={`${film.titre || 'Film'}${film.note ? `, note ${film.note}` : ''}${film.coupDeCoeur ? ', coup de cœur' : ''}${repeatCount > 1 ? `, vu ${repeatCount} fois` : ''}`}
         className="relative overflow-hidden cursor-pointer active:scale-[0.995] transition-transform duration-300 group"
         style={{
           height: 'min(48dvh, 500px)',
@@ -81,6 +81,7 @@ function FeatureCard({ film, onClick, onAddPoster, isUploadingPoster, tmdbLookup
         >
           <div className="flex flex-col gap-2">
             {film.coupDeCoeur && <FavoriPill />}
+            {repeatCount > 1 && <span className="film-pill border border-white/15 bg-black/35 font-outfit text-[11px] font-semibold text-white">Vu {repeatCount} fois</span>}
           </div>
           <div className="flex items-center gap-2">
             {film.numero && (
@@ -103,11 +104,6 @@ function FeatureCard({ film, onClick, onAddPoster, isUploadingPoster, tmdbLookup
                 <ImaxTag salle={film.salle} />
               </div>
               <h3 className="font-galinoy text-white text-2xl italic leading-[0.85]">{film.titre}</h3>
-              {film.commentaire && (
-                <p className="mt-2 max-w-2xl font-galinoy text-[15px] italic leading-snug text-white/85" style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
-                  “{film.commentaire}”
-                </p>
-              )}
               <span className="film-pill mt-3 border border-white/15 bg-black/20 font-outfit font-semibold tracking-wide text-white/70 backdrop-blur-md">{film.date}</span>
             </div>
             {noteDisplay && (
@@ -174,8 +170,9 @@ function FeatureCard({ film, onClick, onAddPoster, isUploadingPoster, tmdbLookup
   );
 }
 
-function StandardRow({ film, onClick, onAddPoster, isUploadingPoster, tmdbLookupStatus, showSeparator }) {
+function StandardRow({ film, onClick, onAddPoster, isUploadingPoster, tmdbLookupStatus, repeatCount = 0, showSeparator }) {
   const noteDisplay = film.note ? String(film.note).replace(',', '.') : null;
+  const isFavorite = isMarked(film.coupDeCoeur);
   return (
     <div className="group">
       <div
@@ -183,10 +180,10 @@ function StandardRow({ film, onClick, onAddPoster, isUploadingPoster, tmdbLookup
         onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onClick(); } }}
         role="button"
         tabIndex={0}
-        aria-label={`${film.titre || 'Film'}${film.note ? `, note ${film.note}` : ''}${film.commentaire ? `, commentaire : ${film.commentaire}` : ''}`}
-        className="grid grid-cols-[auto_1fr_auto] items-center gap-5 py-1.5 px-2 pr-4 cursor-pointer active:bg-white/5 rounded-2xl transition-colors"
+        aria-label={`${film.titre || 'Film'}${film.note ? `, note ${film.note}` : ''}${isFavorite ? ', coup de cœur' : ''}${repeatCount > 1 ? `, vu ${repeatCount} fois` : ''}`}
+        className={`grid grid-cols-[auto_1fr_auto] items-center gap-4 py-2 px-2 pr-4 cursor-pointer active:bg-white/5 rounded-xl transition-colors ${isFavorite ? 'bg-[var(--theme-surface)]' : ''}`}
       >
-        <div className="relative w-[78px] h-[117px] rounded-xl overflow-hidden bg-[var(--theme-surface)] border border-[var(--theme-border)]">
+        <div className={`relative overflow-hidden rounded-md bg-[var(--theme-surface)] border ${isFavorite ? 'h-[138px] w-[92px] border-[var(--theme-accent)]/50' : 'h-[117px] w-[78px] border-[var(--theme-border)]'}`}>
           <SmartPoster afficheInitiale={film.affiche} titre={film.titre} className="w-full h-full object-cover" onMissingPosterClick={onAddPoster} isUploadingPoster={isUploadingPoster} disableTmdbFallback tmdbLookupStatus={tmdbLookupStatus} />
         </div>
         <div className="min-w-0">
@@ -195,15 +192,11 @@ function StandardRow({ film, onClick, onAddPoster, isUploadingPoster, tmdbLookup
             {isMarked(film.capucine) && <CapucinePill compact />}
           </div>
           <p className="font-outfit text-[15px] font-semibold leading-snug text-[var(--theme-text)]">{film.titre}</p>
-          {film.commentaire && (
-            <p className="mt-1 font-galinoy text-[15px] italic leading-snug text-[var(--theme-text-secondary)]" style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
-              “{film.commentaire}”
-            </p>
-          )}
           <div className="mt-1.5 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 font-outfit text-[11px] text-[var(--theme-text-secondary)]">
             {film.genre && <span className="max-w-32 truncate font-medium" title={film.genre}>{film.genre}</span>}
             {film.date && <span className="tabular-nums">{film.date}</span>}
-            {film.coupDeCoeur && <span className="film-pill film-pill-compact border border-[var(--theme-border)] bg-[var(--theme-surface)] text-[var(--theme-accent)]" aria-label="Coup de cœur"><ChubbyHeart className="h-3 w-3" /></span>}
+            {repeatCount > 1 && <span className="font-semibold text-[var(--theme-accent)]">Vu {repeatCount} fois</span>}
+            {isFavorite && <span className="inline-flex items-center gap-1 font-semibold text-[var(--theme-accent)]"><ChubbyHeart className="h-3 w-3" /> Coup de cœur</span>}
             <ImaxTag salle={film.salle} compact />
           </div>
         </div>
@@ -218,16 +211,27 @@ function StandardRow({ film, onClick, onAddPoster, isUploadingPoster, tmdbLookup
   );
 }
 
-function PosterGridCard({ film, onClick }) {
+function PosterGridCard({ film, onClick, repeatCount = 0 }) {
+  const isFavorite = isMarked(film.coupDeCoeur);
   return (
     <button
       type="button"
       onClick={onClick}
-      aria-label={`${film.titre || 'Film'}${film.note ? `, note ${film.note}` : ''}${film.commentaire ? `, commentaire : ${film.commentaire}` : ''}${film.date ? `, séance du ${film.date}` : ''}`}
-      className="min-w-0 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--theme-bg)]"
+      aria-label={`${film.titre || 'Film'}${film.note ? `, note ${film.note}` : ''}${film.date ? `, séance du ${film.date}` : ''}${isFavorite ? ', coup de cœur' : ''}${repeatCount > 1 ? `, vu ${repeatCount} fois` : ''}`}
+      className={`min-w-0 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--theme-bg)] ${isFavorite ? 'col-span-2' : ''}`}
     >
       <span className="relative block aspect-[2/3] overflow-hidden rounded-md bg-[var(--theme-surface)]">
         <SmartPoster afficheInitiale={film.affiche} titre={film.titre} className="h-full w-full object-cover" disableTmdbFallback />
+        {isFavorite && (
+          <span className="absolute left-2 top-2 inline-flex items-center gap-1 bg-black/75 px-2 py-1 font-outfit text-[11px] font-semibold text-white">
+            <ChubbyHeart className="h-3.5 w-3.5 text-[#F07A64]" /> Coup de cœur
+          </span>
+        )}
+        {repeatCount > 1 && (
+          <span className="absolute right-2 top-2 bg-black/75 px-2 py-1 font-outfit text-[11px] font-semibold tabular-nums text-white">
+            {repeatCount} séances
+          </span>
+        )}
         {film.note && (
           <span className="absolute bottom-2 left-2 bg-black/70 px-1.5 py-1 font-outfit text-[11px] font-semibold tabular-nums text-white">
             {String(film.note).replace('.', ',')}
@@ -236,7 +240,6 @@ function PosterGridCard({ film, onClick }) {
       </span>
       <span className="mt-2 block truncate font-outfit text-[13px] font-semibold text-[var(--theme-text)]">{film.titre || 'Film sans titre'}</span>
       {film.genre && <span className="mt-0.5 block truncate font-outfit text-[11px] text-[var(--theme-text-secondary)]">{film.genre}</span>}
-      {film.commentaire && <span className="mt-1 block font-galinoy text-[13px] italic leading-snug text-[var(--theme-text-secondary)]" style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>“{film.commentaire}”</span>}
       {film.date && <span className="mt-0.5 block font-outfit text-[10px] tabular-nums text-[var(--theme-text-secondary)]">{film.date}</span>}
     </button>
   );
@@ -982,6 +985,15 @@ export function History({
     [groupedByMonth],
   );
 
+  const repeatCountByFilm = useMemo(() => {
+    const counts = new Map();
+    historyData.forEach((film) => {
+      const key = normalizeSearchText(film?.titre);
+      if (key) counts.set(key, (counts.get(key) || 0) + 1);
+    });
+    return counts;
+  }, [historyData]);
+
   useEffect(() => {
     const needsLookup = visibleHistoryFilms.filter((film) => {
       const rowKey = String(film.sheetRow || '');
@@ -1160,7 +1172,15 @@ export function History({
         groupedByMonth.map(([month, films], monthIdx) => {
           const isFirstMonth = monthIdx === 0;
           return (
-            <section key={month} style={{ position: 'relative' }}>
+            <section
+              key={month}
+              style={{
+                position: 'relative',
+                paddingTop: isFirstMonth && viewMode === 'grid' && !hasActiveCriteria
+                  ? 'calc(var(--header-total-height, 96px) + 0.75rem)'
+                  : undefined,
+              }}
+            >
               <div
                 data-month-sentinel={month}
                 style={{ position: 'absolute', top: 0, height: 0, visibility: 'hidden', pointerEvents: 'none' }}
@@ -1181,10 +1201,10 @@ export function History({
                   const canAddPoster = !film.affiche && tmdbLookupStatus === 'missing';
                   const onAddPoster = canAddPoster ? () => openPosterPicker(film) : undefined;
                   if (viewMode === 'grid') {
-                    return <PosterGridCard key={film.sheetRow || `${film.titre}-${film.date}-${idx}`} film={film} onClick={() => setSelectedFilm(film)} />;
+                    return <PosterGridCard key={film.sheetRow || `${film.titre}-${film.date}-${idx}`} film={film} repeatCount={repeatCountByFilm.get(normalizeSearchText(film?.titre)) || 0} onClick={() => setSelectedFilm(film)} />;
                   }
                   if (isHero) {
-                    return <FeatureCard key={idx} film={film} onClick={() => setSelectedFilm(film)} onAddPoster={onAddPoster} isUploadingPoster={uploadingPosterRow === film.sheetRow} tmdbLookupStatus={tmdbLookupStatus} isHero />;
+                    return <FeatureCard key={idx} film={film} repeatCount={repeatCountByFilm.get(normalizeSearchText(film?.titre)) || 0} onClick={() => setSelectedFilm(film)} onAddPoster={onAddPoster} isUploadingPoster={uploadingPosterRow === film.sheetRow} tmdbLookupStatus={tmdbLookupStatus} isHero />;
                   }
                   return (
                     <div key={idx} className="px-5">
@@ -1194,6 +1214,7 @@ export function History({
                         onAddPoster={onAddPoster}
                         isUploadingPoster={uploadingPosterRow === film.sheetRow}
                         tmdbLookupStatus={tmdbLookupStatus}
+                        repeatCount={repeatCountByFilm.get(normalizeSearchText(film?.titre)) || 0}
                         showSeparator={!!films[idx + 1]}
                       />
                     </div>

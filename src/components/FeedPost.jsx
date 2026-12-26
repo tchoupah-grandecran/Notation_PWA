@@ -243,8 +243,8 @@ function Comment({ entry, userName, userAvatar, showWhen = true }) {
             <RatingBadge entry={entry} />
           </div>
           {entry.comment && (
-            <p className="mt-1 whitespace-pre-line break-words font-galinoy text-[16px] italic leading-snug text-[var(--theme-text)]">
-              “{entry.comment}”
+            <p className="mt-1 whitespace-pre-line break-words font-outfit text-[13px] leading-snug text-[var(--theme-text)]">
+              {entry.comment}
             </p>
           )}
         </div>

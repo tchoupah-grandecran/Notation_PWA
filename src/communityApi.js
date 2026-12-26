@@ -1,4 +1,5 @@
 import { computeStats, parseNote, toIsoDate } from './communityStats';
+import { getSessionKey, isFavoriteSession } from './statsEngine';
 
 const HEADERS = {
   'Content-Type': 'application/json',
@@ -86,18 +87,18 @@ export function fetchTmdbPoster(tmdbId) {
 
 // ─── Synchronisation de mes séances ──────────────────────────────────
 const toActivityItem = (film, ratingScale) => {
-  const rating = parseNote(film?.note);
+  const rating = parseNote(film?.note, ratingScale);
   const watchedOn = toIsoDate(film?.date);
   if (!film?.titre || rating === null || rating > ratingScale || !watchedOn) return null;
   return {
-    sessionKey: `${film.titre}|${film.date}|${film.heure || ''}`,
+    sessionKey: getSessionKey(film),
     title: film.titre,
     rating,
     ratingScale,
     genre: film.genre || null,
     poster: film.affiche || null,
     tmdbId: film.tmdbId ? String(film.tmdbId) : null,
-    coupDeCoeur: Boolean(film.coupDeCoeur),
+    coupDeCoeur: isFavoriteSession(film, ratingScale),
     watchedOn,
     comment: String(film.commentaire || '').trim() || null,
   };

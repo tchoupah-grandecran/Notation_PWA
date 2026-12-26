@@ -384,13 +384,30 @@ async function stats(account, body, res) {
   if (!profile[0]) return res.status(200).json({ skipped: true });
 
   const raw = body.stats && typeof body.stats === 'object' ? body.stats : {};
+  const totalFilms = toInt(raw.totalFilms, 100000);
+  const uniqueFilms = Math.min(totalFilms, toInt(raw.uniqueFilms ?? totalFilms, 100000));
+  const rewatchedFilms = Math.min(uniqueFilms, toInt(raw.rewatchedFilms, 100000));
+  const rewatchSessions = Math.min(totalFilms - uniqueFilms, toInt(raw.rewatchSessions, 100000));
+  const ratedFilms = Math.min(totalFilms, toInt(raw.ratedFilms, 100000));
+  const ratedUniqueFilms = Math.min(uniqueFilms, toInt(raw.ratedUniqueFilms ?? uniqueFilms, 100000));
+  const languageCount = Math.min(totalFilms, toInt(raw.languageCount, 100000));
+  const vfCount = Math.min(languageCount, toInt(raw.vfCount, 100000));
+  const voCount = Math.min(languageCount - vfCount, toInt(raw.voCount, 100000));
   const cleanStats = {
-    totalFilms: toInt(raw.totalFilms, 100000),
-    ratedFilms: toInt(raw.ratedFilms, 100000),
+    totalFilms,
+    uniqueFilms,
+    rewatchedFilms,
+    rewatchSessions,
+    ratedFilms,
+    ratedUniqueFilms,
     avgRatio: toRatio(raw.avgRatio),
-    coupsDeCoeur: toInt(raw.coupsDeCoeur, 100000),
+    coupsDeCoeur: Math.min(totalFilms, toInt(raw.coupsDeCoeur, 100000)),
+    uniqueCoupsDeCoeur: Math.min(uniqueFilms, toInt(raw.uniqueCoupsDeCoeur, 100000)),
     totalMinutes: toInt(raw.totalMinutes, 10_000_000),
-    durationCount: toInt(raw.durationCount, 100000),
+    durationCount: Math.min(totalFilms, toInt(raw.durationCount, 100000)),
+    voCount,
+    vfCount,
+    languageCount: Math.min(languageCount, vfCount + voCount),
     genres: cleanCounts(raw.genres, 40, (key) => key.length <= 60),
     byYear: cleanCounts(raw.byYear, 60, (key) => /^\d{4}$/.test(key)),
   };

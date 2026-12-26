@@ -2,6 +2,63 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { savePreferencesToSheet, getPreferencesFromSheet } from '../api';
 import { ACCENT_PALETTES, normalizeAccentPalette } from '../constants';
 
+const CURRENT_PRICING = { monthlySub: 23.90, ticketPrice: 15.60 };
+const LEGACY_PRICING = { monthlySub: 21.90, ticketPrice: 13.00 };
+
+const localIsoDate = () => {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+};
+
+const getDefaultPricing = () => {
+  const effectiveFrom = localIsoDate();
+  return {
+    ...CURRENT_PRICING,
+    priceHistory: [
+      { type: 'ticket', amount: LEGACY_PRICING.ticketPrice, effectiveFrom: '0000-01-01', precision: 'baseline', baseline: true },
+      { type: 'subscription', amount: LEGACY_PRICING.monthlySub, effectiveFrom: '0000-01-01', precision: 'baseline', baseline: true },
+      { type: 'ticket', amount: CURRENT_PRICING.ticketPrice, effectiveFrom, precision: 'day' },
+      { type: 'subscription', amount: CURRENT_PRICING.monthlySub, effectiveFrom, precision: 'day' },
+    ],
+  };
+};
+
+const normalizeSavedPricing = (pricing) => {
+  if (!pricing || typeof pricing !== 'object') return getDefaultPricing();
+  const history = Array.isArray(pricing.priceHistory) ? [...pricing.priceHistory] : [];
+  const isLegacyDefault = Number(pricing.monthlySub) === LEGACY_PRICING.monthlySub
+    && Number(pricing.ticketPrice) === LEGACY_PRICING.ticketPrice;
+  if (!isLegacyDefault) return { ...pricing, priceHistory: history };
+
+  const effectiveFrom = localIsoDate();
+  if (!history.some((entry) => entry.type === 'ticket' && Number(entry.amount) === LEGACY_PRICING.ticketPrice)) {
+    history.push({ type: 'ticket', amount: LEGACY_PRICING.ticketPrice, effectiveFrom: '0000-01-01', precision: 'baseline', baseline: true });
+  }
+  if (!history.some((entry) => entry.type === 'subscription' && Number(entry.amount) === LEGACY_PRICING.monthlySub)) {
+    history.push({ type: 'subscription', amount: LEGACY_PRICING.monthlySub, effectiveFrom: '0000-01-01', precision: 'baseline', baseline: true });
+  }
+  for (const [type, amount] of [['ticket', CURRENT_PRICING.ticketPrice], ['subscription', CURRENT_PRICING.monthlySub]]) {
+    if (!history.some((entry) => entry.type === type && entry.effectiveFrom === effectiveFrom && Number(entry.amount) === amount)) {
+      history.push({ type, amount, effectiveFrom, precision: 'day' });
+    }
+  }
+  return {
+    ...pricing,
+    ...CURRENT_PRICING,
+    priceHistory: history.sort((a, b) => String(a.effectiveFrom).localeCompare(String(b.effectiveFrom))),
+  };
+};
+
+const readInitialPricing = () => {
+  const saved = localStorage.getItem('grandecran_pricing');
+  if (!saved) return getDefaultPricing();
+  try {
+    return normalizeSavedPricing(JSON.parse(saved));
+  } catch {
+    return getDefaultPricing();
+  }
+};
+
 export function usePreferences(userToken, spreadsheetId) {
   const [themeMode, setThemeMode] = useState(() => {
     const saved = localStorage.getItem('grandecran_theme_mode');
@@ -23,8 +80,7 @@ export function usePreferences(userToken, spreadsheetId) {
   const [userName,    setUserName]    = useState(localStorage.getItem('grandecran_username')      || 'Cinéphile');
   const [ratingScale, setRatingScale] = useState(Number(localStorage.getItem('grandecran_rating_scale')) || 5);
   const [pricing,     setPricing]     = useState(() => {
-    const saved = localStorage.getItem('grandecran_pricing');
-    return saved ? JSON.parse(saved) : { monthlySub: 21.90, ticketPrice: 13.00 };
+    return readInitialPricing();
   });
   const [isDark, setIsDark] = useState(true);
 
@@ -111,7 +167,11 @@ export function usePreferences(userToken, spreadsheetId) {
       localStorage.setItem('grandecran_pride_accent', 'true');
     }
     if (cloud.ratingScale) { setRatingScale(cloud.ratingScale); localStorage.setItem('grandecran_rating_scale', String(cloud.ratingScale)); }
-    if (cloud.pricing)     { setPricing(cloud.pricing);          localStorage.setItem('grandecran_pricing', JSON.stringify(cloud.pricing)); }
+    if (cloud.pricing) {
+      const nextPricing = normalizeSavedPricing(cloud.pricing);
+      setPricing(nextPricing);
+      localStorage.setItem('grandecran_pricing', JSON.stringify(nextPricing));
+    }
   }, []); // dépendances vides : les refs assurent la fraîcheur
 
   // Updaters — tous avec localStorage pour survivre à un refresh

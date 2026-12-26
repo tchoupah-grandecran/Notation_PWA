@@ -29,7 +29,7 @@ const sessionTime = (film) => {
 
 const filmKey = (film) => film.messageId || film.fingerprint || `${film.titre}-${film.date}-${film.heure}`;
 
-export function Studio({ pendingFilm, pendingFilms, isScanning, activeTool, onSelectTool, onExit, historyData }) {
+export function Studio({ pendingFilm, pendingFilms, isScanning, activeTool, onSelectTool, onExit, historyData, ratingScale = 5 }) {
   const [selectedKey, setSelectedKey] = useState(null);
 
   // Même liste que la notation. Par défaut : la prochaine séance, sinon la plus récente.
@@ -67,9 +67,9 @@ export function Studio({ pendingFilm, pendingFilms, isScanning, activeTool, onSe
   if (activeTool === 'seance') {
     content = <div className="lab-pad"><SeanceStoryTool key={film ? filmKey(film) : 'libre'} historyData={historyData} pendingFilm={film} /></div>;
   } else if (activeTool === 'recap') {
-    content = <div className="lab-pad"><RecapTool historyData={historyData} /></div>;
+    content = <div className="lab-pad"><RecapTool historyData={historyData} ratingScale={ratingScale} /></div>;
   } else if (activeTool === 'topdown') {
-    content = <YearlyRankingTool historyData={historyData} />;
+    content = <YearlyRankingTool historyData={historyData} ratingScale={ratingScale} />;
   } else {
     content = (
     <main className="atelier">

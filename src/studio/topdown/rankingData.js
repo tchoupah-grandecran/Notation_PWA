@@ -1,40 +1,33 @@
+import { buildUniqueFilms, normalizeMovieTitle, parseCinemaDate, parseRating, summarizeSessions } from '../../statsEngine';
+
 export const SLOTS = 10;
 export const TOP_MIN = 4;
 export const DOWN_MAX = 2;
 
-const keyOf = (title) => String(title || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
+const keyOf = normalizeMovieTitle;
 const dateOf = (value) => {
-  const match = /^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/.exec(String(value || ''));
-  if (!match) return null;
-  const day = Number(match[1]), month = Number(match[2]);
-  const year = Number(match[3]) < 100 ? 2000 + Number(match[3]) : Number(match[3]);
-  const date = new Date(year, month - 1, day);
-  if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) return null;
-  return { year, time: date.getTime() };
+  const date = parseCinemaDate(value);
+  return date ? { year: date.year, time: new Date(`${date.iso}T12:00:00`).getTime() } : null;
 };
 const ratingOf = (value) => {
-  if (value === null || value === undefined || String(value).trim() === '') return null;
-  const num = Number(String(value).trim().replace(',', '.'));
-  return Number.isFinite(num) && num >= 0 && num <= 5 ? num : null;
+  return parseRating(value, 5);
 };
 export const getYears = (history = []) => [...new Set(history.map((row) => dateOf(row.date)?.year).filter(Boolean))].sort((a, b) => b - a);
 export function getYearFilms(history = [], year) {
-  const rows = history.map((row) => ({ row, date: dateOf(row.date) }))
-    .filter(({ row, date }) => date?.year === year && row.titre)
-    .sort((a, b) => b.date.time - a.date.time);
-  const films = [];
-  for (const { row } of rows) {
-    const titleKey = keyOf(row.titre);
-    const tmdbId = row.tmdbId ? String(row.tmdbId) : '';
-    const rating = ratingOf(row.note);
-    const existing = films.find((item) => (tmdbId && item.tmdbId === tmdbId) || (item.titleKey === titleKey && (!tmdbId || !item.tmdbId)));
-    if (existing) {
-      existing.tmdbId ||= tmdbId;
-      existing.affiche ||= row.affiche;
-      existing.rating ??= rating;
-    } else films.push({ titleKey, tmdbId, rating, titre: row.titre, affiche: row.affiche, date: row.date });
-  }
-  return films;
+  const sessions = history.filter((row) => dateOf(row?.date)?.year === Number(year) && row?.titre);
+  return buildUniqueFilms(sessions, 5)
+    .map((film) => {
+      const source = film.latestRatedSession?.source || film.latestSession?.source || {};
+      return {
+        titleKey: keyOf(film.title),
+        tmdbId: film.tmdbId || '',
+        rating: film.latestRatedSession?.rating ?? null,
+        titre: film.title,
+        affiche: film.poster || source.affiche || '',
+        date: film.latestSession?.date?.iso || source.date || '',
+      };
+    })
+    .sort((a, b) => (dateOf(b.date)?.time || 0) - (dateOf(a.date)?.time || 0));
 }
 export const filmKey = (film) => film?.tmdbId ? `tmdb:${film.tmdbId}` : `title:${film?.titleKey || ''}`;
 export function findFilm(films, slot) {
@@ -50,9 +43,16 @@ export function getPosterUrl(url) {
   return `${base}?url=${encodeURIComponent(url)}`;
 }
 export function getYearStats(films) {
-  const rated = films.filter((f) => f.rating !== null);
-  const average = rated.length ? rated.reduce((sum, f) => sum + f.rating, 0) / rated.length : null;
-  return { total: films.length, rated: rated.length, average, top: rated.filter((f) => f.rating >= TOP_MIN).length, down: rated.filter((f) => f.rating <= DOWN_MAX).length };
+  const summary = summarizeSessions(films, 5);
+  const rated = summary.sessions.filter((film) => film.rating !== null);
+  return {
+    total: summary.sessionCount,
+    uniqueFilms: summary.uniqueFilmCount,
+    rated: summary.ratedSessionCount,
+    average: summary.averageRating,
+    top: rated.filter((film) => film.rating >= TOP_MIN).length,
+    down: rated.filter((film) => film.rating <= DOWN_MAX).length,
+  };
 }
 export function buildSlidePlan(slots, films, list) {
   // Positions are continuous. Reject missing/deleted/non-eligible/duplicate items instead of silently renumbering.

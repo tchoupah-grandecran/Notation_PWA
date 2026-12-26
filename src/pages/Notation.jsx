@@ -695,7 +695,7 @@ const handleSave = async () => {
 
             <div
               ref={starsRef}
-              className={`flex items-center justify-center ${gapSize} w-full pointer-events-none`}
+              className={`inline-flex items-center justify-center ${gapSize} pointer-events-none`}
             >
               {[...Array(safeRatingScale)].map((_, i) => (
                 <Star

@@ -454,7 +454,7 @@ export function FilmDetailModal({ film, onClose, ratingScale = 5, token, spreads
               </div>
 
               {film.commentaire ? (
-                <blockquote className="mb-6 font-galinoy text-[20px] italic leading-relaxed text-[var(--theme-text)]">
+                <blockquote className="mb-6 font-outfit text-[15px] italic leading-relaxed text-[var(--theme-text)]">
                   “{film.commentaire}”
                 </blockquote>
               ) : (

@@ -1,108 +1,70 @@
 // Calculs purs pour l'onglet « Comparer » : instantané de statistiques et comparaison entre deux profils.
 
-const GENERIC_GENRE = 'Cinéma'; // genre par défaut quand TMDB n'a rien renvoyé : ignoré dans les stats
+import {
+  buildUniqueFilms,
+  getSessionKey,
+  normalizeMovieTitle,
+  normalizeSession,
+  normalizeRatingScale,
+  parseCinemaDate,
+  parseRating,
+  summarizeSessions,
+} from './statsEngine';
+
 const MAX_GENRES = 40;
 const MAX_FILMS = 3000;
 
 /* ─── Utilitaires ─────────────────────────────────────────────────── */
-export const parseNote = (value) => {
-  const raw = String(value ?? '').trim();
-  if (!raw) return null;
-  const n = Number(raw.replace(',', '.'));
-  return Number.isFinite(n) ? n : null;
-};
+export const parseNote = (value, ratingScale = 10) => parseRating(value, ratingScale);
 
 // Le journal stocke « JJ/MM/AAAA » ; le serveur attend « AAAA-MM-JJ ».
-export const toIsoDate = (value) => {
-  const m = String(value || '').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
-  return m ? `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}` : null;
-};
+export const toIsoDate = (value) => parseCinemaDate(value)?.iso || null;
 
-export const normalizeTitle = (title) =>
-  String(title || '')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, ' ')
-    .trim()
-    .slice(0, 120);
-
-// « 2h15 » → 135 ; « --h-- » → 0
-const parseMinutes = (value) => {
-  const m = String(value || '').match(/(\d{1,2})\s*h\s*(\d{2})?/i);
-  return m ? Number(m[1]) * 60 + Number(m[2] || 0) : 0;
-};
+export const normalizeTitle = normalizeMovieTitle;
 
 /* ─── Instantané de MES statistiques ──────────────────────────────── */
 export function computeStats(historyData, ratingScale) {
   const rows = Array.isArray(historyData) ? historyData : [];
-  const genres = {};
-  const byYear = {};
-  const unique = new Map();
-  let ratedFilms = 0;
-  let ratioSum = 0;
-  let coupsDeCoeur = 0;
-  let totalMinutes = 0;
-  let durationCount = 0;
-
-  for (const film of rows) {
-    const iso = toIsoDate(film?.date);
-    if (iso) {
-      const year = iso.slice(0, 4);
-      byYear[year] = (byYear[year] || 0) + 1;
-    }
-
-    const genre = String(film?.genre || '').trim();
-    if (genre && genre !== GENERIC_GENRE) genres[genre] = (genres[genre] || 0) + 1;
-
-    if (film?.coupDeCoeur) coupsDeCoeur += 1;
-    const minutes = parseMinutes(film?.duree);
-    if (minutes > 0) {
-      totalMinutes += minutes;
-      durationCount += 1;
-    }
-
-    const rating = parseNote(film?.note);
-    if (rating === null || rating < 0 || rating > ratingScale) continue;
-    const ratio = rating / ratingScale;
-    ratedFilms += 1;
-    ratioSum += ratio;
-
-    // Liste compacte pour « films en commun » : un film vu deux fois ne compte qu'une fois (le plus récent)
-    const normalized = normalizeTitle(film?.titre);
-    if (!normalized) continue;
-    const previous = unique.get(normalized);
-    if (!previous || (iso || '') >= previous.iso) {
-      unique.set(normalized, {
-        iso: iso || '',
+  const scale = normalizeRatingScale(ratingScale);
+  const summary = summarizeSessions(rows, scale);
+  const topGenres = Object.fromEntries(summary.genreCounts.slice(0, MAX_GENRES).map(({ name, count }) => [name, count]));
+  const films = buildUniqueFilms(rows, scale)
+    .filter((film) => film.latestRatedSession)
+    .sort((a, b) => (b.latestRatedSession.date?.iso || '').localeCompare(a.latestRatedSession.date?.iso || ''))
+    .slice(0, MAX_FILMS)
+    .map((film) => {
+      const session = film.latestRatedSession;
+      const ratio = session.rating / scale;
+      return {
         k: film.tmdbId ? `t${film.tmdbId}` : null,
-        n: normalized,
-        t: String(film.titre).slice(0, 200),
-        p: film.affiche ? String(film.affiche).slice(0, 1000) : previous?.p || null,
+        n: normalizeTitle(film.title),
+        t: String(film.title).slice(0, 200),
+        p: film.poster ? String(film.poster).slice(0, 1000) : null,
         r: Math.round(ratio * 1000) / 1000,
-        h: Boolean(film.coupDeCoeur),
-      });
-    }
-  }
-
-  const topGenres = Object.fromEntries(
-    Object.entries(genres).sort((a, b) => b[1] - a[1]).slice(0, MAX_GENRES)
-  );
+        h: session.isFavorite,
+      };
+    });
 
   return {
     stats: {
-      totalFilms: rows.length,
-      ratedFilms,
-      avgRatio: ratedFilms ? Math.round((ratioSum / ratedFilms) * 10000) / 10000 : null,
-      coupsDeCoeur,
-      totalMinutes,
-      durationCount,
+      totalFilms: summary.sessionCount,
+      uniqueFilms: summary.uniqueFilmCount,
+      rewatchedFilms: summary.rewatchedFilmCount,
+      rewatchSessions: summary.rewatchSessionCount,
+      ratedFilms: summary.ratedSessionCount,
+      ratedUniqueFilms: summary.ratedUniqueFilmCount,
+      avgRatio: summary.averageRating === null ? null : Math.round((summary.averageRating / scale) * 10000) / 10000,
+      coupsDeCoeur: summary.favoriteSessionCount,
+      uniqueCoupsDeCoeur: summary.favoriteUniqueFilmCount,
+      totalMinutes: summary.totalMinutes,
+      durationCount: summary.durationCount,
+      voCount: summary.voCount,
+      vfCount: summary.vfCount,
+      languageCount: summary.languageCount,
       genres: topGenres,
-      byYear,
+      byYear: summary.byYear,
     },
-    films: [...unique.values()]
-      .slice(0, MAX_FILMS)
-      .map(({ k, n, t, p, r, h }) => ({ k, n, t, p, r, h })),
+    films,
   };
 }
 
@@ -116,19 +78,19 @@ export function buildFilmIndex(historyData, ratingScale) {
     if (!name) continue;
 
     const iso = toIsoDate(film.date) || '';
-    const rating = parseNote(film.note);
+    const rating = parseNote(film.note, ratingScale);
     const valid = rating !== null && rating >= 0 && rating <= ratingScale;
     const entry = {
       iso,
       rating: valid ? rating : null,
       ratio: valid ? rating / ratingScale : null,
-      heart: Boolean(film.coupDeCoeur),
+      heart: normalizeSession(film, 0, ratingScale).isFavorite,
       comment: String(film.commentaire || '').trim() || null,
       title: String(film.titre),
       poster: film.affiche || null,
       genre: film.genre || null,
       tmdbId: film.tmdbId ? String(film.tmdbId) : null,
-      sessionKey: `${film.titre}|${film.date}|${film.heure || ''}`, // même formule que l'envoi d'activité
+      sessionKey: getSessionKey(film),
     };
 
     // Un film vu plusieurs fois : on préfère une séance notée, puis la plus récente
@@ -376,7 +338,9 @@ export function buildComparison({ mine, theirs, common = [], ratingScale, friend
 
   /* Face à face */
   const rows = [
-    { id: 'films', label: 'Films vus', a: mine.totalFilms, b: theirs.totalFilms, fmt: String },
+    { id: 'films', label: 'Séances vues', a: mine.totalFilms, b: theirs.totalFilms, fmt: String },
+    { id: 'uniqueFilms', label: 'Films uniques', a: mine.uniqueFilms ?? mine.totalFilms, b: theirs.uniqueFilms ?? theirs.totalFilms, fmt: String },
+    { id: 'rewatchSessions', label: 'Séances de revisionnage', a: mine.rewatchSessions || 0, b: theirs.rewatchSessions || 0, fmt: String },
     { id: 'year', label: `En ${year}`, a: mine.byYear?.[year] || 0, b: theirs.byYear?.[year] || 0, fmt: String },
     mine.avgRatio !== null && theirs.avgRatio !== null && {
       id: 'avg',
@@ -387,6 +351,14 @@ export function buildComparison({ mine, theirs, common = [], ratingScale, friend
       fmt: (v) => formatScore(v, ratingScale),
     },
     { id: 'hearts', label: 'Coups de cœur', a: mine.coupsDeCoeur, b: theirs.coupsDeCoeur, fmt: String },
+    mine.languageCount > 0 && theirs.languageCount > 0 && {
+      id: 'vo',
+      label: 'Séances en VO (langues renseignées)',
+      a: mine.voCount / mine.languageCount,
+      b: theirs.voCount / theirs.languageCount,
+      max: 1,
+      fmt: (v) => `${Math.round(v * 100)} %`,
+    },
     { id: 'durationCount', label: 'Séances avec durée renseignée', a: mine.durationCount || 0, b: theirs.durationCount || 0, fmt: String },
     {
       id: 'hours',

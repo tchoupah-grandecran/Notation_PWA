@@ -1,12 +1,11 @@
 import { useCallback, useRef, useState } from 'react';
-import { getFullHistory, getStats } from '../api';
+import { getFullHistory } from '../api';
 
 /** Gère le chargement de l'historique complet et des stats depuis Google Sheets. */
 export function useHistory(userToken, spreadsheetId) {
   const [historyData, setHistoryData] = useState([]);
   const [historyStatus, setHistoryStatus] = useState('idle');
   const [historyError, setHistoryError] = useState('');
-  const [stats, setStats] = useState({ totalFilms: '--', coupsDeCoeur: '--' });
   const historyRequestRef = useRef(null);
 
   const loadHistory = useCallback(() => {
@@ -35,12 +34,6 @@ export function useHistory(userToken, spreadsheetId) {
     return request;
   }, [userToken, spreadsheetId]);
 
-  const loadStats = useCallback(async () => {
-    if (!userToken || !spreadsheetId) return;
-    const result = await getStats(userToken, spreadsheetId);
-    setStats(result);
-  }, [userToken, spreadsheetId]);
-
   const invalidate = useCallback(() => {
     setHistoryData([]);
     setHistoryError('');
@@ -53,9 +46,7 @@ export function useHistory(userToken, spreadsheetId) {
     historyStatus,
     historyError,
     isLoadingHistory: historyStatus === 'loading',
-    stats,
     loadHistory,
-    loadStats,
     invalidate,
   };
 }

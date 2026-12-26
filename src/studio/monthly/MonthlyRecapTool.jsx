@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { ChevronLeft, ChevronRight, Download, Layers } from 'lucide-react';
 import '../../Studio.css';
+import { parseCinemaDate, summarizeSessions } from '../../statsEngine';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // CONSTANTES DU RECAP MENSUEL
@@ -181,82 +182,45 @@ function getArchetype(genre, rating, scale = 5) {
 // ─────────────────────────────────────────────────────────────────────────────
 // MONTHLY DATA AGGREGATION
 // ─────────────────────────────────────────────────────────────────────────────
-function computeMonthlyRewindData(history) {
+function computeMonthlyRewindData(history, ratingScale = 5) {
   if (!history || !Array.isArray(history)) return {};
   const monthlyData = {};
 
-  history.forEach(film => {
-    if (!film.date) return;
-    let year, month;
-    if (film.date.includes('/')) {
-      const parts = film.date.split('/');
-      if (parts.length === 3) {
-        year  = parts[2].length === 2 ? '20' + parts[2] : parts[2];
-        month = parts[1].padStart(2, '0');
-      }
-    }
-    if (!year || !month) return;
-    const key = `${year}-${month}`;
-    if (!monthlyData[key]) monthlyData[key] = [];
-    monthlyData[key].push(film);
+  history.forEach((film) => {
+    const date = parseCinemaDate(film?.date);
+    if (!date) return;
+    const key = `${date.year}-${String(date.month).padStart(2, '0')}`;
+    (monthlyData[key] ||= []).push(film);
   });
 
   const result = {};
-  for (const monthKey in monthlyData) {
-    const films = monthlyData[monthKey];
+  for (const [monthKey, films] of Object.entries(monthlyData)) {
     if (!films.length) continue;
-
-    let totalDuration = 0, totalNote = 0, totalVO = 0, filmsWithLang = 0, capucinesCount = 0, highStarCount = 0;
-    let seatCount = {}, roomCount = {};
-    const genreDistribution = {}, languageDistribution = {};
-    let bestMovie = null, worstMovie = null;
-
-    films.forEach(film => {
-      if (film.duree) {
-        const m = String(film.duree).match(/(\d+)[h:](\d+)/);
-        if (m) totalDuration += parseInt(m[1], 10) * 60 + parseInt(m[2], 10);
-      }
-      const noteStr = String(film.note || '').replace(',', '.').trim();
-      const note    = parseFloat(noteStr) || 0;
-      totalNote += note;
-      if (note >= 4) highStarCount++;
-      if (film.capucine || film.capucines) capucinesCount++;
-
-      const seat = String(film.siege || '').trim();
-      if (seat && seat !== '-' && seat.toLowerCase() !== 'n/a' && seat.toLowerCase() !== 'libre')
-        seatCount[seat] = (seatCount[seat] || 0) + 1;
-
-      const room = String(film.salle || '').trim();
-      if (room && room !== '-' && room.toLowerCase() !== 'n/a')
-        roomCount[room] = (roomCount[room] || 0) + 1;
-
-      const lang = String(film.langue || '').toUpperCase().trim();
-      if (lang && lang !== '?' && lang !== 'N/A' && lang !== '-') {
-        filmsWithLang++;
-        if (lang !== 'FRA' && lang !== 'VF' && lang !== 'VFQ') totalVO++;
-        languageDistribution[lang] = (languageDistribution[lang] || 0) + 1;
-      }
-      if (film.genre) genreDistribution[film.genre] = (genreDistribution[film.genre] || 0) + 1;
-      if (!bestMovie  || note > (parseFloat(String(bestMovie.note).replace(',', '.'))  || 0)) bestMovie  = film;
-      if (!worstMovie || note < (parseFloat(String(worstMovie.note).replace(',', '.')) || 0)) worstMovie = film;
-    });
-
-    const seatEntries = Object.entries(seatCount).sort((a, b) => b[1] - a[1]);
-    const roomEntries = Object.entries(roomCount).sort((a, b) => b[1] - a[1]);
-    const favSeat = seatEntries.length > 0 ? { name: seatEntries[0][0], share: Math.round((seatEntries[0][1] / films.length) * 100) } : null;
-    const favRoom = roomEntries.length > 0 ? { name: roomEntries[0][0], share: Math.round((roomEntries[0][1] / films.length) * 100) } : null;
+    const summary = summarizeSessions(films, ratingScale);
+    const rated = summary.sessions.filter((film) => film.rating !== null);
+    const sortedRated = [...rated].sort((a, b) => a.rating - b.rating);
+    const genreDistribution = Object.fromEntries(summary.genreCounts.map(({ name, count }) => [name, count]));
+    const languageDistribution = Object.fromEntries(summary.languageDistribution.map(({ name, count }) => [name, count]));
+    const bestMovie = sortedRated.at(-1)?.source || null;
+    const worstMovie = sortedRated[0]?.source || null;
 
     result[monthKey] = {
       films,
-      totalFilms:      films.length,
-      averageRating:   totalNote / films.length,
-      highStarCount,
-      totalDuration,
-      averageDuration: Math.round(totalDuration / films.length),
-      voPercentage:    filmsWithLang > 0 ? Math.round((totalVO / filmsWithLang) * 100) : 0,
-      capucinesCount,
-      favSeat,
-      favRoom,
+      totalFilms: summary.sessionCount,
+      uniqueFilmCount: summary.uniqueFilmCount,
+      rewatchedFilmCount: summary.rewatchedFilmCount,
+      rewatchSessionCount: summary.rewatchSessionCount,
+      averageRating: summary.averageRating,
+      ratedSessionCount: summary.ratedSessionCount,
+      highStarCount: rated.filter((film) => film.rating >= (film.ratingScale * 0.8)).length,
+      totalDuration: summary.totalMinutes,
+      durationCount: summary.durationCount,
+      averageDuration: summary.averageDurationMinutes,
+      voPercentage: summary.voPercent,
+      languageCount: summary.languageCount,
+      capucinesCount: summary.capucineCount,
+      favSeat: summary.favoriteSeat ? { name: summary.favoriteSeat.name, share: Math.round(summary.favoriteSeat.share * 100), count: summary.favoriteSeat.count } : null,
+      favRoom: summary.topRoom ? { name: summary.topRoom.name, share: Math.round(summary.topRoom.share * 100), count: summary.topRoom.count } : null,
       genreDistribution,
       languageDistribution,
       bestMovie,
@@ -378,28 +342,30 @@ async function renderSlide1(monthLabel, currentData, s1DataType, logoImg) {
     ctx.font = `800 320px ${FONT_SYNE}`;
     const numW = ctx.measureText(filmsStr).width;
     ctx.font = `normal 60px ${FONT_SYNE}`;
-    const tW = ctx.measureText('films').width;
+    const tW = ctx.measureText('séances').width;
     const totalW = numW + tW + 20;
     const startX = (RECAP_W - totalW) / 2;
     ctx.font = `800 320px ${FONT_SYNE}`; ctx.fillStyle = '#FFF';
     ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
     ctx.fillText(filmsStr, startX, centerY);
     ctx.font = `normal 60px ${FONT_SYNE}`; ctx.fillStyle = GOLD_COLOR;
-    ctx.fillText('films', startX + numW + 20, centerY + 80);
-    drawTagline('découverts en ', monthLabel, centerY + 190);
+    ctx.fillText('séances', startX + numW + 20, centerY + 80);
+    drawTagline('séances vues en ', monthLabel, centerY + 190);
   } else {
-    const voStr = String(currentData.voPercentage || 0);
+    const voStr = currentData.voPercentage == null ? '—' : String(currentData.voPercentage);
     ctx.font = `800 320px ${FONT_SYNE}`;
     const numW = ctx.measureText(voStr).width;
     ctx.font = `normal 100px ${FONT_SYNE}`;
-    const pW = ctx.measureText('%').width;
+    const pW = currentData.voPercentage == null ? 0 : ctx.measureText('%').width;
     const totalW = numW + pW + 10;
     const startX = (RECAP_W - totalW) / 2;
     ctx.font = `800 320px ${FONT_SYNE}`; ctx.fillStyle = '#FFF';
     ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
     ctx.fillText(voStr, startX, centerY);
-    ctx.font = `normal 100px ${FONT_SYNE}`; ctx.fillStyle = GOLD_COLOR;
-    ctx.fillText('%', startX + numW + 10, centerY + 80);
+    if (currentData.voPercentage != null) {
+      ctx.font = `normal 100px ${FONT_SYNE}`; ctx.fillStyle = GOLD_COLOR;
+      ctx.fillText('%', startX + numW + 10, centerY + 80);
+    }
     drawTagline('de séances en VO en ', monthLabel, centerY + 190);
   }
 
@@ -453,7 +419,9 @@ async function renderSlide2(monthLabel, currentData, logoImg) {
   const BL = 80, BB = RECAP_H - 360;
   ctx.font = `800 120px ${FONT_SYNE}`; ctx.fillStyle = '#1E1E1E';
   ctx.textBaseline = 'bottom'; ctx.textAlign = 'left';
-  ctx.fillText(`${currentData.totalFilms || 0} films`, BL, BB - 150);
+  ctx.fillText(`${currentData.totalFilms || 0} séances`, BL, BB - 150);
+  ctx.font = `bold 28px ${FONT_SANS}`; ctx.fillStyle = 'rgba(30,30,30,0.55)';
+  ctx.fillText(`${currentData.uniqueFilmCount || 0} films uniques`, BL, BB - 105);
   ctx.fillStyle = '#c49a10'; ctx.fillText('ce mois', BL, BB - 40);
 
   let pillX = BL, pillY = BB + 30;
@@ -794,7 +762,7 @@ async function renderAllRecapSlidesToBlobs(currentData, monthLabel, monthNum, ye
 // ─────────────────────────────────────────────────────────────────────────────
 // RECAP TOOL
 // ─────────────────────────────────────────────────────────────────────────────
-export default function RecapTool({ onBack, historyData }) {
+export default function RecapTool({ onBack, historyData, ratingScale = 5 }) {
   const [data,          setData]          = useState(null);
   const [months,        setMonths]        = useState([]);
   const [selectedMonth, setSelectedMonth] = useState('');
@@ -809,14 +777,14 @@ export default function RecapTool({ onBack, historyData }) {
     setIsLoading(true);
     try {
       if (historyData && historyData.length > 0) {
-        const rewindData = computeMonthlyRewindData(historyData);
+        const rewindData = computeMonthlyRewindData(historyData, ratingScale);
         setData(rewindData);
         const availableKeys = Object.keys(rewindData).sort((a, b) => b.localeCompare(a));
         if (availableKeys.length > 0) { setMonths(availableKeys); setSelectedMonth(availableKeys[0]); }
       }
     } catch (error) { console.error("Erreur calcul Recap :", error); }
     finally { setIsLoading(false); }
-  }, [historyData]);
+  }, [historyData, ratingScale]);
 
   const getPosterUrl = (url) => {
     if (!url) return '';
@@ -951,7 +919,7 @@ export default function RecapTool({ onBack, historyData }) {
         <div className="flex gap-2.5 items-center">
           <Layers size={16} className="text-[var(--theme-accent)]" />
           <div className="font-outfit text-[10px] text-white/40">
-            <strong className="text-white">{currentData?.totalFilms || 0} films</strong> · slide {currentSlide + 1}/6
+            <strong className="text-white">{currentData?.totalFilms || 0} séances · {currentData?.uniqueFilmCount || 0} films uniques</strong> · slide {currentSlide + 1}/6
           </div>
         </div>
       </div>
@@ -1014,10 +982,10 @@ export default function RecapTool({ onBack, historyData }) {
                       <span className="font-syne font-black text-[clamp(80px,22vw,140px)] leading-[0.88] tracking-[-3px] text-white">
                         {currentData?.totalFilms || 0}
                       </span>
-                      <span className="font-syne text-[#E8B200] text-[clamp(28px,7vw,36px)] font-normal tracking-[-0.5px] ml-2.5">films</span>
+                      <span className="font-syne text-[#E8B200] text-[clamp(28px,7vw,36px)] font-normal tracking-[-0.5px] ml-2.5">séances</span>
                     </div>
                     <div className="font-sans text-white/40 text-[12px] font-medium mt-1.5">
-                      découverts en <strong className="text-white/70 font-semibold">{monthLabel}</strong>
+                      vues en <strong className="text-white/70 font-semibold">{monthLabel}</strong>
                     </div>
                   </div>
                 )}
@@ -1025,9 +993,9 @@ export default function RecapTool({ onBack, historyData }) {
                   <div className="animate-bubble flex flex-col items-center">
                     <div className="flex items-baseline -ml-1">
                       <span className="font-syne font-black text-[clamp(80px,22vw,140px)] leading-[0.88] tracking-[-3px] text-white">
-                        {currentData?.voPercentage || 0}
+                        {currentData?.voPercentage == null ? '—' : currentData.voPercentage}
                       </span>
-                      <span className="font-syne text-[#E8B200] text-[clamp(36px,9vw,44px)] font-normal tracking-[-1px] ml-1.5">%</span>
+                      {currentData?.voPercentage != null && <span className="font-syne text-[#E8B200] text-[clamp(36px,9vw,44px)] font-normal tracking-[-1px] ml-1.5">%</span>}
                     </div>
                     <div className="font-sans text-white/40 text-[12px] font-medium mt-1.5">
                       de séances en VO en <strong className="text-white/70 font-semibold">{monthLabel}</strong>
@@ -1077,7 +1045,8 @@ export default function RecapTool({ onBack, historyData }) {
                 </div>
                 <div className="flex flex-col pb-2">
                   <h2 className="font-syne font-extrabold text-[44px] leading-[0.92] tracking-[-2px] text-[#1E1E1E] mb-3">
-                    {currentData?.totalFilms || 0} films<br/><span className="text-[#c49a10]">ce mois</span>
+                    {currentData?.totalFilms || 0} séances<br/><span className="text-[#c49a10]">ce mois</span>
+                    <span className="block text-[13px] text-[#1E1E1E]/55 mt-1">{currentData?.uniqueFilmCount || 0} films uniques · {currentData?.rewatchSessionCount || 0} revisionnages</span>
                   </h2>
                   <div className="flex flex-wrap gap-1.5">
                     {currentData?.films?.map((film, idx) => {

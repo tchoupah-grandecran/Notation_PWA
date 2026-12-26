@@ -51,6 +51,7 @@ export function ManualSessionModal({ token, spreadsheetId, ratingScale = 5, onCl
   const setRatingFromPointer = (event) => {
     if (!starsRef.current) return;
     const { left, width } = starsRef.current.getBoundingClientRect();
+    if (width <= 0) return;
     const position = Math.max(0, Math.min(width, event.clientX - left));
     update('note', Math.round((position / width) * safeRatingScale * 2) / 2);
   };
@@ -116,6 +117,10 @@ export function ManualSessionModal({ token, spreadsheetId, ratingScale = 5, onCl
     if (saving) return;
     if (!draft.titre.trim() || !draft.date || !draft.heure) {
       setError('Renseigne au minimum le titre, le jour et l’heure de la séance.');
+      return;
+    }
+    if (!Number.isFinite(Number(draft.note)) || Number(draft.note) <= 0 || Number(draft.note) > safeRatingScale) {
+      setError('Choisis une note avant d’enregistrer la séance.');
       return;
     }
     setSaving(true);
@@ -199,11 +204,14 @@ export function ManualSessionModal({ token, spreadsheetId, ratingScale = 5, onCl
           <div className="mt-6">
             <p className="mb-4 font-outfit text-[10px] font-black uppercase tracking-[0.2em] text-[var(--theme-accent)]">03 / Ton regard</p>
             <div className="grid grid-cols-2 gap-x-6 gap-y-4">
-              <div className="col-span-2 flex justify-center py-1">
-                <div ref={starsRef} className="relative flex w-full items-center justify-center gap-[5px] touch-none" aria-label="Note du film">
-                  {[...Array(safeRatingScale)].map((_, index) => <Star key={index} fill={Math.max(0, Math.min(1, Number(draft.note) - index))} size={safeRatingScale > 5 ? 24 : 32} />)}
-                  <div role="slider" tabIndex={0} aria-label="Note du film" aria-valuemin={0} aria-valuemax={safeRatingScale} aria-valuenow={Number(draft.note)} aria-valuetext={draft.note ? `${draft.note} sur ${safeRatingScale}` : 'Aucune note'} onPointerDown={(event) => { setIsDraggingRating(true); setRatingFromPointer(event); event.currentTarget.setPointerCapture(event.pointerId); }} onPointerMove={(event) => { if (isDraggingRating) setRatingFromPointer(event); }} onPointerUp={(event) => { setIsDraggingRating(false); if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId); }} onPointerCancel={() => setIsDraggingRating(false)} onKeyDown={handleRatingKeyDown} className="absolute inset-0 z-10 cursor-pointer rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-accent)]" />
+              <div className="col-span-2 flex flex-col items-center py-1">
+                <div className="flex w-full items-center justify-center">
+                  <div ref={starsRef} className="relative inline-flex items-center gap-[5px] touch-none" aria-label="Note du film">
+                    {[...Array(safeRatingScale)].map((_, index) => <Star key={index} fill={Math.max(0, Math.min(1, Number(draft.note) - index))} size={safeRatingScale > 5 ? 24 : 32} />)}
+                    <div role="slider" tabIndex={0} aria-label="Note du film" aria-valuemin={0} aria-valuemax={safeRatingScale} aria-valuenow={Number(draft.note)} aria-valuetext={draft.note ? `${draft.note} sur ${safeRatingScale}` : 'Aucune note'} onPointerDown={(event) => { setIsDraggingRating(true); setRatingFromPointer(event); event.currentTarget.setPointerCapture(event.pointerId); }} onPointerMove={(event) => { if (isDraggingRating) setRatingFromPointer(event); }} onPointerUp={(event) => { setIsDraggingRating(false); if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId); }} onPointerCancel={() => setIsDraggingRating(false)} onKeyDown={handleRatingKeyDown} className="absolute inset-0 z-10 cursor-pointer rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-accent)]" />
+                  </div>
                 </div>
+                <p className="mt-2 text-center font-outfit text-[11px] text-[var(--theme-text-secondary)]">Note choisie : <strong className="text-[var(--theme-text)]">{Number(draft.note).toLocaleString('fr-FR')} / {safeRatingScale}</strong></p>
               </div>
               <Field label="Genre"><input className={inputClass} value={draft.genre} onChange={(event) => update('genre', event.target.value)} placeholder="Ex. Drame" /></Field>
               <Field label="Extras · dépense"><div className="flex items-center gap-2"><input className={inputClass} inputMode="decimal" value={draft.depense} onChange={(event) => update('depense', event.target.value)} placeholder="0,00" /><span className="font-outfit text-[12px] text-[var(--theme-text-secondary)]">€</span></div></Field>

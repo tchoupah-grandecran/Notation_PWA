@@ -190,13 +190,11 @@ useEffect(() => { if (activeTab !== 'studio') lastTabRef.current = activeTab; },
     historyError,
     isLoadingHistory,
     loadHistory,
-    loadStats,
     invalidate,
   } = useHistory(userToken, spreadsheetId);
 
   useEffect(() => { prefs.syncFromCloud(); },                                                     [userToken, spreadsheetId]);
   useEffect(() => { if (userToken && spreadsheetId && historyData.length === 0) loadHistory(); }, [userToken, spreadsheetId]);
-  useEffect(() => { if (userToken && spreadsheetId && activeTab === 'home') loadStats(); },        [userToken, spreadsheetId, activeTab]);
 
   useEffect(() => {
     if (!userToken || historyData.length === 0) return;
@@ -207,11 +205,10 @@ useEffect(() => { if (activeTab !== 'studio') lastTabRef.current = activeTab; },
     const results = await Promise.all([
       handleScan(),
       loadHistory(),
-      loadStats(),
       prefs.syncFromCloud(),
     ]);
     return results[0] !== false && results[1] !== false;
-  }, [handleScan, loadHistory, loadStats, prefs.syncFromCloud]);
+  }, [handleScan, loadHistory, prefs.syncFromCloud]);
 
   /* ─── Reset on tab change ─────────────────────────────────────────── */
   useEffect(() => {
@@ -438,6 +435,7 @@ useEffect(() => { if (activeTab !== 'studio') lastTabRef.current = activeTab; },
         {isStudioActive && (
           <Studio
             historyData={historyData}
+            ratingScale={prefs.ratingScale}
             pendingFilm={nextFilm}
             activeTool={studioTool}
             onSelectTool={setStudioTool}

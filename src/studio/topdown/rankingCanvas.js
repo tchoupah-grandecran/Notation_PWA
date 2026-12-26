@@ -1,4 +1,5 @@
 import { getPosterUrl } from './rankingData';
+import { normalizeRatingScale, parseCinemaDate, selectSessionsForPeriod, summarizeSessions } from '../../statsEngine';
 
 export const SLIDE_W = 1080;
 export const SLIDE_H = 1350;
@@ -423,7 +424,7 @@ function drawStatsOverviewSlide(ctx, slide, stats, year, accent) {
   const s = stats || {};
   const total = s.total ?? s.totalFilms ?? 0;
   const avg = s.average ?? s.avgNote ?? null;
-  const avgText = avg == null || Number(avg) <= 0 ? '—' : `${Number(avg).toFixed(1).replace('.', ',')}/5`;
+  const avgText = avg == null ? '—' : `${Number(avg).toFixed(1).replace('.', ',')}/${s.ratingScale ?? 5}`;
   const totalMins = s.totalMinutes ?? 0;
   const voPct = s.voPct != null ? `${s.voPct}%` : '—';
   const coupsDeCoeur = s.coupsDeCoeurCount ?? s.top ?? 0;
@@ -436,12 +437,12 @@ function drawStatsOverviewSlide(ctx, slide, stats, year, accent) {
     Array.isArray(slide?.metrics) && slide.metrics.length > 0
       ? slide.metrics.slice(0, 6)
       : [
-          { number: String(total), label: 'FILMS UNIQUES VUS', accented: true },
+          { number: String(s.uniqueFilms ?? total), label: 'FILMS UNIQUES VUS', accented: true },
+          { number: String(s.sessionCount ?? total), label: 'SÉANCES VUES', accented: true },
           { number: avgText, label: 'NOTE MOYENNE', accented: true },
           { number: totalMins > 0 ? formatCompactDuration(totalMins) : '—', label: 'TEMPS EN SALLE', accented: false },
           { number: voPct, label: 'SÉANCES EN VO', accented: false },
           { number: String(coupsDeCoeur), label: 'COUPS DE CŒUR', accented: false },
-          { number: sixthMetric.number, label: sixthMetric.label, accented: false },
         ];
 
   label(ctx, slide?.kicker || 'STATISTIQUES • VUE D’ENSEMBLE', 64, 108, 'rgba(245,242,236,0.62)');
@@ -856,163 +857,70 @@ function drawPairColumn(ctx, item, img, x, accent) {
   write(ctx, ratingLabel(item.film.rating), x + padX, ratingY, { font: sans(29, 700), color: accent, maxWidth: innerW });
 }
 
-function parseMinutesFromDuration(duree) {
-  if (!duree) return null;
-  const str = String(duree).toLowerCase().replace(/\s/g, '');
-  if (str.includes('h')) {
-    const parts = str.split('h');
-    const total = (parseInt(parts[0], 10) || 0) * 60 + (parseInt(parts[1], 10) || 0);
-    return total > 0 ? total : null;
-  }
-  const num = parseInt(str, 10);
-  return Number.isFinite(num) && num > 0 ? num : null;
-}
-
 /**
  * Construit automatiquement les données statistiques complètes et les slides du
  * 3e carrousel ("stats") pour une année donnée à partir de l'historique.
  */
 export function buildStatsCarouselData(year, historyData = [], options = {}) {
   const targetYear = String(year || new Date().getFullYear());
-  const yearFilms = (Array.isArray(historyData) ? historyData : []).filter((f) =>
-    String(f?.date || '').endsWith(targetYear)
-  );
-
-  const notes = yearFilms
-    .map((f) => parseFloat(String(f.note || '').replace(',', '.')))
-    .filter((n) => Number.isFinite(n) && n > 0);
-  const average = notes.length ? notes.reduce((a, b) => a + b, 0) / notes.length : null;
-
-  const timedFilms = yearFilms
-    .map((f) => ({ titre: f.titre, minutes: parseMinutesFromDuration(f.duree) }))
-    .filter((f) => f.minutes != null);
-
-  const totalMinutes = timedFilms.reduce((acc, f) => acc + f.minutes, 0);
-  const avgDuration = timedFilms.length ? Math.round(totalMinutes / timedFilms.length) : 0;
-
-  const sortedByDuration = [...timedFilms].sort((a, b) => b.minutes - a.minutes);
-  const longestFilms = sortedByDuration.slice(0, 3);
+  const ratingScale = normalizeRatingScale(options.ratingScale);
+  const yearFilms = selectSessionsForPeriod(Array.isArray(historyData) ? historyData : [], 'year', targetYear);
+  const summary = summarizeSessions(yearFilms, ratingScale);
+  const notes = summary.sessions.filter((film) => film.rating !== null).map((film) => film.rating);
+  const timedFilms = summary.sessions
+    .filter((film) => film.durationMinutes !== null)
+    .map((film) => ({ titre: film.titre, minutes: film.durationMinutes }));
+  const longestFilms = [...timedFilms].sort((a, b) => b.minutes - a.minutes).slice(0, 3);
   const shortestFilms = [...timedFilms].sort((a, b) => a.minutes - b.minutes).slice(0, 3);
-
-  let vfCount = 0;
-  let voCount = 0;
-  const roomCounts = {};
-  const seatCounts = {};
-  const genreCounts = {};
-  const dayCounts = [0, 0, 0, 0, 0, 0, 0];
-  const timeCounts = { Matin: 0, 'Après-midi': 0, Soirée: 0, Nuit: 0 };
-
-  yearFilms.forEach((f) => {
-    const lang = String(f.langue || 'VF').toUpperCase().trim();
-    if (lang === 'VF' || lang === 'FRA' || lang === 'VFQ') vfCount += 1;
-    else voCount += 1;
-
-    const salle = String(f.salle || '').trim();
-    if (salle && salle !== '?' && !salle.toUpperCase().includes('NON RENSEIGN')) {
-      roomCounts[salle] = (roomCounts[salle] || 0) + 1;
-    }
-
-    const siege = String(f.siege || '').trim().toUpperCase();
-    if (siege && siege !== '?' && !siege.includes('NON RENSEIGN')) {
-      seatCounts[siege] = (seatCounts[siege] || 0) + 1;
-    }
-
-    if (f.genre) {
-      String(f.genre)
-        .split(',')
-        .map((g) => g.trim())
-        .filter(Boolean)
-        .forEach((g) => {
-          genreCounts[g] = (genreCounts[g] || 0) + 1;
-        });
-    }
-
-    if (f.date) {
-      const [d, m, y] = String(f.date).split('/');
-      const dt = new Date(Number(y), Number(m) - 1, Number(d));
-      if (!Number.isNaN(dt.getTime())) dayCounts[dt.getDay()] += 1;
-    }
-
-    if (f.heure) {
-      const h = parseInt(String(f.heure).split(':')[0], 10);
-      if (!Number.isNaN(h)) {
-        if (h < 12) timeCounts.Matin += 1;
-        else if (h < 18) timeCounts['Après-midi'] += 1;
-        else if (h < 22) timeCounts.Soirée += 1;
-        else timeCounts.Nuit += 1;
-      }
-    }
-  });
-
-  const totalLang = vfCount + voCount;
-  const voPct = totalLang > 0 ? Math.round((voCount / totalLang) * 100) : 0;
-
-  const topRoomEntry = Object.entries(roomCounts).sort((a, b) => b[1] - a[1])[0] || null;
-  const favSeatEntry = Object.entries(seatCounts).sort((a, b) => b[1] - a[1])[0] || null;
-
   const dayNames = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
-  const maxDayVal = Math.max(...dayCounts);
-  const favDay = maxDayVal > 0 ? dayNames[dayCounts.indexOf(maxDayVal)] : '--';
-  const maxTimeVal = Math.max(...Object.values(timeCounts));
-  const favTime = maxTimeVal > 0
-    ? Object.keys(timeCounts).reduce((a, b) => (timeCounts[a] > timeCounts[b] ? a : b))
-    : '--';
-
-  const topGenres = Object.entries(genreCounts)
-    .map(([name, count]) => ({ name, count }))
-    .sort((a, b) => b.count - a.count)
-    .slice(0, 5);
-
-  const ratingDistribution = [1, 2, 3, 4, 5].map((rating) => ({
-    rating,
-    count: notes.filter((n) => Math.round(n * 2) / 2 >= rating - 0.25 && Math.round(n * 2) / 2 < rating + 0.25).length,
-  }));
-
-  const coupsDeCoeurCount = yearFilms.filter((f) => {
-    const ok = f.coupDeCoeur === true || f.coupDeCoeur === 'OUI' || f.coupDeCoeur === 1;
-    const n = parseFloat(String(f.note || '0').replace(',', '.'));
-    return ok || n >= 4.5;
-  }).length;
-
-  const capucinesCount = yearFilms.filter((f) => f.capucine === true || f.capucine === 1 || String(f.capucine) === '1').length;
+  const favoriteDay = summary.dayCounts.reduce((best, row) => row.count > best.count ? row : best, { weekday: 0, count: 0 });
+  const timeEntries = Object.entries(summary.timeCounts);
+  const favoriteTime = timeEntries.reduce((best, row) => row[1] > best[1] ? row : best, ['', 0]);
   const capucinesTotal = Number(options.capucinesTotal) || 0;
-
-  const totalFilms = yearFilms.length;
-  const top = notes.filter((n) => n >= 4).length;
-  const down = notes.filter((n) => n <= 2).length;
-
   const stats = {
-    total: totalFilms,
-    totalFilms,
-    average,
-    rated: notes.length,
-    top,
-    down,
-    totalMinutes,
-    avgDuration,
-    voPct,
-    coupsDeCoeurCount,
-    capucinesCount,
+    total: summary.sessionCount,
+    totalFilms: summary.sessionCount,
+    sessionCount: summary.sessionCount,
+    uniqueFilms: summary.uniqueFilmCount,
+    rewatchedFilms: summary.rewatchedFilmCount,
+    rewatchSessions: summary.rewatchSessionCount,
+    ratingScale,
+    average: summary.averageRating,
+    rated: summary.ratedSessionCount,
+    top: notes.filter((note) => note >= ratingScale * 0.8).length,
+    down: notes.filter((note) => note <= ratingScale * 0.4).length,
+    totalMinutes: summary.totalMinutes,
+    durationCount: summary.durationCount,
+    avgDuration: summary.averageDurationMinutes,
+    voPct: summary.voPercent,
+    languageCount: summary.languageCount,
+    vfCount: summary.vfCount,
+    voCount: summary.voCount,
+    coupsDeCoeurCount: summary.favoriteSessionCount,
+    uniqueCoupsDeCoeur: summary.favoriteUniqueFilmCount,
+    capucinesCount: summary.capucineCount,
     capucinesTotal,
     longestFilms,
     shortestFilms,
-    topRoom: topRoomEntry ? topRoomEntry[0] : '—',
-    roomSharePct: topRoomEntry && totalFilms > 0 ? Math.round((topRoomEntry[1] / totalFilms) * 100) : null,
-    favoriteSeat: favSeatEntry ? favSeatEntry[0] : '—',
-    seatSharePct: favSeatEntry && totalFilms > 0 ? Math.round((favSeatEntry[1] / totalFilms) * 100) : null,
-    favDay,
-    favTime,
-    topGenres,
-    ratingDistribution,
+    topRoom: summary.topRoom?.name || '—',
+    roomCount: summary.roomCount,
+    roomSharePct: summary.topRoom ? Math.round(summary.topRoom.share * 100) : null,
+    favoriteSeat: summary.favoriteSeat?.name || '—',
+    seatCount: summary.seatCount,
+    seatSharePct: summary.favoriteSeat ? Math.round(summary.favoriteSeat.share * 100) : null,
+    favDay: favoriteDay.count ? dayNames[favoriteDay.weekday] : '--',
+    favTime: favoriteTime[1] ? favoriteTime[0] : '--',
+    topGenres: summary.genreCounts.slice(0, 5).map(({ name, count }) => ({ name, count })),
+    ratingDistribution: summary.ratingDistribution,
     costPerFilm: options.costPerFilm ?? null,
     savings: options.savings ?? null,
   };
 
-  const coverItems = yearFilms
-    .filter((f) => f.affiche || f.titre)
+  const coverItems = [...yearFilms]
+    .sort((a, b) => (parseCinemaDate(b.date)?.iso || '').localeCompare(parseCinemaDate(a.date)?.iso || ''))
+    .filter((film) => film.affiche || film.titre)
     .slice(0, 8)
     .map((film, idx) => ({ rank: idx + 1, film }));
-
   const slides = [
     { type: 'cover', items: coverItems },
     { type: 'stats_overview' },
@@ -1021,7 +929,6 @@ export function buildStatsCarouselData(year, historyData = [], options = {}) {
     { type: 'stats_genres_notes' },
     { type: 'cta' },
   ];
-
   return { slides, stats };
 }
 
