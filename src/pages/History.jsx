@@ -55,7 +55,7 @@ function FeatureCard({ film, onClick, onAddPoster, isUploadingPoster, tmdbLookup
         role="button"
         tabIndex={0}
         aria-label={`${film.titre || 'Film'}${film.note ? `, note ${film.note}` : ''}${film.coupDeCoeur ? ', coup de cœur' : ''}${repeatCount > 1 ? `, vu ${repeatCount} fois` : ''}`}
-        className="mx-5 mb-6 grid grid-cols-2 overflow-hidden rounded-md border border-[var(--theme-border)] bg-[var(--theme-surface)] text-left cursor-pointer active:scale-[0.995] transition-transform duration-300 group"
+        className="mx-0 mb-6 grid grid-cols-2 overflow-hidden rounded-md border border-[var(--theme-border)] bg-[var(--theme-surface)] text-left cursor-pointer active:scale-[0.995] transition-transform duration-300 group"
       >
         <div className="relative aspect-[2/3] min-w-0 overflow-hidden bg-[var(--theme-bg)]">
           <SmartPoster
@@ -1170,7 +1170,7 @@ export function History({
               key={month}
               style={{
                 position: 'relative',
-                paddingTop: isFirstMonth && viewMode === 'grid' && !hasActiveCriteria
+                paddingTop: isFirstMonth && !hasActiveCriteria
                   ? 'calc(var(--header-total-height, 96px) + 0.75rem)'
                   : undefined,
               }}
