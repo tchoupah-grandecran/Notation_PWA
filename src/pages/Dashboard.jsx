@@ -1075,12 +1075,6 @@ export function Dashboard({
   const topRoomLabel = topRoom?.[0]
     ? (/^salle\b/i.test(topRoom[0]) ? topRoom[0] : 'salle ' + topRoom[0])
     : null;
-  const parsedFavoriteSeat = favoriteSeat && favoriteSeat[0] !== 'Libre'
-    ? String(favoriteSeat[0]).trim().match(/^([A-M])\s*(\d{1,2})$/i)
-    : null;
-  const favoriteSeatPosition = parsedFavoriteSeat && Number(parsedFavoriteSeat[2]) >= 1 && Number(parsedFavoriteSeat[2]) <= 20
-    ? { row: parsedFavoriteSeat[1].toUpperCase(), seat: Number(parsedFavoriteSeat[2]) }
-    : null;
   const dayCounts = summary.dayCounts.map(({ count }) => count);
   const timeCounts = summary.timeCounts;
   const dayNames = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
@@ -1369,24 +1363,30 @@ return (
         </div>
       )}
 
-      <main className="pb-12" style={{ paddingTop: 0 }}>
-        <section className="relative isolate flex min-h-[650px] flex-col justify-end overflow-hidden px-5 pb-8 pt-[calc(var(--header-total-height,96px)+env(safe-area-inset-top)+1.5rem)] text-[var(--theme-text)] sm:min-h-[720px] sm:px-8 sm:pb-10">
-          <div className="absolute inset-0 -z-10 bg-[#211b17]" />
-          <div className="absolute inset-x-0 top-0 -z-10 flex h-[68%] items-start justify-center gap-2 overflow-hidden px-3 pt-[max(0.5rem,env(safe-area-inset-top))] sm:gap-4 sm:px-8">
+      <main className="px-5 sm:px-8 pb-12">
+        <section className="relative isolate -mx-5 flex min-h-[760px] flex-col justify-end overflow-hidden px-5 pb-8 pt-[calc(var(--header-total-height,96px)+env(safe-area-inset-top)+1.5rem)] text-[var(--theme-text)] sm:-mx-8 sm:min-h-[800px] sm:px-8 sm:pb-10">
+          <div className="absolute inset-0 -z-10 bg-[var(--theme-bg)]" />
+          <div className="absolute inset-x-0 -z-10 flex items-start justify-center gap-2 overflow-visible px-3 sm:gap-4 sm:px-8" style={{ top: 'calc(var(--header-total-height,96px) + env(safe-area-inset-top) + 1rem)', height: '48%' }}>
             {introFilmEntries.map((film, index) => (
               <button
                 key={film.key}
                 type="button"
                 onClick={() => setSelectedFilm(film.latestRatedSession || film.latestSession)}
                 aria-label={'Ouvrir la fiche de ' + film.title}
-                className={`relative block flex-shrink-0 overflow-hidden rounded-md bg-[#110f0d] shadow-[0_16px_40px_rgba(0,0,0,.4)] ${index === 1 ? 'w-[38vw] max-w-[250px] self-start' : 'mt-10 w-[25vw] max-w-[170px] self-start sm:mt-16'}`}
-                style={{ aspectRatio: '2 / 3' }}
+                className={`relative block flex-shrink-0 overflow-hidden rounded-md bg-[var(--theme-surface)] shadow-[0_16px_40px_rgba(0,0,0,.24)] ${index === 1 ? 'w-[40vw] max-w-[250px] self-start' : 'w-[27vw] max-w-[175px] self-start'}`}
+                style={{
+                  aspectRatio: '2 / 3',
+                  transform: index === 0 ? 'rotate(-6deg)' : index === 2 ? 'rotate(6deg)' : 'none',
+                  transformOrigin: 'bottom center',
+                  marginTop: index === 1 ? '0' : '2rem',
+                  zIndex: index === 1 ? 2 : 1,
+                }}
               >
                 <SmartPoster afficheInitiale={film.poster} titre={film.title} objectFit="contain" className="h-full w-full object-contain" />
               </button>
             ))}
           </div>
-          <div className="absolute inset-0 -z-10" aria-hidden="true" style={{ background: 'linear-gradient(180deg, rgba(20,17,14,.22) 0%, rgba(20,17,14,.08) 24%, rgba(20,17,14,.42) 48%, var(--theme-bg) 100%)' }} />
+          <div className="absolute inset-0 -z-10" aria-hidden="true" style={{ background: 'linear-gradient(180deg, transparent 0%, transparent 48%, color-mix(in srgb, var(--theme-bg) 86%, transparent) 76%, var(--theme-bg) 100%)' }} />
 
           <div className="mx-auto w-full max-w-[900px]">
             <p className="font-outfit text-[12px] text-[var(--theme-accent)]">Bilan · {dashView === 'all' ? 'depuis le début' : 'période choisie'}</p>
@@ -1483,7 +1483,7 @@ return (
 
         </section>
 
-        <section className="max-w-[980px] mx-auto mt-14 px-5 sm:px-8">
+        <section className="max-w-[980px] mx-auto mt-14">
           <div className="border-t pt-7" style={{ borderColor: 'color-mix(in srgb, var(--theme-border) 55%, transparent)' }}>
             <p className="font-outfit text-[12px] text-[var(--theme-accent)]">Le programme</p>
             <h2 className="font-galinoy italic text-[clamp(34px,8vw,52px)] leading-[.9] mt-2">Les genres qui donnent le ton</h2>
@@ -1531,16 +1531,16 @@ return (
           </div>
         </section>
 
-        <section className="max-w-[980px] mx-auto mt-14 px-5 sm:px-8">
+        <section className="max-w-[980px] mx-auto mt-14">
           <div className="border-t pt-7" style={{ borderColor: 'color-mix(in srgb, var(--theme-border) 55%, transparent)' }}>
             <p className="font-outfit text-[12px] text-[var(--theme-accent)]">Le rythme</p>
-            <h2 className="font-galinoy italic text-[clamp(34px,8vw,52px)] leading-[.9] mt-2">Tes habitudes ont leur scène</h2>
+            <h2 className="font-outfit text-[clamp(23px,6vw,32px)] font-semibold tracking-tight leading-[1.05] mt-2">Le cinéma, à ton rythme</h2>
           </div>
 
           <article className="grid grid-cols-[1fr_34%] sm:grid-cols-[1fr_28%] gap-4 sm:gap-8 items-center mt-6">
             <div>
               <p className="font-outfit text-[11px] opacity-50">Le rendez-vous qui revient</p>
-              <h3 className="font-galinoy italic text-[clamp(29px,7vw,48px)] leading-[.92] mt-2">{rhythmNarrative}</h3>
+              <h3 className="font-galinoy italic text-[clamp(25px,6.2vw,40px)] leading-[.96] mt-2">{rhythmNarrative}</h3>
               <p className="font-outfit text-[12px] leading-relaxed opacity-55 mt-3">Un rythme dessiné par les séances datées et les horaires renseignés, avec le film qui s’en approche le plus.</p>
               {rhythmFilm && <button type="button" onClick={() => setSelectedFilm(rhythmFilm.latestRatedSession || rhythmFilm.latestSession)} className="mt-4 flex items-center gap-3 text-left" aria-label={'Ouvrir la fiche de ' + rhythmFilm.title}>
                 <span className="h-px w-7 bg-[var(--theme-accent)]" />
@@ -1561,61 +1561,37 @@ return (
         <section className="max-w-[900px] mx-auto mt-14 pt-8 border-t" style={{ borderColor: 'color-mix(in srgb, var(--theme-border) 55%, transparent)' }}>
           <p className="font-outfit text-[12px] text-[var(--theme-accent)]">Portrait de spectateur</p>
           <h2 className="font-galinoy italic text-[36px] leading-[.95] mt-1">Mon profil ciné</h2>
-          <p className="font-outfit text-[13px] opacity-55 mt-3">Le film, le moment et la place où tu te sens chez toi.</p>
+          <p className="font-outfit text-[13px] opacity-55 mt-3">Ta place dans la salle, avec le film qui te ressemble.</p>
 
-          <div className="relative mt-6 overflow-hidden rounded-xl bg-[#171511] text-[#f4eee4]">
-            <div className="absolute inset-0 pointer-events-none" aria-hidden="true" style={{ background: 'radial-gradient(ellipse at 50% 12%, rgba(201,126,69,.2), transparent 55%), linear-gradient(180deg, #211d18 0%, #171511 68%, #100f0d 100%)' }} />
-            <div className="relative px-4 pt-7 sm:px-8 sm:pt-10">
-              <div className="mx-auto max-w-[660px]">
-                <div className="relative aspect-[4/3] overflow-hidden rounded-md bg-[#080807] shadow-[0_12px_42px_rgba(0,0,0,.4)] flex items-center justify-center" style={{ background: 'radial-gradient(ellipse at center, rgba(208,151,94,.22), #080807 65%)' }}>
-                  <div className="relative h-[92%] aspect-[2/3] overflow-hidden rounded-[2px] shadow-[0_4px_28px_rgba(0,0,0,.65)]">
-                    {profileFilm?.poster && <SmartPoster afficheInitiale={profileFilm.poster} titre={profileFilm.title} objectFit="contain" className="h-full w-full object-contain" />}
-                    <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent px-2 pb-2 pt-8 sm:px-3 sm:pb-3">
-                      <p className="font-galinoy italic text-[clamp(16px,4.2vw,28px)] leading-[.92] text-white">{profileFilm?.title || 'Ton prochain film'}</p>
-                    </div>
-                  </div>
-                </div>
-                <div className="relative h-[92px] sm:h-[112px] mt-1 overflow-hidden" aria-hidden="true">
-                  <svg viewBox="0 0 420 130" className="absolute inset-x-0 bottom-[-18px] h-[120px] w-full" preserveAspectRatio="none">
-                    <defs><linearGradient id="seat-glow" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#8c5a35" stopOpacity=".42"/><stop offset="1" stopColor="#080706" stopOpacity=".96"/></linearGradient></defs>
-                    <path d="M0 94 Q210 35 420 94 V130 H0Z" fill="#0c0b09" />
-                    <g fill="url(#seat-glow)" stroke="rgba(225,183,137,.12)" strokeWidth="1">
-                      <path d="M12 130V96Q16 68 45 68Q74 68 78 96V130Z" />
-                      <path d="M82 130V88Q87 55 119 55Q151 55 156 88V130Z" />
-                      <path d="M163 130V78Q169 39 210 39Q251 39 257 78V130Z" />
-                      <path d="M264 130V88Q269 55 301 55Q333 55 338 88V130Z" />
-                      <path d="M342 130V96Q346 68 375 68Q404 68 408 96V130Z" />
-                    </g>
-                    <path d="M0 113 Q210 62 420 113" fill="none" stroke="rgba(255,255,255,.08)" strokeWidth="2" />
-                  </svg>
-                </div>
-              </div>
-
-              <div className="grid sm:grid-cols-[1fr_auto] items-end gap-6 mt-4 sm:mt-1 pb-7 sm:pb-9">
-                <div>
-                  <p className="font-outfit text-[11px] opacity-55">Dans ton journal, le {favDay === '--' ? 'moment reste à découvrir' : favDay + (favTime !== '--' ? ', plutôt en ' + favTime.toLowerCase() : '')}.</p>
-                  <h3 className="font-galinoy italic text-[clamp(31px,7vw,50px)] leading-[.92] mt-2">{topGenres[0]?.name || 'Une séance de cinéma'}</h3>
-                  <p className="font-outfit text-[13px] opacity-70 mt-3">{[topRoomLabel, favoriteSeat ? favoriteSeat[0] === 'Libre' ? 'place libre' : 'siège ' + favoriteSeat[0] : null, profileDuration].filter(Boolean).join(' · ') || 'Ta salle et ta place restent à découvrir'}</p>
-                </div>
-                <div className="relative w-[230px] max-w-full justify-self-center sm:justify-self-end" role="img" aria-label={favoriteSeatPosition ? 'Ton siège favori, ' + favoriteSeatPosition.row + favoriteSeatPosition.seat + ', se situe près du centre de la salle' : favoriteSeat?.[0] === 'Libre' ? 'Ton placement favori est libre' : 'Emplacement du siège favori non disponible'}>
-                  <svg viewBox="0 0 280 150" className="w-full h-auto overflow-visible" aria-hidden="true">
-                    <path d="M38 129 Q140 150 242 129" fill="none" stroke="rgba(255,255,255,.12)" strokeWidth="1" />
-                    <path d="M51 112 Q140 132 229 112" fill="none" stroke="rgba(255,255,255,.18)" strokeWidth="1" />
-                    <path d="M65 94 Q140 112 215 94" fill="none" stroke="rgba(255,255,255,.24)" strokeWidth="1" />
-                    <path d="M80 76 Q140 91 200 76" fill="none" stroke="rgba(255,255,255,.3)" strokeWidth="1" />
-                    <path d="M94 58 Q140 70 186 58" fill="none" stroke="rgba(255,255,255,.38)" strokeWidth="1" />
-                    <path d="M105 40 Q140 50 175 40" fill="none" stroke="rgba(255,255,255,.45)" strokeWidth="1" />
-                    <path d="M115 22 Q140 30 165 22" fill="none" stroke="rgba(255,255,255,.55)" strokeWidth="1" />
-                    <path d="M26 139 Q140 158 254 139" fill="none" stroke="rgba(255,255,255,.08)" strokeWidth="5" strokeLinecap="round" />
-                    {favoriteSeatPosition && <g>
-                      <circle cx={72 + ((Number(favoriteSeatPosition.seat) - 1) / 19) * 136} cy={48 + ((favoriteSeatPosition.row.charCodeAt(0) - 65) / 12) * 76} r="16" fill="var(--theme-accent)" opacity=".15" />
-                      <circle cx={72 + ((Number(favoriteSeatPosition.seat) - 1) / 19) * 136} cy={48 + ((favoriteSeatPosition.row.charCodeAt(0) - 65) / 12) * 76} r="4" fill="var(--theme-accent)" />
-                    </g>}
-                  </svg>
-                </div>
-              </div>
+          <div className="relative mt-6 overflow-hidden rounded-xl bg-[#100d0b] text-[#f4eee4] shadow-[0_18px_48px_rgba(0,0,0,.18)]">
+            <div className="absolute inset-0 pointer-events-none" aria-hidden="true" style={{ background: 'radial-gradient(ellipse at 50% 18%, rgba(201,126,69,.18), transparent 58%), linear-gradient(180deg, #1d1713 0%, #100d0b 100%)' }} />
+            <div className="relative w-full overflow-hidden bg-[#080706] shadow-[0_12px_42px_rgba(0,0,0,.42)]" style={{ aspectRatio: '2 / 3' }}>
+              {profileFilm?.poster && <SmartPoster afficheInitiale={profileFilm.poster} titre={profileFilm.title} objectFit="contain" className="h-full w-full object-contain" />}
+              {!profileFilm?.poster && <div className="flex h-full items-center justify-center font-galinoy italic text-2xl opacity-45">L’écran s’allume bientôt</div>}
+              <div className="absolute inset-x-0 bottom-0 h-[20%] pointer-events-none" aria-hidden="true" style={{ background: 'linear-gradient(180deg, transparent, rgba(0,0,0,.48))' }} />
             </div>
-            <div className="absolute bottom-0 left-0 right-0 h-5 pointer-events-none" aria-hidden="true" style={{ background: 'linear-gradient(180deg, transparent, rgba(0,0,0,.42))' }} />
+
+            <div className="relative px-4 pt-5 sm:px-7 sm:pt-6">
+              <p className="font-outfit text-[11px] opacity-55">Le {favDay === '--' ? 'moment reste à découvrir' : favDay + (favTime !== '--' ? ', en ' + favTime.toLowerCase() : '')}</p>
+              <h3 className="font-galinoy italic text-[clamp(31px,7vw,48px)] leading-[.92] mt-2">{topGenres[0]?.name || 'Une séance de cinéma'}</h3>
+              <p className="font-outfit text-[13px] leading-relaxed opacity-70 mt-3">{[topRoomLabel, favoriteSeat ? favoriteSeat[0] === 'Libre' ? 'placement libre' : favoriteSeat[0] : null, profileDuration].filter(Boolean).join(' · ') || 'Ta salle et ta place restent à découvrir'}</p>
+            </div>
+
+            <div className="relative mt-5 h-[145px] overflow-hidden" aria-hidden="true">
+              <div className="absolute inset-x-0 bottom-0 h-16" style={{ background: 'linear-gradient(180deg, transparent, #080706 80%)' }} />
+              <svg viewBox="0 0 420 160" className="absolute inset-x-0 bottom-[-10px] h-[150px] w-full" preserveAspectRatio="none">
+                <defs><linearGradient id="seat-velvet" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#543522"/><stop offset="1" stopColor="#140e0b"/></linearGradient></defs>
+                <path d="M0 116 Q210 58 420 116 V160 H0Z" fill="#090706" />
+                <g fill="url(#seat-velvet)" stroke="rgba(221,173,128,.2)" strokeWidth="1">
+                  <path d="M3 160V114Q8 74 47 74Q86 74 91 114V160Z" />
+                  <path d="M76 160V98Q82 51 126 51Q170 51 176 98V160Z" />
+                  <path d="M153 160V78Q160 25 210 25Q260 25 267 78V160Z" />
+                  <path d="M244 160V98Q250 51 294 51Q338 51 344 98V160Z" />
+                  <path d="M329 160V114Q334 74 373 74Q412 74 417 114V160Z" />
+                </g>
+                <path d="M0 128 Q210 74 420 128" fill="none" stroke="rgba(225,187,154,.12)" strokeWidth="2" />
+              </svg>
+            </div>
           </div>
 
         </section>
