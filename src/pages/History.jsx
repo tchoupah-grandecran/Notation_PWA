@@ -78,7 +78,7 @@ function FeatureCard({ film, onClick, onAddPoster, isUploadingPoster, tmdbLookup
           </div>
 
           <div className="ticket-shadow relative z-10 -ml-[11%] mt-14 w-[48%] rotate-3">
-            <div className="ticket-stub flex min-h-[260px] flex-col items-start gap-2.5 rounded-r-xl bg-[var(--theme-surface)] py-4 pl-5 pr-3">
+            <div className="ticket-stub flex aspect-[24/31] flex-col items-start gap-1.5 rounded-r-xl bg-[var(--theme-surface)] py-3 pl-5 pr-3">
               <h3 className={`line-clamp-3 w-full break-words font-galinoy italic leading-[1.12] ${titleSize}`}>{film.titre}</h3>
               {film.genre && <p className="font-outfit text-[11px] text-[var(--theme-text-secondary)]">{film.genre}</p>}
               <div className="flex flex-wrap gap-1">
@@ -88,7 +88,7 @@ function FeatureCard({ film, onClick, onAddPoster, isUploadingPoster, tmdbLookup
                 <ImaxTag salle={film.salle} compact />
               </div>
               <div className="mt-auto">
-                {noteDisplay && <p className="font-galinoy text-[40px] italic leading-none text-[var(--theme-accent)]">{noteDisplay.replace('.', ',')}</p>}
+                {noteDisplay && <p className="font-galinoy text-[34px] italic leading-none text-[var(--theme-accent)]">{noteDisplay.replace('.', ',')}</p>}
                 <p className="mt-2 font-outfit text-[11px] tabular-nums text-[var(--theme-text-secondary)]">
                   {film.date}
                   {film.numero && <span className="block">N° {film.numero}</span>}
