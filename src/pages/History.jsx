@@ -206,20 +206,26 @@ function PosterGridCard({ film, onClick, repeatCount = 0 }) {
       aria-label={`${film.titre || 'Film'}${film.note ? `, note ${film.note}` : ''}${film.date ? `, séance du ${film.date}` : ''}${isFavorite ? ', coup de cœur' : ''}${repeatCount > 1 ? `, vu ${repeatCount} fois` : ''}`}
       className={`min-w-0 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--theme-bg)] ${isFavorite ? 'col-span-2' : ''}`}
     >
-      <span className="relative block aspect-[2/3] overflow-hidden rounded-md bg-[var(--theme-surface)]">
-        <SmartPoster afficheInitiale={film.affiche} titre={film.titre} className="h-full w-full object-cover" disableTmdbFallback />
+      {/* Plus de overflow-hidden ici pour autoriser le débordement */}
+      <span className="relative block aspect-[2/3] bg-[var(--theme-surface)] rounded-md">
+        <SmartPoster
+          afficheInitiale={film.affiche}
+          titre={film.titre}
+          className="h-full w-full rounded-md object-cover"
+          disableTmdbFallback
+        />
         {isFavorite && (
-          <span className="absolute left-2 top-2 inline-flex items-center gap-1 bg-black/75 px-2 py-1 font-outfit text-[11px] font-semibold text-white">
+          <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-full bg-black/75 px-2 py-1 font-outfit text-[11px] font-semibold text-white">
             <ChubbyHeart className="h-3.5 w-3.5 text-[#F07A64]" /> Coup de cœur
           </span>
         )}
         {repeatCount > 1 && (
-          <span className="absolute right-2 top-2 bg-black/75 px-2 py-1 font-outfit text-[11px] font-semibold tabular-nums text-white">
-            {repeatCount} séances
+          <span className="absolute -right-1 -top-1 z-10 inline-flex items-center rounded-full bg-black/85 px-2 py-0.5 font-outfit text-[11px] font-semibold tabular-nums text-white ring-2 ring-[var(--theme-bg)]">
+            x{repeatCount}
           </span>
         )}
         {film.note && (
-          <span className="absolute bottom-2 left-2 bg-black/70 px-1.5 py-1 font-outfit text-[11px] font-semibold tabular-nums text-white">
+          <span className="absolute bottom-2 left-2 rounded-sm bg-black/70 px-1.5 py-1 font-outfit text-[11px] font-semibold tabular-nums text-white">
             {String(film.note).replace('.', ',')}
           </span>
         )}
