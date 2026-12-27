@@ -720,7 +720,20 @@ function InlineSearchBar({ isOpen, searchQuery, setSearchQuery, onOpen, onClose 
 
 /* ── Header right ──────────────────────────────────────────────────── */
 
-function HistoryHeaderRight({ isSearchOpen, isFilterOpen, searchQuery, setSearchQuery, totalActiveFilters, viewMode, setViewMode, onSearchOpen, onSearchClose, onFilterToggle }) {
+function HistoryHeaderRight({
+  isSearchOpen,
+  isFilterOpen,
+  searchQuery,
+  setSearchQuery,
+  totalActiveFilters,
+  viewMode,
+  setViewMode,
+  onSearchOpen,
+  onSearchClose,
+  onFilterToggle,
+}) {
+  const isFilterHighlighted = totalActiveFilters > 0 || isFilterOpen;
+
   return (
     <div
       className="history-header-actions flex items-center gap-1"
@@ -732,13 +745,42 @@ function HistoryHeaderRight({ isSearchOpen, isFilterOpen, searchQuery, setSearch
       }}
     >
       {!isSearchOpen && (
-        <div className="flex items-center rounded-full border border-white/20 bg-black/30 p-0.5 text-white/85 backdrop-blur-md" role="group" aria-label="Présentation du journal">
-          <button type="button" onClick={() => setViewMode('list')} aria-label="Afficher le journal en liste" aria-pressed={viewMode === 'list'} className={`flex h-7 w-7 items-center justify-center rounded-full ${viewMode === 'list' ? 'bg-white/15 text-white' : 'text-white/60'}`}>
-  <List size={15} aria-hidden="true" />
-</button>
-<button type="button" onClick={() => setViewMode('grid')} aria-label="Afficher le journal en grille d’affiches" aria-pressed={viewMode === 'grid'} className={`flex h-7 w-7 items-center justify-center rounded-full ${viewMode === 'grid' ? 'bg-white/15 text-white' : 'text-white/60'}`}>
-  <Grid2X2 size={14} aria-hidden="true" />
-</button>
+        <div
+          className="flex items-center rounded-full border p-0.5 backdrop-blur-md"
+          role="group"
+          aria-label="Présentation du journal"
+          style={{
+            backgroundColor: 'color-mix(in srgb, var(--theme-surface) 80%, transparent)',
+            borderColor: 'var(--theme-border)',
+            color: 'var(--theme-text)',
+          }}
+        >
+          <button
+            type="button"
+            onClick={() => setViewMode('list')}
+            aria-label="Afficher le journal en liste"
+            aria-pressed={viewMode === 'list'}
+            className="flex h-7 w-7 items-center justify-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-accent)]"
+            style={{
+              background: viewMode === 'list' ? 'var(--theme-accent-muted)' : 'transparent',
+              color: viewMode === 'list' ? 'var(--theme-accent)' : 'var(--theme-text-secondary)',
+            }}
+          >
+            <List size={15} aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            onClick={() => setViewMode('grid')}
+            aria-label="Afficher le journal en grille d’affiches"
+            aria-pressed={viewMode === 'grid'}
+            className="flex h-7 w-7 items-center justify-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-accent)]"
+            style={{
+              background: viewMode === 'grid' ? 'var(--theme-accent-muted)' : 'transparent',
+              color: viewMode === 'grid' ? 'var(--theme-accent)' : 'var(--theme-text-secondary)',
+            }}
+          >
+            <Grid2X2 size={14} aria-hidden="true" />
+          </button>
         </div>
       )}
       {!isSearchOpen && (
@@ -749,16 +791,18 @@ function HistoryHeaderRight({ isSearchOpen, isFilterOpen, searchQuery, setSearch
           aria-haspopup="dialog"
           aria-expanded={isFilterOpen}
           aria-controls="history-filter-drawer"
-          className="relative flex-shrink-0 flex items-center justify-center active:scale-90 transition-transform"
+          className="relative flex-shrink-0 flex items-center justify-center active:scale-90 transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-accent)]"
           style={{
             width: '2.125rem',
             height: '2.125rem',
             borderRadius: '50%',
-            color: totalActiveFilters > 0 || isFilterOpen ? 'var(--theme-accent)' : 'rgba(255,255,255,0.9)',
-            background: isFilterOpen ? 'color-mix(in srgb, var(--theme-accent) 15%, rgba(0,0,0,0.30))' : 'rgba(0,0,0,0.30)',
+            color: isFilterHighlighted ? 'var(--theme-accent)' : 'var(--theme-text)',
+            background: isFilterOpen
+              ? 'color-mix(in srgb, var(--theme-accent-muted) 85%, var(--theme-surface))'
+              : 'color-mix(in srgb, var(--theme-surface) 80%, transparent)',
             backdropFilter: 'blur(12px)',
             WebkitBackdropFilter: 'blur(12px)',
-            border: '1px solid rgba(255,255,255,0.20)',
+            border: `1px solid ${isFilterHighlighted ? 'var(--theme-accent)' : 'var(--theme-border)'}`,
             cursor: 'pointer',
           }}
         >
@@ -766,7 +810,10 @@ function HistoryHeaderRight({ isSearchOpen, isFilterOpen, searchQuery, setSearch
           {totalActiveFilters > 0 && (
             <span
               className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 rounded-full flex items-center justify-center text-[9px] font-black px-1"
-              style={{ background: 'var(--theme-accent)', color: '#000' }}
+              style={{
+                background: 'var(--theme-action-bg)',
+                color: 'var(--theme-action-ink)',
+              }}
             >
               {totalActiveFilters}
             </span>

@@ -375,9 +375,6 @@ function AnimatedBar({ pct, isAccent, height = 10 }) {
 }
 
 // ─────────────────────────────────────────────
-// FOLDING DECK POSTERS
-// ─────────────────────────────────────────────
-// ─────────────────────────────────────────────
 // COMPARE SELECTOR SHEET
 // ─────────────────────────────────────────────
 function CompareSelector({ dashView, dashValue, availableYears, availableMonthsRaw, onConfirm, onClose }) {
@@ -1197,35 +1194,33 @@ export function Dashboard({
     computeMetrics(view, value, historyData, pricing, scale)
   );
 
-  // ── Push filter button to AppHeader right slot ─────────────────────────────
+// ── Push filter button to AppHeader right slot ─────────────────────────────
   useEffect(() => {
     if (!onHeaderRight) return;
+    const isFiltered = dashView !== 'all';
     onHeaderRight(
       <button
         type="button"
         onClick={() => setShowFilter(true)}
         aria-label={`Choisir la période du Bilan, période actuelle : ${periodLabel}`}
         title={`Période : ${periodLabel}`}
-        className={`relative h-[34px] w-[34px] rounded-full flex items-center justify-center border transition-all active:scale-90 ${
-          dashView !== 'all'
-            ? 'border-transparent text-[var(--theme-bg)]'
-            : 'border-[var(--theme-border)] text-[var(--theme-text)]'
-        }`}
+        className="relative h-[34px] w-[34px] rounded-full flex items-center justify-center border transition-all active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-accent)]"
         style={{
-          backgroundColor: dashView !== 'all'
-            ? 'var(--theme-accent)'
-            : 'color-mix(in srgb, var(--theme-text) 8%, transparent)',
+          borderColor: isFiltered ? 'transparent' : 'var(--theme-border)',
+          backgroundColor: isFiltered
+            ? 'var(--theme-action-bg)'
+            : 'color-mix(in srgb, var(--theme-surface) 80%, transparent)',
+          color: isFiltered ? 'var(--theme-action-ink)' : 'var(--theme-text)',
         }}
       >
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <line x1="4" y1="6" x2="20" y2="6" /><line x1="8" y1="12" x2="16" y2="12" /><line x1="11" y1="18" x2="13" y2="18" />
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <line x1="4" y1="6" x2="20" y2="6" />
+          <line x1="8" y1="12" x2="16" y2="12" />
+          <line x1="11" y1="18" x2="13" y2="18" />
         </svg>
-        {dashView !== 'all' && (
-          <span aria-hidden="true" className="absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-[var(--theme-bg)] bg-[var(--theme-accent)]" />
-        )}
       </button>
     );
-  }, [dashView, onHeaderRight]);
+  }, [dashView, periodLabel, onHeaderRight]);
 
   if (!historyData.length) {
     const historyKind = isLoadingHistory || historyStatus === 'loading'
