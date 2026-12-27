@@ -59,7 +59,7 @@ function FeatureCard({ film, onClick, onAddPoster, isUploadingPoster, tmdbLookup
         aria-label={`${film.titre || 'Film'}${film.note ? `, note ${film.note}` : ''}${film.coupDeCoeur ? ', coup de cœur' : ''}${repeatCount > 1 ? `, vu ${repeatCount} fois` : ''}`}
         className="mx-0 mb-6 grid grid-cols-2 overflow-hidden rounded-md text-left cursor-pointer active:scale-[0.995] transition-transform duration-300 group"
       >
-        <div className="relative aspect-[2/3] min-w-0 overflow-hidden bg-[var(--theme-bg)]">
+        <div className="relative aspect-[2/3] min-w-0 overflow-hidden rounded-md bg-[var(--theme-bg)]">
           <SmartPoster
             afficheInitiale={film.affiche}
             titre={film.titre}
@@ -70,7 +70,7 @@ function FeatureCard({ film, onClick, onAddPoster, isUploadingPoster, tmdbLookup
             className="h-full w-full object-contain transition-transform duration-500 group-hover:scale-[1.02]"
           />
         </div>
-        <div className="flex min-w-0 flex-col gap-3 bg-[var(--theme-surface)] p-3.5 sm:p-5">
+        <div className="flex min-w-0 flex-col gap-3 rounded-md bg-[var(--theme-surface)] p-3.5 sm:p-5">
           <div className="flex min-w-0 items-center justify-between gap-2">
             {film.numero && <span className="font-outfit text-[10px] font-semibold tabular-nums text-[var(--theme-text-secondary)]">#{film.numero}</span>}
             {isMarked(film.capucine) && <CapucinePill compact />}

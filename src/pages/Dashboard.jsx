@@ -1364,25 +1364,26 @@ return (
           <div className="absolute inset-0 -z-10 bg-[var(--theme-bg)]" />
           <div className="absolute inset-x-0 -z-10 mx-auto flex max-w-[760px] items-end justify-center overflow-visible px-3" style={{ top: 'calc(var(--header-page-offset, calc(var(--header-total-height, 96px) - 44px)) - 2.5rem + 24px)', height: '39%', paddingBottom: '4px' }}>
             {introFilmEntries.map((film, index) => (
-              <button
-                key={film.key}
-                type="button"
-                onClick={() => setSelectedFilm(film.latestRatedSession || film.latestSession)}
-                aria-label={'Ouvrir la fiche de ' + film.title}
-                className={`relative block flex-shrink-0 overflow-hidden rounded-md bg-[var(--theme-surface)] shadow-[0_16px_40px_rgba(0,0,0,.24)] ${index === 1 ? 'w-[48vw] max-w-[300px]' : 'w-[32.4vw] max-w-[210px]'}`}
-                style={{
-                  aspectRatio: '2 / 3',
-                  transform: index === 0 ? 'rotate(-6deg)' : index === 2 ? 'rotate(6deg)' : 'none',
-                  transformOrigin: 'bottom center',
-                  marginBottom: index === 1 ? 0 : '16px',
-                  marginLeft: index === 1 ? '-1.5rem' : 0,
-                  marginRight: index === 1 ? '-1.5rem' : 0,
-                  zIndex: index === 1 ? 2 : 1,
-                }}
-              >
-                <SmartPoster afficheInitiale={film.poster} titre={film.title} objectFit="contain" className="h-full w-full object-contain" />
-              </button>
-            ))}
+  <button
+    key={film.key}
+    type="button"
+    onClick={() => setSelectedFilm(film.latestRatedSession || film.latestSession)}
+    aria-label={'Ouvrir la fiche de ' + film.title}
+    className={`relative block flex-shrink-0 ${index === 1 ? 'poster-shadow-main w-[48vw] max-w-[300px]' : 'poster-shadow w-[32.4vw] max-w-[210px]'}`}
+    style={{
+      transform: index === 0 ? 'rotate(-6deg)' : index === 2 ? 'rotate(6deg)' : 'none',
+      transformOrigin: 'bottom center',
+      marginBottom: index === 1 ? 0 : '16px',
+      marginLeft: index === 1 ? '-1.5rem' : 0,
+      marginRight: index === 1 ? '-1.5rem' : 0,
+      zIndex: index === 1 ? 2 : 1,
+    }}
+  >
+    <div className="aspect-[2/3] w-full overflow-hidden rounded-md bg-[var(--theme-surface)]">
+      <SmartPoster afficheInitiale={film.poster} titre={film.title} objectFit="contain" className="h-full w-full object-contain" />
+    </div>
+  </button>
+))}
           </div>
           <div className="pointer-events-none absolute inset-0 -z-10" aria-hidden="true" style={{ background: 'linear-gradient(180deg, transparent 0%, transparent 48%, color-mix(in srgb, var(--theme-bg) 86%, transparent) 76%, var(--theme-bg) 100%)' }} />
           <div className="mx-auto w-full max-w-[900px]">
@@ -1440,7 +1441,7 @@ return (
                 style={{ borderColor: 'color-mix(in srgb, var(--theme-border) 55%, transparent)' }}
                 aria-label={'Ouvrir la fiche de ' + leadFilm.title}
               >
-                <div className="aspect-[2/3] overflow-hidden rounded-l-xl bg-[var(--theme-surface)]">
+                <div className="aspect-[2/3] overflow-hidden rounded-xl bg-[var(--theme-surface)]">
                   <SmartPoster afficheInitiale={leadFilm.poster} titre={leadFilm.title} objectFit="contain" className="w-full h-full object-contain" />
                 </div>
                 <div className="flex flex-col justify-between p-3 sm:p-5 min-w-0">

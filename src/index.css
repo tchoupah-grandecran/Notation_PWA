@@ -160,3 +160,13 @@ body {
   -webkit-mask: var(--cut) left / 51% 100% no-repeat, var(--cut-r) right / 51% 100% no-repeat;
   mask: var(--cut) left / 51% 100% no-repeat, var(--cut-r) right / 51% 100% no-repeat;
 }
+
+.poster-shadow {
+  filter: drop-shadow(0 2px 3px rgba(0,0,0,.28))
+          drop-shadow(0 14px 20px rgba(0,0,0,.36));
+}
+
+.poster-shadow-main {
+  filter: drop-shadow(0 4px 6px rgba(0,0,0,.32))
+          drop-shadow(0 24px 30px rgba(0,0,0,.48));
+}
