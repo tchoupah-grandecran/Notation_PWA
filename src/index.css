@@ -272,3 +272,8 @@ body {
   --holes: linear-gradient(90deg, transparent 3px, #000 3px 11px, transparent 0) left bottom / 14px 4px round no-repeat; }
 .ticket-stub { clip-path: inset(1px 0 1px 1px);
   --holes: linear-gradient(180deg, transparent 3px, #000 3px 11px, transparent 0) left top / 4px 14px no-repeat round; }
+
+.inline-search-input::placeholder {
+color: var(--theme-text-secondary);
+opacity: 1;
+}

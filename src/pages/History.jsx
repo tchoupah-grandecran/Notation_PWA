@@ -643,10 +643,10 @@ function InlineSearchBar({ isOpen, searchQuery, setSearchQuery, onOpen, onClose 
 
   const sharedPill = {
     height: '2.125rem',
-    backgroundColor: 'rgba(0,0,0,0.30)',
+    backgroundColor: 'color-mix(in srgb, var(--theme-surface) 80%, transparent)',
     backdropFilter: 'blur(12px)',
     WebkitBackdropFilter: 'blur(12px)',
-    border: `1px solid ${isOpen ? 'rgba(255,255,255,0.35)' : 'rgba(255,255,255,0.20)'}`,
+    border: `1px solid ${isOpen ? 'var(--theme-accent)' : 'var(--theme-border)'}`,
     transition: 'all 300ms cubic-bezier(0.4,0,0.2,1)',
   };
 
@@ -657,12 +657,12 @@ function InlineSearchBar({ isOpen, searchQuery, setSearchQuery, onOpen, onClose 
         onClick={onOpen}
         type="button"
         aria-label="Ouvrir la recherche"
-        className="flex-shrink-0 flex items-center justify-center active:scale-90 transition-transform"
+        className="flex-shrink-0 flex items-center justify-center active:scale-90 transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-accent)]"
         style={{
           ...sharedPill,
           width: '2.125rem',
           borderRadius: '50%',
-          color: 'rgba(255,255,255,0.9)',
+          color: 'var(--theme-text)',
         }}
       >
         <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -687,30 +687,30 @@ function InlineSearchBar({ isOpen, searchQuery, setSearchQuery, onOpen, onClose 
       <svg
         width="15" height="15"
         fill="none" stroke="currentColor" viewBox="0 0 24 24"
-        style={{ flexShrink: 0, color: 'rgba(255,255,255,0.9)' }}
+        style={{ flexShrink: 0, color: 'var(--theme-accent)' }}
       >
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
       </svg>
       <input
-  ref={inputRef}
-  type="text"
-  value={searchQuery}
-  onChange={(e) => setSearchQuery(e.target.value)}
-  aria-label="Rechercher un film, un genre, une note ou une séance"
-  placeholder="Film, genre, note…"
-  className="bg-transparent outline-none font-outfit text-xs flex-1 min-w-0 placeholder:!text-white/90 placeholder:!opacity-100"
-  style={{
-    color: 'rgba(255,255,255,0.9)',
-    WebkitTextFillColor: 'rgba(255,255,255,0.9)',
-    caretColor: '#fff',
-  }}
-/>
+        ref={inputRef}
+        type="text"
+        value={searchQuery}
+        onChange={(e) => setSearchQuery(e.target.value)}
+        aria-label="Rechercher un film, un genre, une note ou une séance"
+        placeholder="Film, genre, note…"
+        className="inline-search-input bg-transparent outline-none font-outfit text-xs flex-1 min-w-0"
+        style={{
+          color: 'var(--theme-text)',
+          WebkitTextFillColor: 'var(--theme-text)',
+          caretColor: 'var(--theme-accent)',
+        }}
+      />
       <button
         onClick={() => { setSearchQuery(''); onClose(); }}
         type="button"
         aria-label="Effacer la recherche et fermer"
-        className="flex-shrink-0 w-7 h-7 rounded-full flex items-center justify-center active:scale-90 transition-transform"
-        style={{ color: 'rgba(255,255,255,0.5)' }}
+        className="flex-shrink-0 w-7 h-7 rounded-full flex items-center justify-center active:scale-90 transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-accent)]"
+        style={{ color: 'var(--theme-text-secondary)' }}
       >
         <X size={13} strokeWidth={2.5} />
       </button>
