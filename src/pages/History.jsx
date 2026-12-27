@@ -73,7 +73,7 @@ if (isHero) {
             />
           </div>
 
-          <div className="ticket-stub flex flex-col items-center gap-3 rounded-xl border-t-2 border-dashed border-[var(--theme-border)] bg-[var(--theme-surface)] px-4 pb-4 pt-5 text-center">
+          <div className="ticket-stub flex flex-col items-center gap-3 rounded-xl bg-[var(--theme-surface)] px-4 pb-4 pt-5 text-center">
             <h3 className="font-galinoy text-[30px] italic leading-none [overflow-wrap:anywhere]">{film.titre}</h3>
             {film.genre && <p className="font-outfit text-[12px] text-[var(--theme-text-secondary)]">{film.genre}</p>}
             <div className="flex flex-wrap justify-center gap-1.5">

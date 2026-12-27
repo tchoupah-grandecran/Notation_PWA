@@ -174,22 +174,59 @@ body {
 .poster-shadow-soft { filter: drop-shadow(0 0 10px rgba(0,0,0,.26)); }
 
 .ticket-top,
-.ticket-stub { --notch: 12px; }
-
-.ticket-top {
-  aspect-ratio: 2 / 3;
-  -webkit-mask: radial-gradient(circle at 0 100%, transparent var(--notch), #000 calc(var(--notch) + .5px)) left / 51% 100% no-repeat,
-                radial-gradient(circle at 100% 100%, transparent var(--notch), #000 calc(var(--notch) + .5px)) right / 51% 100% no-repeat;
-  mask: radial-gradient(circle at 0 100%, transparent var(--notch), #000 calc(var(--notch) + .5px)) left / 51% 100% no-repeat,
-        radial-gradient(circle at 100% 100%, transparent var(--notch), #000 calc(var(--notch) + .5px)) right / 51% 100% no-repeat;
+.ticket-stub {
+  --notch: 12px;      /* encoches latérales */
+  --hole-w: 8px;      /* largeur d'un rectangle */
+  --hole-h: 3px;      /* demi-hauteur : 6px au total */
+  --step: 14px;       /* rectangle + espace */
 }
 
+.ticket-top    { aspect-ratio: 2 / 3; --edge: 100%; --side: bottom; }
+.ticket-stub   { --edge: 0%; --side: top; }
+
+.ticket-top,
 .ticket-stub {
-  -webkit-mask: radial-gradient(circle at 0 0, transparent var(--notch), #000 calc(var(--notch) + .5px)) left / 51% 100% no-repeat,
-                radial-gradient(circle at 100% 0, transparent var(--notch), #000 calc(var(--notch) + .5px)) right / 51% 100% no-repeat;
-  mask: radial-gradient(circle at 0 0, transparent var(--notch), #000 calc(var(--notch) + .5px)) left / 51% 100% no-repeat,
-        radial-gradient(circle at 100% 0, transparent var(--notch), #000 calc(var(--notch) + .5px)) right / 51% 100% no-repeat;
+  --holes: linear-gradient(90deg, transparent 3px, #000 3px calc(3px + var(--hole-w)), transparent 0)
+           left var(--side) / var(--step) var(--hole-h) round no-repeat;
+  --left: radial-gradient(circle at 0 var(--edge), #000 var(--notch), transparent calc(var(--notch) + .5px));
+  --right: radial-gradient(circle at 100% var(--edge), #000 var(--notch), transparent calc(var(--notch) + .5px));
+
+  -webkit-mask: linear-gradient(#000 0 0), var(--holes), var(--left), var(--right);
+  -webkit-mask-composite: source-out, source-over, source-over, source-over;
+  mask: linear-gradient(#000 0 0), var(--holes), var(--left), var(--right);
+  mask-composite: subtract, add, add, add;
 }
 
 /* évite les encoches à 75 % si SmartPoster a son propre ratio 2/3 */
 .ticket-posters .ticket-top [class*="aspect-"] { -webkit-mask: none; mask: none; }
+
+/* ── PATCH poster-shadows ──────────────────────────────────────
+   Le cadre porte l'ombre, son premier enfant (l'affiche) porte
+   les encoches : drop-shadow suit alors la découpe.
+   ─────────────────────────────────────────────────────────────── */
+.ticket-posters .aspect-\[2\/3\],
+.ticket-posters [style*="aspect-ratio: 2 / 3"] {
+  -webkit-mask: none;
+  mask: none;
+  background: transparent;
+  box-shadow: none;
+  filter: drop-shadow(0 0 9px rgba(0, 0, 0, .28));
+}
+
+.ticket-posters .aspect-\[2\/3\] > :first-child,
+.ticket-posters [style*="aspect-ratio: 2 / 3"] > :first-child {
+  --notch: clamp(7px, 2.2vw, 14px);
+  --cut: radial-gradient(circle at 0 75%, transparent var(--notch), #000 calc(var(--notch) + .5px));
+  --cut-r: radial-gradient(circle at 100% 75%, transparent var(--notch), #000 calc(var(--notch) + .5px));
+  -webkit-mask: var(--cut) left / 51% 100% no-repeat, var(--cut-r) right / 51% 100% no-repeat;
+  mask: var(--cut) left / 51% 100% no-repeat, var(--cut-r) right / 51% 100% no-repeat;
+}
+
+/* Évite que les parents coupent l'ombre */
+.ticket-posters .overflow-x-auto:has(.aspect-\[2\/3\]) {
+  padding: 12px;
+  margin: -12px;
+}
+.ticket-posters button.grid.overflow-hidden:has(.aspect-\[2\/3\]) {
+  overflow: visible;
+}
