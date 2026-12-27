@@ -1356,7 +1356,7 @@ return (
       )}
 
 {/* ================================================================
-          FILTER DRAWER (Timeline : accordéon + grille de mois)
+          FILTER DRAWER (Timeline : éditorial, sans boîtes imbriquées)
       ================================================================ */}
       {showFilter && (
         <ModalShell
@@ -1364,19 +1364,20 @@ return (
           labelledBy="dashboard-period-title"
           panelClassName="max-w-lg max-h-[82dvh] flex flex-col overflow-hidden p-0 pb-[env(safe-area-inset-bottom,0px)]"
         >
+          {/* En-tête épuré */}
           <div className="shrink-0">
             <div className="flex justify-center pt-3 pb-1">
-              <div className="h-[3.5px] w-9 rounded-full bg-[var(--theme-text)] opacity-20" />
+              <div className="h-[3.5px] w-9 rounded-full bg-[var(--theme-text)] opacity-15" />
             </div>
 
-            <div className="flex items-center justify-between px-5 pb-4 pt-1.5 sm:px-6">
+            <div className="flex items-end justify-between px-6 pb-5 pt-2">
               <div>
-                <p className="font-outfit text-[10px] font-semibold uppercase tracking-[0.18em] text-[var(--theme-text-secondary)] opacity-75">
+                <p className="font-outfit text-[10px] font-medium uppercase tracking-[0.2em] text-[var(--theme-text-secondary)]">
                   Explorer ton historique
                 </p>
                 <h3
                   id="dashboard-period-title"
-                  className="mt-0.5 font-galinoy text-3xl italic leading-none text-[var(--theme-text)]"
+                  className="mt-1 font-galinoy text-3xl italic leading-none text-[var(--theme-text)]"
                 >
                   Timeline
                 </h3>
@@ -1386,14 +1387,16 @@ return (
                 type="button"
                 onClick={() => setShowFilter(false)}
                 aria-label="Fermer la timeline"
-                className="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--theme-border)] bg-[color-mix(in_srgb,var(--theme-text)_6%,transparent)] text-[var(--theme-text-secondary)] transition hover:bg-[color-mix(in_srgb,var(--theme-text)_10%,transparent)] active:scale-95"
+                className="flex h-8 w-8 items-center justify-center rounded-full text-[var(--theme-text-secondary)] transition hover:bg-[color-mix(in_srgb,var(--theme-text)_8%,transparent)] hover:text-[var(--theme-text)] active:scale-95"
               >
-                <X size={16} strokeWidth={2} />
+                <X size={18} strokeWidth={1.75} />
               </button>
             </div>
           </div>
 
-          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-6 sm:px-6">
+          {/* Liste fluide séparée uniquement par des filets horizontaux */}
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 pb-8">
+            {/* Bilan global */}
             <button
               type="button"
               aria-pressed={dashView === 'all'}
@@ -1402,25 +1405,24 @@ return (
                 setDashValue('');
                 setShowFilter(false);
               }}
-              className={`mb-4 flex min-h-12 w-full items-center justify-between rounded-2xl border px-4 py-3 text-left transition active:scale-[0.99] ${
-                dashView === 'all'
-                  ? 'border-[var(--theme-accent)]/60 bg-[color-mix(in_srgb,var(--theme-accent)_12%,transparent)] text-[var(--theme-text)]'
-                  : 'border-[var(--theme-border)] bg-[color-mix(in_srgb,var(--theme-text)_4%,transparent)] text-[var(--theme-text-secondary)] hover:bg-[color-mix(in_srgb,var(--theme-text)_7%,transparent)] hover:text-[var(--theme-text)]'
-              }`}
+              className="group flex w-full items-baseline justify-between py-3.5 text-left transition active:opacity-75"
             >
-              <span className="font-outfit text-[14px] font-semibold">Bilan global</span>
               <span
-                className={`rounded-full px-2.5 py-0.5 font-outfit text-[11px] font-medium ${
+                className={`font-outfit text-[16px] transition-colors ${
                   dashView === 'all'
-                    ? 'bg-[var(--theme-accent)] text-[var(--theme-action-ink)]'
-                    : 'bg-[color-mix(in_srgb,var(--theme-text)_7%,transparent)] text-[var(--theme-text-secondary)]'
+                    ? 'font-semibold text-[var(--theme-accent)]'
+                    : 'font-medium text-[var(--theme-text)] group-hover:text-[var(--theme-accent)]'
                 }`}
               >
-                {historyData.length}
+                Bilan global
+              </span>
+              <span className="font-outfit text-[12px] tabular-nums text-[var(--theme-text-secondary)]">
+                {historyData.length} séance{historyData.length === 1 ? '' : 's'}
               </span>
             </button>
 
-            <div className="space-y-2.5">
+            {/* Années */}
+            <div className="divide-y divide-[var(--theme-border)]/45 border-t border-[var(--theme-border)]/45">
               {availableYears.map((year) => {
                 const months = availableMonthsRaw.filter((m) => m.startsWith(year));
                 const isExpanded = expandedYears.has(year);
@@ -1429,15 +1431,8 @@ return (
                 const yCount = yearCounts[year];
 
                 return (
-                  <div
-                    key={year}
-                    className={`overflow-hidden rounded-2xl border transition-colors ${
-                      isBranchActive
-                        ? 'border-[var(--theme-accent)]/50 bg-[color-mix(in_srgb,var(--theme-accent)_6%,transparent)]'
-                        : 'border-[var(--theme-border)] bg-[color-mix(in_srgb,var(--theme-text)_3%,transparent)]'
-                    }`}
-                  >
-                    <div className="flex items-stretch">
+                  <div key={year} className="py-1">
+                    <div className="flex items-center">
                       <button
                         type="button"
                         aria-pressed={isYearSelected}
@@ -1446,14 +1441,22 @@ return (
                           setDashValue(year);
                           setShowFilter(false);
                         }}
-                        className={`flex min-h-12 flex-1 items-center justify-between px-4 py-2.5 text-left transition hover:bg-[color-mix(in_srgb,var(--theme-text)_5%,transparent)] ${
-                          isYearSelected ? 'text-[var(--theme-accent)]' : 'text-[var(--theme-text)]'
-                        }`}
+                        className="group flex min-h-12 flex-1 items-baseline justify-between py-2.5 pr-3 text-left transition active:opacity-75"
                       >
-                        <span className="font-outfit text-[15px] font-semibold">{year}</span>
+                        <span
+                          className={`font-galinoy text-2xl italic leading-none transition-colors ${
+                            isYearSelected
+                              ? 'text-[var(--theme-accent)]'
+                              : isBranchActive
+                                ? 'text-[var(--theme-text)]'
+                                : 'text-[var(--theme-text)]/80 group-hover:text-[var(--theme-text)]'
+                          }`}
+                        >
+                          {year}
+                        </span>
                         {typeof yCount === 'number' && (
-                          <span className="mr-2 font-outfit text-[11px] text-[var(--theme-text-secondary)]">
-                            {yCount} séance{yCount === 1 ? '' : 's'}
+                          <span className="font-outfit text-[11px] tabular-nums text-[var(--theme-text-secondary)]">
+                            {yCount}
                           </span>
                         )}
                       </button>
@@ -1463,7 +1466,9 @@ return (
                           type="button"
                           aria-expanded={isExpanded}
                           aria-label={
-                            isExpanded ? `Masquer les mois de ${year}` : `Afficher les mois de ${year}`
+                            isExpanded
+                              ? `Masquer les mois de ${year}`
+                              : `Afficher les mois de ${year}`
                           }
                           onClick={() =>
                             setExpandedYears((prev) => {
@@ -1473,10 +1478,11 @@ return (
                               return next;
                             })
                           }
-                          className="flex w-12 shrink-0 items-center justify-center border-l border-[var(--theme-border)]/60 text-[var(--theme-text-secondary)] transition hover:bg-[color-mix(in_srgb,var(--theme-text)_6%,transparent)] hover:text-[var(--theme-text)]"
+                          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[var(--theme-text-secondary)] transition hover:bg-[color-mix(in_srgb,var(--theme-text)_7%,transparent)] hover:text-[var(--theme-text)]"
                         >
                           <ChevronDown
                             size={16}
+                            strokeWidth={1.75}
                             className={`transition-transform duration-200 ${
                               isExpanded ? 'rotate-180' : ''
                             }`}
@@ -1485,8 +1491,9 @@ return (
                       )}
                     </div>
 
+                    {/* Grille de mois sans bordures */}
                     {isExpanded && months.length > 0 && (
-                      <div className="grid grid-cols-3 gap-1.5 border-t border-[var(--theme-border)]/50 px-3 py-3">
+                      <div className="grid grid-cols-3 gap-x-2 gap-y-1 pb-3 pt-1">
                         {months.map((m) => {
                           const isMonthSelected = dashView === 'month' && dashValue === m;
                           const mCount = monthCounts[m];
@@ -1503,19 +1510,19 @@ return (
                                 setDashValue(m);
                                 setShowFilter(false);
                               }}
-                              className={`flex min-h-10 items-center justify-between rounded-xl border px-2.5 py-1.5 text-left font-outfit text-[12px] transition active:scale-[0.97] ${
+                              className={`flex min-h-9 items-baseline justify-between gap-1 rounded-full px-3 py-1.5 text-left font-outfit text-[13px] transition active:scale-[0.97] ${
                                 isMonthSelected
-                                  ? 'border-[var(--theme-accent)] bg-[var(--theme-accent)] font-semibold text-[var(--theme-action-ink)]'
-                                  : 'border-[var(--theme-border)]/70 bg-[var(--theme-surface)]/60 font-medium text-[var(--theme-text)] hover:border-[var(--theme-accent)]/40 hover:bg-[color-mix(in_srgb,var(--theme-text)_6%,transparent)]'
+                                  ? 'bg-[var(--theme-accent)] font-semibold text-[var(--theme-action-ink)]'
+                                  : 'font-normal text-[var(--theme-text)]/80 hover:bg-[color-mix(in_srgb,var(--theme-text)_6%,transparent)] hover:text-[var(--theme-text)]'
                               }`}
                             >
                               <span className="truncate">{label}</span>
                               {typeof mCount === 'number' && (
                                 <span
-                                  className={`ml-1 text-[10px] ${
+                                  className={`shrink-0 text-[10px] tabular-nums ${
                                     isMonthSelected
-                                      ? 'opacity-85'
-                                      : 'text-[var(--theme-text-secondary)]'
+                                      ? 'opacity-80'
+                                      : 'text-[var(--theme-text-secondary)] opacity-75'
                                   }`}
                                 >
                                   {mCount}
