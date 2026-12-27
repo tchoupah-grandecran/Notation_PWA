@@ -219,11 +219,14 @@ function PosterGridCard({ film, onClick, repeatCount = 0 }) {
             <ChubbyHeart className="h-3.5 w-3.5 text-[#F07A64]" /> Coup de cœur
           </span>
         )}
-        {repeatCount > 1 && (
-          <span className="absolute -right-1 -top-1 z-10 inline-flex items-center rounded-full bg-black/85 px-2 py-0.5 font-outfit text-[11px] font-semibold tabular-nums text-white ring-2 ring-[var(--theme-bg)]">
-            x{repeatCount}
-          </span>
-        )}
+{repeatCount > 1 && (
+  <span
+    style={{ backgroundImage: 'var(--theme-accent-gradient)' }}
+    className="absolute -right-1 -top-1 z-10 inline-flex items-center rounded-full px-2 py-0.5 font-outfit text-[11px] font-bold tabular-nums text-[var(--theme-accent-ink)] shadow-sm ring-2 ring-[var(--theme-bg)]"
+  >
+    x{repeatCount}
+  </span>
+)}
         {film.note && (
           <span className="absolute bottom-2 left-2 rounded-sm bg-black/70 px-1.5 py-1 font-outfit text-[11px] font-semibold tabular-nums text-white">
             {String(film.note).replace('.', ',')}
