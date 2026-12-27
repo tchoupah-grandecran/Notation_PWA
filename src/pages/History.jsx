@@ -51,7 +51,7 @@ function FeatureCard({ film, onClick, onAddPoster, isUploadingPoster, tmdbLookup
 
   if (isHero) {
     const titleLength = String(film.titre || '').length;
-    const titleSize = titleLength > 45 ? 'text-[16px]' : titleLength > 20 ? 'text-[20px]' : 'text-[26px]';
+    const titleSize = titleLength > 45 ? 'text-[14px]' : titleLength > 20 ? 'text-[16px]' : 'text-[22px]';
 
     return (
       <div className="px-5 pt-2 pb-8">
@@ -77,9 +77,9 @@ function FeatureCard({ film, onClick, onAddPoster, isUploadingPoster, tmdbLookup
             </div>
           </div>
 
-          <div className="ticket-shadow relative z-10 -ml-[6%] mt-14 w-[44%] rotate-3">
+          <div className="ticket-shadow relative z-10 -ml-[11%] mt-14 w-[48%] rotate-3">
             <div className="ticket-stub flex min-h-[260px] flex-col items-start gap-2.5 rounded-r-xl bg-[var(--theme-surface)] py-4 pl-5 pr-3">
-              <h3 className={`line-clamp-3 w-full break-words font-galinoy italic leading-[1.02] ${titleSize}`}>{film.titre}</h3>
+              <h3 className={`line-clamp-3 w-full break-words font-galinoy italic leading-[1.12] ${titleSize}`}>{film.titre}</h3>
               {film.genre && <p className="font-outfit text-[11px] text-[var(--theme-text-secondary)]">{film.genre}</p>}
               <div className="flex flex-wrap gap-1">
                 {isMarked(film.coupDeCoeur) && <FavoriPill />}
