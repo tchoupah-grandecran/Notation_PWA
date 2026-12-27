@@ -1194,16 +1194,36 @@ export function Dashboard({
     computeMetrics(view, value, historyData, pricing, scale)
   );
 
-  const PLURAL_GENRE_EXCEPTIONS = {
-  'comédie noire': 'comédies noires',
-  'science fiction': 'sciences-fictions',
+const PLURAL_GENRE_EXCEPTIONS = {
+  'action': "films d'action",
+  'animation': "films d'animation",
+  'aventure': "films d'aventure",
   'biopic': 'biopics',
-  'musical': 'musicals',
+  'cinéma': 'films sur le cinéma',
+  'comédie': 'comédies',
+  'comédie noire': 'comédies noires',
+  'crime': 'films criminels',
+  'documentaire': 'documentaires',
+  'drame': 'drames',
+  'familial': 'films familiaux',
+  'fantastique': 'films fantastiques',
+  'histoire': 'films historiques',
+  'historique': 'films historiques',
+  'musical': 'films musicaux',
+  'musique': 'films musicaux',
+  'mystère': 'films de mystère',
+  'policier': 'policiers',
+  'romance': 'romances',
+  'satire': 'satires',
+  'science fiction': 'films de science-fiction',
+  'science-fiction': 'films de science-fiction',
+  'société': 'films de société',
+  'thriller': 'thrillers',
 };
 
 const pluralizeGenre = (name = '') => {
   const trimmed = name.trim();
-  if (!trimmed) return '';
+  if (!trimmed) return 'films';
   const lower = trimmed.toLowerCase();
   if (PLURAL_GENRE_EXCEPTIONS[lower]) {
     return PLURAL_GENRE_EXCEPTIONS[lower];
@@ -1542,8 +1562,8 @@ return (
 {genre.films[0] && (
   <p className="font-outfit text-[11px] leading-relaxed opacity-60 mt-2">
     {genre.films.length > 1
-      ? `« ${genre.films[0].title} » a fait partie des ${pluralizeGenre(genre.name)} qui ont ponctué la période.`
-      : `Parmi les ${pluralizeGenre(genre.name)}, tu as vu « ${genre.films[0].title} ».`}
+      ? `${genre.films[0].title} a fait partie des ${pluralizeGenre(genre.name)} qui ont ponctué la période.`
+      : `Parmi les ${pluralizeGenre(genre.name)}, tu as vu ${genre.films[0].title}.`}
   </p>
                     )}
                   </article>
