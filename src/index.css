@@ -170,3 +170,26 @@ body {
   filter: drop-shadow(0 4px 6px rgba(0,0,0,.32))
           drop-shadow(0 24px 30px rgba(0,0,0,.48));
 }
+
+.poster-shadow-soft { filter: drop-shadow(0 0 10px rgba(0,0,0,.26)); }
+
+.ticket-top,
+.ticket-stub { --notch: 12px; }
+
+.ticket-top {
+  aspect-ratio: 2 / 3;
+  -webkit-mask: radial-gradient(circle at 0 100%, transparent var(--notch), #000 calc(var(--notch) + .5px)) left / 51% 100% no-repeat,
+                radial-gradient(circle at 100% 100%, transparent var(--notch), #000 calc(var(--notch) + .5px)) right / 51% 100% no-repeat;
+  mask: radial-gradient(circle at 0 100%, transparent var(--notch), #000 calc(var(--notch) + .5px)) left / 51% 100% no-repeat,
+        radial-gradient(circle at 100% 100%, transparent var(--notch), #000 calc(var(--notch) + .5px)) right / 51% 100% no-repeat;
+}
+
+.ticket-stub {
+  -webkit-mask: radial-gradient(circle at 0 0, transparent var(--notch), #000 calc(var(--notch) + .5px)) left / 51% 100% no-repeat,
+                radial-gradient(circle at 100% 0, transparent var(--notch), #000 calc(var(--notch) + .5px)) right / 51% 100% no-repeat;
+  mask: radial-gradient(circle at 0 0, transparent var(--notch), #000 calc(var(--notch) + .5px)) left / 51% 100% no-repeat,
+        radial-gradient(circle at 100% 0, transparent var(--notch), #000 calc(var(--notch) + .5px)) right / 51% 100% no-repeat;
+}
+
+/* évite les encoches à 75 % si SmartPoster a son propre ratio 2/3 */
+.ticket-posters .ticket-top [class*="aspect-"] { -webkit-mask: none; mask: none; }

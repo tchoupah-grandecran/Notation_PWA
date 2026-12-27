@@ -49,52 +49,52 @@ const PAGE_PADDING_TOP = 'calc(var(--header-page-offset, calc(var(--header-total
 function FeatureCard({ film, onClick, onAddPoster, isUploadingPoster, tmdbLookupStatus, repeatCount = 0, isHero = false }) {
   const noteDisplay = film.note ? String(film.note).replace(',', '.') : null;
 
-  if (isHero) {
-    return (
-      <div
-        onClick={onClick}
-        onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onClick(); } }}
-        role="button"
-        tabIndex={0}
-        aria-label={`${film.titre || 'Film'}${film.note ? `, note ${film.note}` : ''}${film.coupDeCoeur ? ', coup de cœur' : ''}${repeatCount > 1 ? `, vu ${repeatCount} fois` : ''}`}
-        className="mx-0 mb-6 grid grid-cols-2 overflow-hidden rounded-md text-left cursor-pointer active:scale-[0.995] transition-transform duration-300 group"
-      >
-        <div className="relative aspect-[2/3] min-w-0 overflow-hidden rounded-md bg-[var(--theme-bg)]">
-          <SmartPoster
-            afficheInitiale={film.affiche}
-            titre={film.titre}
-            onMissingPosterClick={onAddPoster}
-            isUploadingPoster={isUploadingPoster}
-            disableTmdbFallback
-            tmdbLookupStatus={tmdbLookupStatus}
-            className="h-full w-full object-contain transition-transform duration-500 group-hover:scale-[1.02]"
-          />
-        </div>
-        <div className="flex min-w-0 flex-col gap-3 rounded-md bg-[var(--theme-surface)] p-3.5 sm:p-5">
-          <div className="flex min-w-0 items-center justify-between gap-2">
-            {film.numero && <span className="font-outfit text-[10px] font-semibold tabular-nums text-[var(--theme-text-secondary)]">#{film.numero}</span>}
-            {isMarked(film.capucine) && <CapucinePill compact />}
+if (isHero) {
+  return (
+    <div className="px-5 pt-2 pb-8">
+      <div className="poster-shadow-soft mx-auto w-[min(68vw,270px)] -rotate-2">
+        <div
+          onClick={onClick}
+          onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onClick(); } }}
+          role="button"
+          tabIndex={0}
+          aria-label={`${film.titre || 'Film'}${film.note ? `, note ${film.note}` : ''}${isMarked(film.coupDeCoeur) ? ', coup de cœur' : ''}${repeatCount > 1 ? `, vu ${repeatCount} fois` : ''}`}
+          className="cursor-pointer transition-transform active:scale-[0.98]"
+        >
+          <div className="ticket-top relative overflow-hidden rounded-xl bg-[var(--theme-surface)]">
+            <SmartPoster
+              afficheInitiale={film.affiche}
+              titre={film.titre}
+              onMissingPosterClick={onAddPoster}
+              isUploadingPoster={isUploadingPoster}
+              disableTmdbFallback
+              tmdbLookupStatus={tmdbLookupStatus}
+              className="h-full w-full object-cover"
+            />
           </div>
 
-          <div className="flex flex-wrap gap-1.5">
-            {isMarked(film.coupDeCoeur) && <FavoriPill />}
-            {repeatCount > 1 && <span className="film-pill border border-[var(--theme-border)] bg-[var(--theme-bg)] font-outfit text-[10px] font-semibold text-[var(--theme-text-secondary)]">Vu {repeatCount} fois</span>}
-          </div>
-
-          <div className="min-w-0">
-            {film.genre && <p className="mb-1.5 truncate font-outfit text-[11px] font-medium text-[var(--theme-text-secondary)]">{film.genre}</p>}
-            <h3 className="font-galinoy text-[22px] italic leading-[0.95] text-[var(--theme-text)] [overflow-wrap:anywhere]">{film.titre}</h3>
-            <ImaxTag salle={film.salle} compact />
-          </div>
-
-          <div className="mt-auto flex min-w-0 items-end justify-between gap-2 border-t border-[var(--theme-border)]/70 pt-2.5">
-            {film.date && <span className="min-w-0 truncate font-outfit text-[10px] tabular-nums text-[var(--theme-text-secondary)]">{film.date}</span>}
-            {noteDisplay && <span className="shrink-0 font-galinoy text-[23px] italic leading-none text-[var(--theme-accent)]">{noteDisplay}</span>}
+          <div className="ticket-stub flex flex-col items-center gap-3 rounded-xl border-t-2 border-dashed border-[var(--theme-border)] bg-[var(--theme-surface)] px-4 pb-4 pt-5 text-center">
+            <h3 className="font-galinoy text-[30px] italic leading-none [overflow-wrap:anywhere]">{film.titre}</h3>
+            {film.genre && <p className="font-outfit text-[12px] text-[var(--theme-text-secondary)]">{film.genre}</p>}
+            <div className="flex flex-wrap justify-center gap-1.5">
+              {isMarked(film.coupDeCoeur) && <FavoriPill />}
+              {isMarked(film.capucine) && <CapucinePill compact />}
+              {repeatCount > 1 && <span className="film-pill border border-[var(--theme-border)]">Vu {repeatCount} fois</span>}
+              <ImaxTag salle={film.salle} compact />
+            </div>
+            <div className="flex w-full items-end justify-between gap-3 text-left font-outfit text-[11px] tabular-nums text-[var(--theme-text-secondary)]">
+              <div>
+                <p>{film.date}</p>
+                {film.numero && <p>N° {film.numero}</p>}
+              </div>
+              {noteDisplay && <span className="font-galinoy text-[34px] italic leading-none text-[var(--theme-accent)]">{noteDisplay.replace('.', ',')}</span>}
+            </div>
           </div>
         </div>
       </div>
-    );
-  }
+    </div>
+  );
+}
 
   return (
     <div
