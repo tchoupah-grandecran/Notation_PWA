@@ -141,7 +141,17 @@ function CommunityHeaderActions({ activeSubTab, onSelectSubTab, onOpenShare, use
 
   return (
     <div className="flex h-[34px] items-center gap-1.5">
-      <div role="tablist" aria-label="Sections de la communauté" onKeyDown={handleKeys} className="flex h-[34px] items-center rounded-full border border-white/20 bg-black/25 p-px text-white/85 backdrop-blur-md">
+      <div
+        role="tablist"
+        aria-label="Sections de la communauté"
+        onKeyDown={handleKeys}
+        className="flex h-[34px] items-center rounded-full border p-px backdrop-blur-md"
+        style={{
+          background: 'color-mix(in srgb, var(--theme-surface) 80%, transparent)',
+          borderColor: 'var(--theme-border)',
+          color: 'var(--theme-text)',
+        }}
+      >
         {SUB_TABS.map(({ id, label, Icon }) => {
           const isActive = activeSubTab === id;
           return (
@@ -158,8 +168,8 @@ function CommunityHeaderActions({ activeSubTab, onSelectSubTab, onOpenShare, use
               onClick={() => onSelectSubTab(id)}
               className="relative flex h-[30px] w-[30px] items-center justify-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-accent)]"
               style={{
-                background: isActive ? 'color-mix(in srgb, var(--theme-text) 15%, transparent)' : 'transparent',
-                color: isActive ? 'var(--theme-text)' : 'color-mix(in srgb, var(--theme-text) 62%, transparent)',
+                background: isActive ? 'var(--theme-accent-muted)' : 'transparent',
+                color: isActive ? 'var(--theme-accent)' : 'var(--theme-text-secondary)',
               }}
             >
               <Icon size={15} aria-hidden="true" />
