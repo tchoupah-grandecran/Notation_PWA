@@ -81,13 +81,13 @@ const monthNames = [
 const formatPeriodLabel = (view, value) => {
   if (view === 'year') {
     const currentYear = String(new Date().getFullYear());
-    return String(value) === currentYear ? String(value) + ' · en cours' : value;
+    return String(value) === currentYear ? String(value) + ' (en cours)' : value;
   }
   if (view === 'month') {
     const [y, m] = value.split('-');
     const label = monthNames[parseInt(m, 10) - 1] + ' ' + y;
     const currentMonth = String(new Date().getFullYear()) + '-' + String(new Date().getMonth() + 1).padStart(2, '0');
-    return value === currentMonth ? label + ' · en cours' : label;
+    return value === currentMonth ? label + ' (en cours)' : label;
   }
   return 'Bilan Global';
 };
@@ -1382,8 +1382,8 @@ return (
           </div>
           <div className="pointer-events-none absolute inset-0 -z-10" aria-hidden="true" style={{ background: 'linear-gradient(180deg, transparent 0%, transparent 48%, color-mix(in srgb, var(--theme-bg) 86%, transparent) 76%, var(--theme-bg) 100%)' }} />
           <div className="mx-auto w-full max-w-[900px]">
-            <p className="font-outfit text-[12px] text-[var(--theme-accent)]">Bilan · {dashView === 'all' ? 'depuis le début' : 'période choisie'}</p>
-            <h1 className="font-galinoy italic text-[clamp(42px,11vw,70px)] leading-[.86] mt-2">{dashView === 'all' ? 'Une vie de cinéma' : periodLabel}</h1>
+            <p className="font-outfit text-[12px] text-[var(--theme-accent)]">Bilan</p>
+            <h1 className="font-galinoy italic text-[clamp(42px,11vw,70px)] leading-[.86] mt-2">{dashView === 'all' ? 'Depuis le début' : periodLabel}</h1>
             <p className="font-outfit text-[14px] leading-relaxed mt-4 max-w-[460px] opacity-75">
               {dashView === 'all'
                 ? 'Des films vus une fois, d’autres retrouvés. Ton histoire, racontée par les affiches et les moments qui reviennent.'
@@ -1418,12 +1418,12 @@ return (
           <div className="flex items-end justify-between gap-4 mb-5">
             <div>
               <p className="font-outfit text-[12px] text-[var(--theme-accent)]">Les films qui restent</p>
-          <h2 className="font-galinoy italic text-[32px] leading-none mt-1">{favoriteFilmEntries.length ? 'Ceux qui restent avec toi' : 'Quelques affiches de la période'}</h2>
-          <p className="font-outfit text-[12px] leading-relaxed opacity-55 mt-2">{favoriteFilmEntries.length ? 'Parmi les films qui ont compté, quelques-uns reviennent ici. Leurs affiches racontent mieux la période que n’importe quel classement.' : 'Une petite traversée des films vus pendant cette période.'}</p>
+          <h2 className="font-galinoy italic text-[32px] leading-none mt-1">{favoriteFilmEntries.length ? 'Ils ont laissé une trace' : 'Tu as aimé ces films'}</h2>
+          <p className="font-outfit text-[12px] leading-relaxed opacity-55 mt-2">{favoriteFilmEntries.length ? 'Parmi les films qui ont compté, retrouves-en quelques uns ici. Cela vaut tous les classements du monde.' : 'Une petite traversée des films vus pendant cette période.'}</p>
             </div>
             <div className="text-right flex-shrink-0 px-3 py-2 border rounded-xl" style={{ borderColor: 'color-mix(in srgb, var(--theme-accent) 28%, var(--theme-border))', background: 'color-mix(in srgb, var(--theme-accent) 7%, transparent)' }}>
               <p className="font-galinoy italic text-[32px] leading-none" style={{ color: 'var(--theme-accent)' }}>{avgNote === null ? '—' : avgNote.toFixed(1).replace('.', ',')}</p>
-              <p className="font-outfit text-[10px] opacity-55 mt-1">/{scale} · moyenne de {notes.length} notes</p>
+              <p className="font-outfit text-[10px] opacity-55 mt-1">/{scale} · moyenne sur {notes.length} notes</p>
             </div>
           </div>
 
@@ -1441,7 +1441,7 @@ return (
                 </div>
                 <div className="flex flex-col justify-between p-3 sm:p-5 min-w-0">
                   <div>
-                    <p className="font-outfit text-[11px] text-[var(--theme-accent)]">{leadFilm.anyFavorite ? 'Un film que tu as gardé près de toi' : leadFilmLabel}</p>
+                    <p className="font-outfit text-[11px] text-[var(--theme-accent)]">{leadFilm.anyFavorite ? 'Ce film a particulièrement retenu ton attention' : leadFilmLabel}</p>
                     <h3 className="font-galinoy italic text-[clamp(20px,5.5vw,36px)] leading-[.96] mt-2 line-clamp-4">{leadFilm.title}</h3>
                     <p className="font-outfit text-[11px] leading-snug opacity-55 mt-3">{(leadFilm.latestRatedSession?.genres || leadFilm.latestSession?.genres || []).slice(0, 2).join(' · ') || 'Film de la période'}</p>
                   </div>
@@ -1476,11 +1476,11 @@ return (
 
         </section>
 
-        <section className="max-w-[980px] mx-auto mt-14">
+<section className="max-w-[980px] mx-auto mt-14">
           <div className="border-t pt-7" style={{ borderColor: 'color-mix(in srgb, var(--theme-border) 55%, transparent)' }}>
             <p className="font-outfit text-[12px] text-[var(--theme-accent)]">Le programme</p>
             <h2 className="font-galinoy italic text-[clamp(34px,8vw,52px)] leading-[.9] mt-2">Les genres qui donnent le ton</h2>
-            <p className="font-outfit text-[13px] leading-relaxed opacity-60 mt-3 max-w-[540px]">Trois fils traversent ton journal. Le premier revient souvent; les deux autres changent la couleur de la saison.</p>
+            <p className="font-outfit text-[13px] leading-relaxed opacity-60 mt-3 max-w-[540px]">Trois fils traversent ton journal. Le premier revient souvent ; les deux autres changent la couleur de la saison.</p>
           </div>
 
           {genreSelections.length ? (
@@ -1498,12 +1498,30 @@ return (
               </article>}
 
               {genreSelections.length > 1 && <div className="grid grid-cols-2 gap-4 sm:gap-7 mt-5">
-                {genreSelections.slice(1).map((genre, index) => <article key={genre.name} className="min-w-0">
-                  {genre.films[0] && <button type="button" onClick={() => setSelectedFilm(genre.films[0].latestRatedSession || genre.films[0].latestSession)} aria-label={'Ouvrir la fiche de ' + genre.films[0].title} className="block w-full overflow-hidden rounded-md bg-[var(--theme-surface)]" style={{ aspectRatio: '2 / 3' }}><SmartPoster afficheInitiale={genre.films[0].poster} titre={genre.films[0].title} objectFit="contain" className="h-full w-full object-contain" /></button>}
-                  <p className="font-galinoy italic text-[clamp(29px,7vw,42px)] leading-[.9] mt-3">{genre.name}</p>
-                  <p className="font-outfit text-[11px] opacity-50 mt-1">0{index + 2} · {genre.count} occurrences</p>
-                  {genre.films[0] && <p className="font-outfit text-[11px] leading-relaxed opacity-60 mt-2">{genre.films[0].title}{genre.films.length > 1 ? ' et d’autres histoires du même ton.' : ' dans ton journal.'}</p>}
-                </article>)}
+                {genreSelections.slice(1).map((genre, index) => (
+                  <article key={genre.name} className="min-w-0">
+                    {genre.films[0] && (
+                      <button
+                        type="button"
+                        onClick={() => setSelectedFilm(genre.films[0].latestRatedSession || genre.films[0].latestSession)}
+                        aria-label={'Ouvrir la fiche de ' + genre.films[0].title}
+                        className="block w-full overflow-hidden rounded-md bg-[var(--theme-surface)]"
+                        style={{ aspectRatio: '2 / 3' }}
+                      >
+                        <SmartPoster afficheInitiale={genre.films[0].poster} titre={genre.films[0].title} objectFit="contain" className="h-full w-full object-contain" />
+                      </button>
+                    )}
+                    <p className="font-galinoy italic text-[clamp(29px,7vw,42px)] leading-[.9] mt-3">{genre.name}</p>
+                    <p className="font-outfit text-[11px] opacity-50 mt-1">0{index + 2} · {genre.count} occurrences</p>
+                    {genre.films[0] && (
+                      <p className="font-outfit text-[11px] leading-relaxed opacity-60 mt-2">
+                        {genre.films.length > 1
+                          ? `${genre.films[0].title} a fait partie des ${genre.name.toLowerCase()} qui ont ponctué la période.`
+                          : `Parmi les ${genre.name.toLowerCase()}, tu as vu ${genre.films[0].title}.`}
+                      </p>
+                    )}
+                  </article>
+                ))}
               </div>}
             </div>
           ) : <p className="font-outfit text-[13px] opacity-55 mt-6">Aucun genre n’est encore renseigné.</p>}
@@ -1513,7 +1531,7 @@ return (
               <div>
                 <p className="font-outfit text-[12px] text-[var(--theme-accent)]">La langue des films</p>
                 <h3 className="font-galinoy italic text-[clamp(32px,8vw,48px)] leading-[.9] mt-2">Les voix originales</h3>
-                {metric.languageCount ? <p className="font-outfit text-[13px] leading-relaxed opacity-65 mt-3">Sur {metric.languageCount} séances où la langue est connue, {metric.voCount} t’ont fait entendre le film dans sa langue d’origine.</p> : <p className="font-outfit text-[13px] opacity-55 mt-3">La langue n’est pas renseignée pour cette période.</p>}
+                {metric.languageCount ? <p className="font-outfit text-[13px] leading-relaxed opacity-65 mt-3">Sur {metric.languageCount} séances, {metric.voCount} t’ont fait entendre le film en langue originale.</p> : <p className="font-outfit text-[13px] opacity-55 mt-3">La langue n’est pas renseignée pour cette période.</p>}
                 {metric.languageCount > 0 && <div className="flex items-baseline gap-5 mt-5"><div><span className="font-galinoy italic text-[clamp(38px,9vw,58px)] leading-none text-[var(--theme-accent)]">{metric.voPct}%</span><p className="font-outfit text-[11px] opacity-55 mt-1">VO · {metric.voCount}</p></div><div className="h-10 w-px bg-[var(--theme-border)]/60"/><div><span className="font-galinoy italic text-[clamp(28px,7vw,42px)] leading-none">{metric.vfPct}%</span><p className="font-outfit text-[11px] opacity-55 mt-1">VF · {metric.vfCount}</p></div></div>}
               </div>
               <div className="sm:pt-1">
@@ -1534,10 +1552,9 @@ return (
             <div>
               <p className="font-outfit text-[11px] opacity-50">Le rendez-vous qui revient</p>
               <h3 className="font-galinoy italic text-[clamp(25px,6.2vw,40px)] leading-[.96] mt-2">{rhythmNarrative}</h3>
-              <p className="font-outfit text-[12px] leading-relaxed opacity-55 mt-3">Un rythme dessiné par les séances datées et les horaires renseignés, avec le film qui s’en approche le plus.</p>
               {rhythmFilm && <button type="button" onClick={() => setSelectedFilm(rhythmFilm.latestRatedSession || rhythmFilm.latestSession)} className="mt-4 flex items-center gap-3 text-left" aria-label={'Ouvrir la fiche de ' + rhythmFilm.title}>
                 <span className="h-px w-7 bg-[var(--theme-accent)]" />
-                <span><span className="block font-galinoy italic text-[19px] leading-none">{rhythmFilm.title}</span><span className="block font-outfit text-[10px] opacity-50 mt-1">Une séance qui lui ressemble</span></span>
+                <span><span className="block font-galinoy italic text-[19px] leading-none">{rhythmFilm.title}</span></span>
               </button>}
             </div>
             {rhythmFilm?.poster && <button type="button" onClick={() => setSelectedFilm(rhythmFilm.latestRatedSession || rhythmFilm.latestSession)} aria-label={'Ouvrir la fiche de ' + rhythmFilm.title} className="block w-full overflow-hidden rounded-md bg-[var(--theme-surface)] shadow-[0_10px_28px_rgba(0,0,0,.14)]" style={{ aspectRatio: '2 / 3' }}><SmartPoster afficheInitiale={rhythmFilm.poster} titre={rhythmFilm.title} objectFit="contain" className="h-full w-full object-contain" /></button>}
