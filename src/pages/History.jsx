@@ -49,52 +49,57 @@ const PAGE_PADDING_TOP = 'calc(var(--header-page-offset, calc(var(--header-total
 function FeatureCard({ film, onClick, onAddPoster, isUploadingPoster, tmdbLookupStatus, repeatCount = 0, isHero = false }) {
   const noteDisplay = film.note ? String(film.note).replace(',', '.') : null;
 
-if (isHero) {
-  return (
-    <div className="px-5 pt-2 pb-8">
-      <div className="poster-shadow-soft mx-auto w-[min(68vw,270px)] -rotate-2">
+  if (isHero) {
+    const titleLength = String(film.titre || '').length;
+    const titleSize = titleLength > 45 ? 'text-[16px]' : titleLength > 20 ? 'text-[20px]' : 'text-[26px]';
+
+    return (
+      <div className="px-5 pt-2 pb-8">
         <div
           onClick={onClick}
           onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onClick(); } }}
           role="button"
           tabIndex={0}
           aria-label={`${film.titre || 'Film'}${film.note ? `, note ${film.note}` : ''}${isMarked(film.coupDeCoeur) ? ', coup de cœur' : ''}${repeatCount > 1 ? `, vu ${repeatCount} fois` : ''}`}
-          className="cursor-pointer transition-transform active:scale-[0.98]"
+          className="mx-auto flex max-w-[380px] cursor-pointer items-start transition-transform active:scale-[0.98]"
         >
-          <div className="ticket-top relative overflow-hidden rounded-xl bg-[var(--theme-surface)]">
-            <SmartPoster
-              afficheInitiale={film.affiche}
-              titre={film.titre}
-              onMissingPosterClick={onAddPoster}
-              isUploadingPoster={isUploadingPoster}
-              disableTmdbFallback
-              tmdbLookupStatus={tmdbLookupStatus}
-              className="h-full w-full object-cover"
-            />
+          <div className="ticket-shadow w-[62%] shrink-0 -rotate-3">
+            <div className="ticket-top relative overflow-hidden rounded-t-xl bg-[var(--theme-surface)]">
+              <SmartPoster
+                afficheInitiale={film.affiche}
+                titre={film.titre}
+                onMissingPosterClick={onAddPoster}
+                isUploadingPoster={isUploadingPoster}
+                disableTmdbFallback
+                tmdbLookupStatus={tmdbLookupStatus}
+                className="h-full w-full object-cover"
+              />
+            </div>
           </div>
 
-          <div className="ticket-stub flex flex-col items-center gap-3 rounded-xl bg-[var(--theme-surface)] px-4 pb-4 pt-5 text-center">
-            <h3 className="font-galinoy text-[30px] italic leading-none [overflow-wrap:anywhere]">{film.titre}</h3>
-            {film.genre && <p className="font-outfit text-[12px] text-[var(--theme-text-secondary)]">{film.genre}</p>}
-            <div className="flex flex-wrap justify-center gap-1.5">
-              {isMarked(film.coupDeCoeur) && <FavoriPill />}
-              {isMarked(film.capucine) && <CapucinePill compact />}
-              {repeatCount > 1 && <span className="film-pill border border-[var(--theme-border)]">Vu {repeatCount} fois</span>}
-              <ImaxTag salle={film.salle} compact />
-            </div>
-            <div className="flex w-full items-end justify-between gap-3 text-left font-outfit text-[11px] tabular-nums text-[var(--theme-text-secondary)]">
-              <div>
-                <p>{film.date}</p>
-                {film.numero && <p>N° {film.numero}</p>}
+          <div className="ticket-shadow relative z-10 -ml-[6%] mt-14 w-[44%] rotate-3">
+            <div className="ticket-stub flex min-h-[260px] flex-col items-start gap-2.5 rounded-r-xl bg-[var(--theme-surface)] py-4 pl-5 pr-3">
+              <h3 className={`line-clamp-3 w-full break-words font-galinoy italic leading-[1.02] ${titleSize}`}>{film.titre}</h3>
+              {film.genre && <p className="font-outfit text-[11px] text-[var(--theme-text-secondary)]">{film.genre}</p>}
+              <div className="flex flex-wrap gap-1">
+                {isMarked(film.coupDeCoeur) && <FavoriPill />}
+                {isMarked(film.capucine) && <CapucinePill compact />}
+                {repeatCount > 1 && <span className="film-pill border border-[var(--theme-border)]">Vu {repeatCount} fois</span>}
+                <ImaxTag salle={film.salle} compact />
               </div>
-              {noteDisplay && <span className="font-galinoy text-[34px] italic leading-none text-[var(--theme-accent)]">{noteDisplay.replace('.', ',')}</span>}
+              <div className="mt-auto">
+                {noteDisplay && <p className="font-galinoy text-[40px] italic leading-none text-[var(--theme-accent)]">{noteDisplay.replace('.', ',')}</p>}
+                <p className="mt-2 font-outfit text-[11px] tabular-nums text-[var(--theme-text-secondary)]">
+                  {film.date}
+                  {film.numero && <span className="block">N° {film.numero}</span>}
+                </p>
+              </div>
             </div>
           </div>
         </div>
       </div>
-    </div>
-  );
-}
+    );
+  }
 
   return (
     <div

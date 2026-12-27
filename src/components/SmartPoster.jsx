@@ -2,6 +2,10 @@ import { useState, useEffect } from 'react';
 import { LoaderCircle, Plus } from 'lucide-react';
 import { getMissingPosterFromTMDB } from '../api';
 
+/* Angle stable : un même titre donne toujours la même valeur (0 à 5). */
+const tiltOf = (titre = '') =>
+  [...String(titre)].reduce((sum, char) => sum + char.charCodeAt(0), 0) % 6;
+
 /**
  * Affiche une affiche de film.
  * Si l'URL fournie est invalide, tente de la récupérer sur TMDB via le titre.
@@ -26,7 +30,7 @@ export function SmartPoster({ afficheInitiale, titre, className = 'w-20 h-full',
   }, [afficheInitiale, titre, hasMissingPosterAction, disableTmdbFallback]);
 
   return (
-    <div className={`${className} bg-white/10 flex-shrink-0 relative overflow-hidden`}>
+    <div data-tilt={tiltOf(titre)} className={`${className} bg-white/10 flex-shrink-0 relative overflow-hidden`}>
       {posterUrl ? (
         <img
           src={posterUrl}

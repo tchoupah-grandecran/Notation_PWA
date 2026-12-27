@@ -203,31 +203,60 @@ body {
   overflow: visible;
 }
 
-/* ── Billet complet de la dernière séance ───────────────────── */
-.poster-shadow-soft {
-  border-radius: .75rem;
-  box-shadow: 0 0 14px rgba(0, 0, 0, .22);
+/* ── Billet de la dernière séance ───────────────────────────── */
+/* drop-shadow : suit les découpes */
+.ticket-shadow { filter: drop-shadow(0 3px 7px rgba(0, 0, 0, .22)); }
+
+/* Affiche : quarts de cercle + prédécoupe en bas */
+.ticket-top {
+  aspect-ratio: 2 / 3;
+  --holes: linear-gradient(90deg, transparent 3px, #000 3px 11px, transparent 0)
+           left bottom / 14px 3px round no-repeat;
+  --a: radial-gradient(circle at 0 100%, #000 12px, transparent 12.5px);
+  --b: radial-gradient(circle at 100% 100%, #000 12px, transparent 12.5px);
+}
+
+/* Talon : quarts de cercle + prédécoupe à gauche */
+.ticket-stub {
+  --holes: linear-gradient(180deg, transparent 3px, #000 3px 11px, transparent 0)
+           left top / 3px 14px no-repeat round;
+  --a: radial-gradient(circle at 0 0, #000 12px, transparent 12.5px);
+  --b: radial-gradient(circle at 0 100%, #000 12px, transparent 12.5px);
 }
 
 .ticket-top,
 .ticket-stub {
-  --notch: 12px;      /* encoches latérales */
-  --hole-w: 8px;      /* largeur d'un rectangle */
-  --hole-h: 3px;      /* demi-hauteur : 6px au total */
-  --step: 14px;       /* rectangle + espace */
-  --holes: linear-gradient(90deg, transparent 3px, #000 3px calc(3px + var(--hole-w)), transparent 0)
-           left var(--side) / var(--step) var(--hole-h) round no-repeat;
-  --left: radial-gradient(circle at 0 var(--edge), #000 var(--notch), transparent calc(var(--notch) + .5px));
-  --right: radial-gradient(circle at 100% var(--edge), #000 var(--notch), transparent calc(var(--notch) + .5px));
-
-  -webkit-mask: linear-gradient(#000 0 0), var(--holes), var(--left), var(--right);
+  -webkit-mask: linear-gradient(#000 0 0), var(--holes), var(--a), var(--b);
   -webkit-mask-composite: source-out, source-over, source-over, source-over;
-  mask: linear-gradient(#000 0 0), var(--holes), var(--left), var(--right);
+  mask: linear-gradient(#000 0 0), var(--holes), var(--a), var(--b);
   mask-composite: subtract, add, add, add;
 }
 
-.ticket-top  { aspect-ratio: 2 / 3; --edge: 100%; --side: bottom; }
-.ticket-stub { --edge: 0%; --side: top; }
+/* Pas de seconde découpe ni d'ombre interne dans le billet */
+.ticket-posters .ticket-top [class*="aspect-"],
+.ticket-posters .ticket-top [class*="aspect-"] > :first-child {
+  -webkit-mask: none;
+  mask: none;
+  filter: none;
+}
+
+/* ── Inclinaison « à la main », stable par film ─────────────── */
+.ticket-posters [class*="aspect-"]:has(> [data-tilt="0"]) { rotate: -1.8deg; }
+.ticket-posters [class*="aspect-"]:has(> [data-tilt="1"]) { rotate: 1.2deg; }
+.ticket-posters [class*="aspect-"]:has(> [data-tilt="2"]) { rotate: -0.8deg; }
+.ticket-posters [class*="aspect-"]:has(> [data-tilt="3"]) { rotate: 1.8deg; }
+.ticket-posters [class*="aspect-"]:has(> [data-tilt="4"]) { rotate: -1.2deg; }
+.ticket-posters [class*="aspect-"]:has(> [data-tilt="5"]) { rotate: 0.8deg; }
+.ticket-posters [style*="aspect-ratio: 2 / 3"]:has(> [data-tilt="0"]),
+.ticket-posters [style*="aspect-ratio: 2 / 3"]:has(> [data-tilt="2"]),
+.ticket-posters [style*="aspect-ratio: 2 / 3"]:has(> [data-tilt="4"]) { rotate: -1.4deg; }
+.ticket-posters [style*="aspect-ratio: 2 / 3"]:has(> [data-tilt="1"]),
+.ticket-posters [style*="aspect-ratio: 2 / 3"]:has(> [data-tilt="3"]),
+.ticket-posters [style*="aspect-ratio: 2 / 3"]:has(> [data-tilt="5"]) { rotate: 1.4deg; }
+
+/* Exceptions : les 3 affiches hero du Bilan (déjà inclinées) et le billet */
+.ticket-posters section.isolate [style*="aspect-ratio: 2 / 3"],
+.ticket-posters .ticket-top [class*="aspect-"] { rotate: none !important; }
 
 /* Pas de seconde découpe ni d'ombre interne dans le billet complet */
 .ticket-posters .ticket-top [class*="aspect-"],
