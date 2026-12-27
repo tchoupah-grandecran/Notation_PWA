@@ -230,3 +230,5 @@ body {
 .ticket-posters button.grid.overflow-hidden:has(.aspect-\[2\/3\]) {
   overflow: visible;
 }
+
+.poster-shadow-soft { background: red; filter: none; }
