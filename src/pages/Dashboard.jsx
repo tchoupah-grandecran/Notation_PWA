@@ -1194,6 +1194,32 @@ export function Dashboard({
     computeMetrics(view, value, historyData, pricing, scale)
   );
 
+  const PLURAL_GENRE_EXCEPTIONS = {
+  'comédie noire': 'comédies noires',
+  'science fiction': 'sciences-fictions',
+  'biopic': 'biopics',
+  'musical': 'musicals',
+};
+
+const pluralizeGenre = (name = '') => {
+  const trimmed = name.trim();
+  if (!trimmed) return '';
+  const lower = trimmed.toLowerCase();
+  if (PLURAL_GENRE_EXCEPTIONS[lower]) {
+    return PLURAL_GENRE_EXCEPTIONS[lower];
+  }
+  return lower
+    .split(/\s+/)
+    .map((word, index) => {
+      if (index > 0 && ['de', 'du', 'des', 'la', 'le', 'les', 'd’', "d'"].includes(word)) {
+        return word;
+      }
+      if (/(s|x|z)$/i.test(word)) return word;
+      return `${word}s`;
+    })
+    .join(' ');
+};
+
 // ── Push filter button to AppHeader right slot ─────────────────────────────
   useEffect(() => {
     if (!onHeaderRight) return;
@@ -1513,12 +1539,12 @@ return (
                     )}
                     <p className="font-galinoy italic text-[clamp(29px,7vw,42px)] leading-[.9] mt-3">{genre.name}</p>
                     <p className="font-outfit text-[11px] opacity-50 mt-1">0{index + 2} · {genre.count} occurrences</p>
-                    {genre.films[0] && (
-                      <p className="font-outfit text-[11px] leading-relaxed opacity-60 mt-2">
-                        {genre.films.length > 1
-                          ? `${genre.films[0].title} a fait partie des ${genre.name.toLowerCase()} qui ont ponctué la période.`
-                          : `Parmi les ${genre.name.toLowerCase()}, tu as vu ${genre.films[0].title}.`}
-                      </p>
+{genre.films[0] && (
+  <p className="font-outfit text-[11px] leading-relaxed opacity-60 mt-2">
+    {genre.films.length > 1
+      ? `« ${genre.films[0].title} » a fait partie des ${pluralizeGenre(genre.name)} qui ont ponctué la période.`
+      : `Parmi les ${pluralizeGenre(genre.name)}, tu as vu « ${genre.films[0].title} ».`}
+  </p>
                     )}
                   </article>
                 ))}
