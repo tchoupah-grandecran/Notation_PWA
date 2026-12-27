@@ -46,6 +46,18 @@ const PAGE_PADDING_TOP = 'calc(var(--header-page-offset, calc(var(--header-total
 
 /* ── Cards ─────────────────────────────────────────────────────────── */
 
+function RepeatCountPill({ count, className = '' }) {
+  if (!count || count <= 1) return null;
+  return (
+    <span
+      style={{ backgroundImage: 'var(--theme-accent-gradient)' }}
+      className={`inline-flex items-center rounded-full px-2 py-0.5 font-outfit text-[11px] font-bold tabular-nums text-[var(--theme-accent-ink)] shadow-sm ring-2 ring-[var(--theme-bg)] ${className}`}
+    >
+      x{count}
+    </span>
+  );
+}
+
 function FeatureCard({ film, onClick, onAddPoster, isUploadingPoster, tmdbLookupStatus, repeatCount = 0, isHero = false }) {
   const noteDisplay = film.note ? String(film.note).replace(',', '.') : null;
 
@@ -63,7 +75,7 @@ function FeatureCard({ film, onClick, onAddPoster, isUploadingPoster, tmdbLookup
           aria-label={`${film.titre || 'Film'}${film.note ? `, note ${film.note}` : ''}${isMarked(film.coupDeCoeur) ? ', coup de cœur' : ''}${repeatCount > 1 ? `, vu ${repeatCount} fois` : ''}`}
           className="mx-auto flex max-w-[380px] cursor-pointer items-start transition-transform active:scale-[0.98]"
         >
-          <div className="ticket-shadow w-[62%] shrink-0 -rotate-3">
+          <div className="ticket-shadow relative w-[62%] shrink-0 -rotate-3">
             <div className="ticket-top relative overflow-hidden rounded-t-xl bg-[var(--theme-surface)]">
               <SmartPoster
                 afficheInitiale={film.affiche}
@@ -75,6 +87,7 @@ function FeatureCard({ film, onClick, onAddPoster, isUploadingPoster, tmdbLookup
                 className="h-full w-full object-cover"
               />
             </div>
+            <RepeatCountPill count={repeatCount} className="absolute -right-1 -top-1 z-20" />
           </div>
 
           <div className="ticket-shadow relative z-10 -ml-[11%] mt-14 w-[48%] rotate-3">
@@ -84,7 +97,6 @@ function FeatureCard({ film, onClick, onAddPoster, isUploadingPoster, tmdbLookup
               <div className="flex flex-wrap gap-1">
                 {isMarked(film.coupDeCoeur) && <FavoriPill />}
                 {isMarked(film.capucine) && <CapucinePill compact />}
-                {repeatCount > 1 && <span className="film-pill border border-[var(--theme-border)]">Vu {repeatCount} fois</span>}
                 <ImaxTag salle={film.salle} compact />
               </div>
               <div className="mt-auto">
@@ -107,51 +119,54 @@ function FeatureCard({ film, onClick, onAddPoster, isUploadingPoster, tmdbLookup
       onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onClick(); } }}
       role="button"
       tabIndex={0}
-      aria-label={`${film.titre || 'Film'}${film.note ? `, note ${film.note}` : ''}`}
-      className="relative w-full rounded-[1.75rem] overflow-hidden cursor-pointer active:scale-[0.98] transition-all duration-500 mb-10 aspect-[2/3] shadow-2xl group"
+      aria-label={`${film.titre || 'Film'}${film.note ? `, note ${film.note}` : ''}${repeatCount > 1 ? `, vu ${repeatCount} fois` : ''}`}
+      className="relative mb-10 aspect-[2/3] w-full cursor-pointer transition-all duration-500 active:scale-[0.98] group"
     >
-      <SmartPoster
-        afficheInitiale={film.affiche}
-        titre={film.titre}
-        onMissingPosterClick={onAddPoster}
-        isUploadingPoster={isUploadingPoster}
-        disableTmdbFallback
-        tmdbLookupStatus={tmdbLookupStatus}
-        className="absolute inset-0 w-full h-full object-cover transition-transform duration-1000 group-hover:scale-110"
-      />
-      <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/40 to-transparent to-60%" />
-      <div className="absolute top-6 left-6 right-6 flex justify-between items-start z-10">
-        <div className="flex flex-col gap-2">
-          {film.coupDeCoeur && <FavoriPill />}
-        </div>
-        <div className="flex items-center gap-2">
-          {film.numero && (
-            <span className="film-pill border border-white/10 bg-black/20 font-outfit font-black tracking-[0.12em] text-white/90 backdrop-blur-md">
-              #{film.numero}
-            </span>
-          )}
-          {isMarked(film.capucine) && <CapucinePill />}
-        </div>
-      </div>
-      <div className="absolute bottom-0 left-0 right-0 p-8 pt-20">
-        <div className="flex items-end justify-between gap-6">
-          <div className="flex-1 min-w-0">
-            <div className="mb-3 flex flex-wrap items-center gap-1.5">
-              {film.genre && (
-                <span className={`film-pill border font-black uppercase tracking-widest ${GENRE_COLORS[film.genre] || 'border-white/20 text-white/60'}`}>
-                  {film.genre}
-                </span>
-              )}
-              <ImaxTag salle={film.salle} />
-            </div>
-            <h3 className="font-galinoy text-white text-2xl italic leading-[0.85]">{film.titre}</h3>
-            <span className="film-pill mt-3 border border-white/15 bg-black/20 font-outfit font-semibold tracking-wide text-white/70 backdrop-blur-md">{film.date}</span>
+      <div className="relative h-full w-full overflow-hidden rounded-[1.75rem] shadow-2xl">
+        <SmartPoster
+          afficheInitiale={film.affiche}
+          titre={film.titre}
+          onMissingPosterClick={onAddPoster}
+          isUploadingPoster={isUploadingPoster}
+          disableTmdbFallback
+          tmdbLookupStatus={tmdbLookupStatus}
+          className="absolute inset-0 h-full w-full object-cover transition-transform duration-1000 group-hover:scale-110"
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/40 to-transparent to-60%" />
+        <div className="absolute left-6 right-6 top-6 z-10 flex items-start justify-between">
+          <div className="flex flex-col gap-2">
+            {film.coupDeCoeur && <FavoriPill />}
           </div>
-          {noteDisplay && (
-            <span className="film-pill h-7 border border-white/20 bg-black/25 px-2.5 font-galinoy text-[17px] italic text-white">{noteDisplay}</span>
-          )}
+          <div className="flex items-center gap-2">
+            {film.numero && (
+              <span className="film-pill border border-white/10 bg-black/20 font-outfit font-black tracking-[0.12em] text-white/90 backdrop-blur-md">
+                #{film.numero}
+              </span>
+            )}
+            {isMarked(film.capucine) && <CapucinePill />}
+          </div>
+        </div>
+        <div className="absolute bottom-0 left-0 right-0 p-8 pt-20">
+          <div className="flex items-end justify-between gap-6">
+            <div className="min-w-0 flex-1">
+              <div className="mb-3 flex flex-wrap items-center gap-1.5">
+                {film.genre && (
+                  <span className={`film-pill border font-black uppercase tracking-widest ${GENRE_COLORS[film.genre] || 'border-white/20 text-white/60'}`}>
+                    {film.genre}
+                  </span>
+                )}
+                <ImaxTag salle={film.salle} />
+              </div>
+              <h3 className="font-galinoy text-2xl italic leading-[0.85] text-white">{film.titre}</h3>
+              <span className="film-pill mt-3 border border-white/15 bg-black/20 font-outfit font-semibold tracking-wide text-white/70 backdrop-blur-md">{film.date}</span>
+            </div>
+            {noteDisplay && (
+              <span className="film-pill h-7 border border-white/20 bg-black/25 px-2.5 font-galinoy text-[17px] italic text-white">{noteDisplay}</span>
+            )}
+          </div>
         </div>
       </div>
+      <RepeatCountPill count={repeatCount} className="absolute -right-1 -top-1 z-20" />
     </div>
   );
 }
@@ -169,8 +184,20 @@ function StandardRow({ film, onClick, onAddPoster, isUploadingPoster, tmdbLookup
         aria-label={`${film.titre || 'Film'}${film.note ? `, note ${film.note}` : ''}${isFavorite ? ', coup de cœur' : ''}${repeatCount > 1 ? `, vu ${repeatCount} fois` : ''}`}
         className={`grid grid-cols-[auto_1fr_auto] items-center gap-4 py-2 px-2 pr-4 cursor-pointer active:bg-white/5 rounded-xl transition-colors ${isFavorite ? 'bg-[var(--theme-surface)]' : ''}`}
       >
-        <div className={`relative overflow-hidden rounded-md bg-[var(--theme-surface)] aspect-[2/3] ${isFavorite ? 'h-[138px] w-[92px] border-[var(--theme-accent)]/50' : 'h-[117px] w-[78px] border-[var(--theme-border)]'}`}>
-          <SmartPoster afficheInitiale={film.affiche} titre={film.titre} className="w-full h-full object-cover" onMissingPosterClick={onAddPoster} isUploadingPoster={isUploadingPoster} disableTmdbFallback tmdbLookupStatus={tmdbLookupStatus} />
+        <div className={`relative rounded-md bg-[var(--theme-surface)] aspect-[2/3] ${isFavorite ? 'h-[138px] w-[92px] border-[var(--theme-accent)]/50' : 'h-[117px] w-[78px] border-[var(--theme-border)]'}`}>
+          <SmartPoster
+            afficheInitiale={film.affiche}
+            titre={film.titre}
+            className="h-full w-full rounded-md object-cover"
+            onMissingPosterClick={onAddPoster}
+            isUploadingPoster={isUploadingPoster}
+            disableTmdbFallback
+            tmdbLookupStatus={tmdbLookupStatus}
+          />
+          <RepeatCountPill
+            count={repeatCount}
+            className={`absolute -right-1 -top-1 z-10 ${isFavorite ? 'ring-[var(--theme-surface)]' : ''}`}
+          />
         </div>
         <div className="min-w-0">
           <div className="mb-1 flex items-center gap-2">
@@ -181,7 +208,6 @@ function StandardRow({ film, onClick, onAddPoster, isUploadingPoster, tmdbLookup
           <div className="mt-1.5 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 font-outfit text-[11px] text-[var(--theme-text-secondary)]">
             {film.genre && <span className="max-w-32 truncate font-medium" title={film.genre}>{film.genre}</span>}
             {film.date && <span className="tabular-nums">{film.date}</span>}
-            {repeatCount > 1 && <span className="font-semibold text-[var(--theme-accent)]">Vu {repeatCount} fois</span>}
             {isFavorite && <span className="inline-flex items-center gap-1 font-semibold text-[var(--theme-accent)]"><ChubbyHeart className="h-3 w-3" /> Coup de cœur</span>}
             <ImaxTag salle={film.salle} compact />
           </div>
@@ -206,8 +232,7 @@ function PosterGridCard({ film, onClick, repeatCount = 0 }) {
       aria-label={`${film.titre || 'Film'}${film.note ? `, note ${film.note}` : ''}${film.date ? `, séance du ${film.date}` : ''}${isFavorite ? ', coup de cœur' : ''}${repeatCount > 1 ? `, vu ${repeatCount} fois` : ''}`}
       className={`min-w-0 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--theme-bg)] ${isFavorite ? 'col-span-2' : ''}`}
     >
-      {/* Plus de overflow-hidden ici pour autoriser le débordement */}
-      <span className="relative block aspect-[2/3] bg-[var(--theme-surface)] rounded-md">
+      <span className="relative block aspect-[2/3] rounded-md bg-[var(--theme-surface)]">
         <SmartPoster
           afficheInitiale={film.affiche}
           titre={film.titre}
@@ -219,14 +244,7 @@ function PosterGridCard({ film, onClick, repeatCount = 0 }) {
             <ChubbyHeart className="h-3.5 w-3.5 text-[#F07A64]" /> Coup de cœur
           </span>
         )}
-{repeatCount > 1 && (
-  <span
-    style={{ backgroundImage: 'var(--theme-accent-gradient)' }}
-    className="absolute -right-1 -top-1 z-10 inline-flex items-center rounded-full px-2 py-0.5 font-outfit text-[11px] font-bold tabular-nums text-[var(--theme-accent-ink)] shadow-sm ring-2 ring-[var(--theme-bg)]"
-  >
-    x{repeatCount}
-  </span>
-)}
+        <RepeatCountPill count={repeatCount} className="absolute -right-1 -top-1 z-10" />
         {film.note && (
           <span className="absolute bottom-2 left-2 rounded-sm bg-black/70 px-1.5 py-1 font-outfit text-[11px] font-semibold tabular-nums text-white">
             {String(film.note).replace('.', ',')}
