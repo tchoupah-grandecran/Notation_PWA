@@ -350,7 +350,6 @@ if (isBooting) return (
     isLeaving={isLeaving}
     hasPending={showNotation}
     pendingTitle={nextFilm?.titre || nextFilm?.title}
-    style={{ ...tokens, background: appBackground, color: theme.text }}
   />
 );
 

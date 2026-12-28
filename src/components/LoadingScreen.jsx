@@ -112,8 +112,8 @@ export function LoadingScreen({ isLeaving = false, hasPending = false }) {
 
   return (
 <div
-    className="fixed inset-0 h-[100lvh] w-screen overflow-hidden bg-[#070505] text-[#f4eee4]"
-    style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
+    className="fixed inset-0 overflow-hidden bg-[#070505] text-[#f4eee4]"
+    style={{ backgroundColor: '#070505' }}
     role="status"
     aria-label="Chargement de ton journal"
   >
@@ -186,7 +186,7 @@ export function CurtainReveal() {
 
   return (
 <div
-    className="fixed inset-0 h-[100lvh] w-screen z-[10000] overflow-hidden pointer-events-none"
+    className="fixed inset-0 z-[10000] overflow-hidden pointer-events-none"
     aria-hidden="true"
   >
     <Iris progress={progress} />
