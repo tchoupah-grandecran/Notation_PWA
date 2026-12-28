@@ -9,27 +9,27 @@ const OPEN_DELAY = 0.15;    // laisse la page s'afficher derrière avant d'ouvri
 const BLADE_COUNT = 8;
 const CX = 195;
 const CY = 422;
+// Rayon du cercle d'axes fixes (assez grand pour couvrir 390x844 même en slice)
+const PIVOT_RADIUS = 540;
+// Rotation rigide (en degrés) de chaque lame autour de son axe : 0 = fermé, 1 = ouvert
+const OPEN_SWING = 54;
 
 /* ─── Diaphragme : progress 0 = fermé, 1 = ouvert ─────────────────── */
 function Iris({ progress = 0 }) {
   const id = useId().replace(/:/g, '');
   const clamped = Math.max(0, Math.min(1, progress));
 
-  // Géométrie rigide d'une lame (repère local centré sur le pivot de la lame)
-  // Le bord supérieur/intérieur forme l'ouverture polygonale ; l'arrière s'enroule vers l'extérieur.
+  // Lame rigide surdimensionnée en forme de volet courbe :
+  // - le bord supérieur/intérieur forme la découpe d'iris
+  // - l'arrière s'étend loin vers l'extérieur pour ne jamais laisser passer le fond
   const bladePath =
-    'M -24 0 ' +
-    'Q 155 -28 360 118 ' +
-    'Q 455 188 530 305 ' +
-    'L 365 375 ' +
-    'Q 225 225 32 135 ' +
-    'Q -8 115 -24 0 Z';
-
-  // Rayon du cercle de pivots autour du centre optique
-  const pivotRadius = 112;
-  // Angle de rotation rigide : fermé -> lames refermées vers le centre ; ouvert -> pivotées vers l'extérieur
-  const baseAngle = -148;
-  const openSwing = 62;
+    'M -120 0 ' +
+    'Q 260 -45 640 240 ' +
+    'Q 880 425 980 760 ' +
+    'L 540 1080 ' +
+    'L -680 960 ' +
+    'L -760 120 ' +
+    'Z';
 
   return (
     <svg
@@ -39,8 +39,9 @@ function Iris({ progress = 0 }) {
       aria-hidden="true"
     >
       <defs>
+        {/* Dégradés sombres alignés sur le fondu (#070505), avec un léger relief graphite */}
         {Array.from({ length: BLADE_COUNT }, (_, i) => {
-          const angleDeg = i * (360 / BLADE_COUNT);
+          const slotAngle = i * (360 / BLADE_COUNT);
           return (
             <linearGradient
               key={i}
@@ -48,71 +49,65 @@ function Iris({ progress = 0 }) {
               gradientUnits="userSpaceOnUse"
               x1="0"
               y1="0"
-              x2="440"
-              y2="240"
-              gradientTransform={`rotate(${angleDeg})`}
+              x2="680"
+              y2="380"
+              gradientTransform={`rotate(${slotAngle})`}
             >
-              {/* Teintes calées sur le fondu (#070505 / #000) avec un léger relief satiné */}
               <stop offset="0" stopColor="#070505" />
-              <stop offset="0.35" stopColor="#141112" />
-              <stop offset="0.72" stopColor="#232022" />
+              <stop offset="0.28" stopColor="#171416" />
+              <stop offset="0.62" stopColor="#2a2629" />
               <stop offset="1" stopColor="#090708" />
             </linearGradient>
           );
         })}
 
-        {/* Ombre portée directionnelle d'une lame sur la suivante (sans filtre SVG coûteux) */}
-        <linearGradient id={`${id}-shadow`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#000000" stopOpacity="0.72" />
-          <stop offset="1" stopColor="#000000" stopOpacity="0" />
-        </linearGradient>
+        <radialGradient id={`${id}-v`} gradientUnits="userSpaceOnUse" cx={CX} cy={CY} r="560">
+          <stop offset="0.35" stopColor="#070505" stopOpacity="0" />
+          <stop offset="1" stopColor="#070505" stopOpacity="0.82" />
+        </radialGradient>
       </defs>
 
       <g transform={`translate(${CX} ${CY})`}>
         {Array.from({ length: BLADE_COUNT }, (_, i) => {
           const slotAngle = i * (360 / BLADE_COUNT);
-          const pivotX = Math.cos((slotAngle * Math.PI) / 180) * pivotRadius;
-          const pivotY = Math.sin((slotAngle * Math.PI) / 180) * pivotRadius;
+          const rad = (slotAngle * Math.PI) / 180;
 
-          // Légère translation radiale uniquement pour dégager le champ en fin d'ouverture,
-          // pendant que la rotation rigide porte l'essentiel du mouvement.
-          const radialPush = clamped * 290;
-          const px = pivotX + Math.cos((slotAngle * Math.PI) / 180) * radialPush;
-          const py = pivotY + Math.sin((slotAngle * Math.PI) / 180) * radialPush;
-          const bladeRotation = slotAngle + baseAngle + clamped * openSwing;
+          // Axe fixe de la lame (pas de translation animée -> zéro dislocation)
+          const pivotX = Math.cos(rad) * PIVOT_RADIUS;
+          const pivotY = Math.sin(rad) * PIVOT_RADIUS;
+
+          // Angle de fermeture calibré pour que les 8 lames se rejoignent au centre à progress = 0
+          const closedAngle = slotAngle + 132;
+          const currentAngle = closedAngle + clamped * OPEN_SWING;
 
           return (
             <g
               key={i}
-              transform={`translate(${px.toFixed(2)} ${py.toFixed(2)}) rotate(${bladeRotation.toFixed(2)})`}
+              transform={`translate(${pivotX.toFixed(2)} ${pivotY.toFixed(2)}) rotate(${currentAngle.toFixed(2)})`}
             >
+              {/* Ombre portée de la lame sur la suivante */}
+              <path
+                d={bladePath}
+                fill="none"
+                stroke="#000000"
+                strokeOpacity="0.55"
+                strokeWidth="26"
+              />
               {/* Lame rigide */}
               <path
                 d={bladePath}
                 fill={`url(#${id}-blade-${i})`}
-                stroke="#050404"
+                stroke="#3d383b"
+                strokeOpacity="0.45"
                 strokeWidth="1.2"
-              />
-              {/* Bande d'ombre portée le long du bord qui recouvre la lame adjacente */}
-              <path
-                d={bladePath}
-                fill="none"
-                stroke={`url(#${id}-shadow)`}
-                strokeWidth="14"
-                strokeOpacity="0.55"
-              />
-              {/* Micro-arête discrète sur le bord d'ouverture */}
-              <path
-                d="M -24 0 Q 155 -28 360 118"
-                fill="none"
-                stroke="#3a3638"
-                strokeOpacity="0.35"
-                strokeWidth="1"
               />
             </g>
           );
         })}
       </g>
+
+      {/* Vignettage raccordé au fondu, qui s'efface à l'ouverture */}
+      <rect width="390" height="844" fill={`url(#${id}-v)`} opacity={1 - clamped} />
     </svg>
   );
 }
