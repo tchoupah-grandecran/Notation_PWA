@@ -12,7 +12,7 @@ export function saveLastSeenFilm(historyData) {
       latestIso = iso;
     }
   }
-  if (latest) localStorage.setItem(KEY, JSON.stringify({ titre: latest.titre, affiche: latest.affiche }));
+  if (latest) localStorage.setItem(KEY, JSON.stringify({ titre: latest.titre, affiche: latest.affiche, iso: latestIso }));
 }
 
 export function readLastSeenFilm() {

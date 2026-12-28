@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { EXIT_MS } from '../components/LoadingScreen';
 
-const MIN_DURATION = 300; // + EXIT_MS (700) = 1 s quand tout est prêt
+const MIN_DURATION = 500; // + 400 ms de fondu : appli visible en moins d’1 s
 const MAX_WAIT = 900;
 
 export function useBootSequence({ isAuthLoading, userToken, hasJournal, scanSettled, ready, lateScanRef }) {
