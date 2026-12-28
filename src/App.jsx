@@ -19,7 +19,8 @@ import { Studio } from './pages/Studio';
 import Notation from './pages/Notation';
 import { AtelierLight } from './studio/AtelierShell';
 import { UI_LAYERS } from './uiLayers';
-import { LoadingScreen } from './components/LoadingScreen';
+import { LoadingScreen, CurtainReveal } from './components/LoadingScreen';
+import { saveLastSeenFilm, clearLastSeenFilm } from './utils/lastSeenFilm';
 import { useBootSequence } from './hooks/useBootSequence';
 
 const unwrapFilmSource = (film) => {
@@ -228,6 +229,11 @@ const { isBooting, isLeaving } = useBootSequence({
   lateScanRef,
 });
 
+useEffect(() => {
+  if (!isAuthLoading && !userToken) clearLastSeenFilm();
+  else if (historyData.length) saveLastSeenFilm(historyData);
+}, [isAuthLoading, userToken, historyData]);
+
   useEffect(() => { if (userToken && spreadsheetId && historyData.length === 0) loadHistory(); }, [userToken, spreadsheetId]);
 
   useEffect(() => {
@@ -339,7 +345,14 @@ const { isBooting, isLeaving } = useBootSequence({
     }
   };
 
-if (isBooting) return <LoadingScreen isLeaving={isLeaving} />;
+if (isBooting) return (
+  <LoadingScreen
+    isLeaving={isLeaving}
+    hasPending={showNotation}
+    pendingTitle={nextFilm?.titre || nextFilm?.title}
+    style={{ ...tokens, background: appBackground, color: theme.text }}
+  />
+);
 
   if (!userToken) return <WelcomeScreen login={login} isAuthenticating={isAuthenticating} error={authError} />;
   if (!spreadsheetId) return (
@@ -371,6 +384,7 @@ if (isBooting) return <LoadingScreen isLeaving={isLeaving} />;
       {showOnboarding && (
         <Onboarding spreadsheetId={spreadsheetId} onClose={() => setShowOnboarding(false)} />
       )}
+      <CurtainReveal color={appBackground} />
 
       <div
         id="main-scroll-container"
