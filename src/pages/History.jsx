@@ -8,6 +8,7 @@ import { DataStateNotice } from '../components/DataStateNotice';
 import { uploadPosterFile } from '../posterUpload';
 import { searchMovieByTitle, updatePosterInSheet, updateTmdbMetadataInSheet } from '../api';
 import { UI_LAYERS } from '../uiLayers';
+import { FavoriteCard } from '../components/FavoriteCard';
 
 /* ── Custom assets ─────────────────────────────────────────────────── */
 
@@ -1549,6 +1550,23 @@ export function History({
                   const tmdbLookupStatus = tmdbLookupStatuses[rowKey] || (film.tmdbId && !film.affiche ? 'no-poster' : '');
                   const canAddPoster = !film.affiche && tmdbLookupStatus === 'missing';
                   const onAddPoster = canAddPoster ? () => openPosterPicker(film) : undefined;
+                  const isFavorite = isMarked(film.coupDeCoeur);
+const isListHero = viewMode === 'list' && isHero; // le hero reste inchangé
+
+if (isFavorite && !isListHero) {
+  return (
+    <FavoriteCard
+      key={film.sheetRow || `${film.titre}-${film.date}-${idx}`}
+      film={film}
+      className={viewMode === 'grid' ? 'col-span-full -mx-5' : ''}
+      repeatCount={repeatCountByFilm.get(normalizeSearchText(film?.titre)) || 0}
+      onClick={() => setSelectedFilm(film)}
+      onAddPoster={onAddPoster}
+      isUploadingPoster={uploadingPosterRow === film.sheetRow}
+      tmdbLookupStatus={tmdbLookupStatus}
+    />
+  );
+}
                   if (viewMode === 'grid') {
                     return <PosterGridCard key={film.sheetRow || `${film.titre}-${film.date}-${idx}`} film={film} repeatCount={repeatCountByFilm.get(normalizeSearchText(film?.titre)) || 0} onClick={() => setSelectedFilm(film)} />;
                   }
