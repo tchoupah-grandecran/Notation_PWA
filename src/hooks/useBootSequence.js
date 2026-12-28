@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 
 const MIN_DURATION = 700;
-const MAX_WAIT = 12000;
-const FADE_DURATION = 1200; // durée de la sortie
+const MAX_WAIT = 900;
+const FADE_DURATION = 900; // durée de la sortie
 
 export function useBootSequence({ isAuthLoading, userToken, hasJournal, scanSettled, ready, lateScanRef }) {
   const [done, setDone] = useState(false);

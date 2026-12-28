@@ -3,144 +3,185 @@ import { animate, motion, useReducedMotion } from 'framer-motion';
 import { readLastSeenFilm } from '../utils/lastSeenFilm';
 
 const SLOW_AFTER = 3000;
-const BLADES = 8;
+const OPEN_DURATION = 0.75; // vitesse d'ouverture du diaphragme (secondes)
+const OPEN_DELAY = 0.15;    // laisse la page s'afficher derrière avant d'ouvrir
 
-/* ─── Diaphragme : progress 0 = fermé, 1 = grand ouvert ───────────── */
-function Iris({ from, to, delay = 0, duration, onDone }) {
+/* ─── Diaphragme : progress 0 = fermé, 1 = ouvert ─────────────────── */
+function Iris({ progress = 0 }) {
   const id = useId().replace(/:/g, '');
-  const [progress, setProgress] = useState(from);
+  const radius = progress * 520;
+  const point = (x, y) => `${(195 + x).toFixed(1)} ${(422 + y).toFixed(1)}`;
 
-  useEffect(() => {
-    const controls = animate(from, to, {
-      delay,
-      duration,
-      ease: [0.65, 0, 0.35, 1],
-      onUpdate: setProgress,
-      onComplete: onDone,
-    });
-    return () => controls.stop();
-    // L'animation ne se joue qu'une fois, au montage.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  const radius = progress * 160;
-  const step = (2 * Math.PI) / BLADES;
-  const blades = Array.from({ length: BLADES }, (_, i) => {
-    const corner = (index) => {
-      const angle = index * step + progress * 1.1; // les lames pivotent en s'ouvrant
-      const x = radius * Math.cos(angle);
-      const y = radius * Math.sin(angle);
-      // Prolongement du côté de l'ouverture : donne la forme de chaque lame.
-      const tail = angle - step / 2 + Math.PI / 2;
-      return [[x, y], [x + 400 * Math.cos(tail), y + 400 * Math.sin(tail)]];
+  const edge = (i) => {
+    const angle = (i * Math.PI) / 4 + progress * 1.2;
+    const x = radius * Math.cos(angle);
+    const y = radius * Math.sin(angle);
+    const tail = angle + (Math.PI * 3) / 8;
+    return {
+      start: point(x, y),
+      curve: point(x + 260 * Math.cos(tail - 0.22), y + 260 * Math.sin(tail - 0.22)),
+      end: point(x + 1200 * Math.cos(tail), y + 1200 * Math.sin(tail)),
     };
-    const [start, startTail] = corner(i);
-    const [end, endTail] = corner(i + 1);
-    return [start, startTail, endTail, end].map((point) => point.join(',')).join(' ');
-  });
+  };
 
   return (
-    <svg className="absolute inset-0 h-full w-full" viewBox="-100 -100 200 200" preserveAspectRatio="xMidYMid slice">
+    <svg className="absolute inset-0 h-full w-full" viewBox="0 0 390 844" preserveAspectRatio="xMidYMid slice">
       <defs>
-        <linearGradient id={id} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#47474c" />
-          <stop offset="0.45" stopColor="#222226" />
-          <stop offset="1" stopColor="#0b0b0d" />
-        </linearGradient>
+        {Array.from({ length: 8 }, (_, i) => (
+          <linearGradient key={i} id={`${id}-${i}`} gradientUnits="userSpaceOnUse" x1="-260" y1="-60" x2="260" y2="90" gradientTransform={`translate(195 422) rotate(${i * 45})`}>
+            <stop offset="0" stopColor="#0c0c0e" />
+            <stop offset=".5" stopColor="#3d3e44" />
+            <stop offset=".56" stopColor="#4a4b52" />
+            <stop offset="1" stopColor="#141417" />
+          </linearGradient>
+        ))}
+        <radialGradient id={`${id}-v`} gradientUnits="userSpaceOnUse" cx="195" cy="422" r="470">
+          <stop offset=".35" stopColor="#000" stopOpacity="0" />
+          <stop offset="1" stopColor="#000" stopOpacity=".75" />
+        </radialGradient>
       </defs>
-      {blades.map((points, i) => (
-        <polygon key={i} points={points} fill={`url(#${id})`} stroke="#6c6c73" strokeWidth="0.35" />
-      ))}
+      {Array.from({ length: 8 }, (_, i) => {
+        const a = edge(i);
+        const b = edge(i + 1);
+        const d = `M${a.start}Q${a.curve} ${a.end}L${b.end}Q${b.curve} ${b.start}Z`;
+        return (
+          <g key={i}>
+            {/* Ombres portées, plus légères qu'un filtre sur mobile */}
+            <path d={d} fill="none" stroke="#000" strokeOpacity=".28" strokeWidth="18" />
+            <path d={d} fill="none" stroke="#000" strokeOpacity=".45" strokeWidth="7" />
+            <path d={d} fill={`url(#${id}-${i})`} stroke="#77777f" strokeWidth=".8" />
+          </g>
+        );
+      })}
+      {/* Vignettage de l'objectif, qui s'estompe à l'ouverture */}
+      <rect width="390" height="844" fill={`url(#${id}-v)`} opacity={1 - progress} />
     </svg>
   );
 }
 
-/* ─── Rangées de sièges ───────────────────────────────────────────── */
-const SeatRow = ({ y, offset, fill }) => (
-  <g fill={fill} stroke="rgba(221,173,128,.25)" strokeWidth="1">
-    {Array.from({ length: 8 }, (_, i) => {
-      const x = offset + i * 62;
-      return <path key={i} d={`M${x} 140V${y + 30}Q${x + 3} ${y} ${x + 28} ${y}Q${x + 53} ${y} ${x + 56} ${y + 30}V140Z`} />;
-    })}
-  </g>
-);
+/* ─── Sièges ──────────────────────────────────────────────────────── */
+const ROWS = [
+  { y: 40, scale: 0.72, offset: -30, top: '#5a1a1d', bottom: '#1c0809' },
+  { y: 98, scale: 0.94, offset: -62, top: '#461215', bottom: '#120506' },
+  { y: 176, scale: 1.24, offset: -20, top: '#2c0b0d', bottom: '#060202' },
+];
 
-const Seats = () => (
-  <svg className="absolute inset-x-0 bottom-0 h-[120px] w-full" viewBox="0 0 420 140" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-    <SeatRow y={42} offset={-40} fill="#3a2418" />
-    <SeatRow y={78} offset={-9} fill="#140e0b" />
-  </svg>
-);
+function Seats() {
+  const id = useId().replace(/:/g, '');
+  return (
+    <svg className="absolute inset-x-0 bottom-0 block w-full" viewBox="0 430 390 414" aria-hidden="true">
+      <defs>
+        <linearGradient id={`${id}-fade`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#070505" stopOpacity="0" />
+          <stop offset="1" stopColor="#070505" />
+        </linearGradient>
+        {ROWS.map((row, index) => (
+          <linearGradient key={index} id={`${id}-${index}`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor={row.top} />
+            <stop offset=".7" stopColor={row.bottom} />
+          </linearGradient>
+        ))}
+      </defs>
+      <rect y="430" width="390" height="156" fill={`url(#${id}-fade)`} />
+      <rect y="584" width="390" height="260" fill="#070505" />
+      <g transform="translate(0 500)">
+        {ROWS.map((row, index) => Array.from({ length: Math.floor(440 / (100 * row.scale)) + 2 }, (_, seat) => (
+          <g key={`${index}-${seat}`} transform={`translate(${row.offset + seat * 100 * row.scale} ${row.y}) scale(${row.scale})`}>
+            <path d="M12 190V36Q12 4 50 4T88 36V190Z" fill={`url(#${id}-${index})`} />
+            <path d="M22 34Q24 13 50 13T78 34" fill="none" stroke="#e7a58c" strokeOpacity=".28" strokeWidth="2" />
+            <path d="M24 50Q50 42 76 50" fill="none" stroke="#000" strokeOpacity=".5" strokeWidth="3" />
+            <rect y="82" width="14" height="108" rx="7" fill="#100b0a" />
+            <rect x="86" y="82" width="14" height="108" rx="7" fill="#100b0a" />
+          </g>
+        )))}
+      </g>
+    </svg>
+  );
+}
 
 /* ─── Écran de chargement ─────────────────────────────────────────── */
-export function LoadingScreen({ isLeaving = false, hasPending = false, pendingTitle = '', style }) {
+export function LoadingScreen({ isLeaving = false, hasPending = false }) {
   const [film] = useState(readLastSeenFilm);
   const [posterReady, setPosterReady] = useState(false);
   const [isSlow, setIsSlow] = useState(false);
-  const reduceMotion = useReducedMotion();
 
   useEffect(() => {
     const timer = window.setTimeout(() => setIsSlow(true), SLOW_AFTER);
     return () => window.clearTimeout(timer);
   }, []);
 
-  const isAsking = isLeaving && hasPending;
-  const posterOpacity = !posterReady || isAsking ? 0 : isLeaving ? 1 : 0.85;
-
-  let caption = null;
-  if (isAsking) caption = { small: 'Et aujourd’hui ?', title: pendingTitle };
-  else if (isLeaving) caption = { small: '', title: 'Place aux souvenirs' };
-  else if (isSlow) caption = { small: '', title: 'Moteur demandé…' };
-  else if (film && posterReady) caption = { small: 'La dernière fois', title: film.titre };
-
   return (
-    <div className="fixed inset-0 overflow-hidden" style={style} role="status" aria-label="Chargement de ton journal">
-      <div className="relative flex h-full flex-col items-center px-4 pb-[96px] pt-[calc(env(safe-area-inset-top)+16px)] text-center">
-        <div className="relative flex min-h-0 w-full flex-1 items-center justify-center">
-          {film && (
-            <motion.img
-              src={film.affiche}
-              alt=""
-              className="absolute inset-0 m-auto h-full w-full object-contain"
-              onLoad={() => setPosterReady(true)}
-              initial={{ opacity: 0 }}
-              animate={{ opacity: posterOpacity, scale: isLeaving && !hasPending ? 1.03 : 1 }}
-              transition={{ duration: 0.4 }}
-            />
-          )}
-        </div>
-
-        {/* La question vient au centre ; les autres légendes restent sous l'affiche. */}
-        <div className={isAsking
-          ? 'absolute inset-0 flex items-center justify-center px-8'
-          : 'flex min-h-[76px] shrink-0 items-center justify-center'}
-        >
-          {caption && (
-            <motion.div key={caption.title} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.3 }}>
-              {caption.small && <p className="font-outfit text-[13px] opacity-60">{caption.small}</p>}
-              <p className="font-galinoy italic text-[24px] leading-tight line-clamp-2">{caption.title}</p>
-            </motion.div>
+    <div className="fixed inset-0 overflow-hidden bg-[#070505] text-[#f4eee4]" role="status" aria-label="Chargement de ton journal">
+      {/* Colonne limitée en largeur pour les grands écrans */}
+      <div className="relative mx-auto h-full w-full max-w-[480px] overflow-hidden">
+        {film && (
+          <motion.div
+            className="absolute inset-x-0 top-0 aspect-[2/3]"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: posterReady ? 1 : 0 }}
+            transition={{ duration: 0.3 }}
+          >
+            <img src={film.affiche} alt="" className="h-full w-full object-cover" onLoad={() => setPosterReady(true)} />
+            <div className="absolute inset-x-0 bottom-0 h-1/4 bg-gradient-to-t from-[#070505] to-transparent" />
+          </motion.div>
+        )}
+        <Seats />
+        <div className="absolute inset-x-0 bottom-[calc(min(100vw,480px)*0.8)] px-6 text-center" style={{ textShadow: '0 2px 12px #000' }}>
+          {isSlow ? (
+            <p className="font-galinoy italic text-[27px]">Moteur demandé…</p>
+          ) : film && posterReady && (
+            <>
+              <p className="font-outfit text-[13px] opacity-75">La dernière fois</p>
+              <p className="font-galinoy italic text-[27px] leading-tight mt-1 line-clamp-2">{film.titre}</p>
+            </>
           )}
         </div>
       </div>
 
-      <Seats />
-
-      {/* Le diaphragme se referme avant de laisser place à la page. */}
-      {isLeaving && !reduceMotion && <Iris from={1} to={0} delay={0.7} duration={0.45} />}
+      {/* Fondu au noir, puis le diaphragme apparaît fermé */}
+      {isLeaving && (
+        <>
+          <motion.div className="absolute inset-0 bg-black" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.35 }} />
+          <motion.div className="absolute inset-0" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.3, delay: 0.55 }}>
+            <Iris />
+          </motion.div>
+          {hasPending && (
+            <motion.p
+              className="absolute inset-x-0 top-[38%] text-center font-galinoy italic text-[30px]"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: [0, 1, 1, 0] }}
+              transition={{ duration: 0.65, delay: 0.25, times: [0, 0.3, 0.75, 1] }}
+            >
+              Et aujourd’hui ?
+            </motion.p>
+          )}
+        </>
+      )}
     </div>
   );
 }
 
-// Réouverture du diaphragme sur la page, une fois le chargement terminé.
+/* ─── Ouverture du diaphragme sur la page ─────────────────────────── */
 export function CurtainReveal() {
   const reduceMotion = useReducedMotion();
-  const [isOpen, setIsOpen] = useState(false);
-  if (isOpen || reduceMotion) return null;
+  const [progress, setProgress] = useState(0);
+
+  useEffect(() => {
+    if (reduceMotion) return undefined;
+    const controls = animate(0, 1, {
+      delay: OPEN_DELAY,
+      duration: OPEN_DURATION,
+      ease: [0.45, 0, 0.2, 1],
+      onUpdate: setProgress,
+    });
+    return () => controls.stop();
+  }, [reduceMotion]);
+
+  if (reduceMotion || progress >= 1) return null;
 
   return (
     <div className="fixed inset-0 z-[10000] overflow-hidden pointer-events-none" aria-hidden="true">
-      <Iris from={0} to={1} delay={0.1} duration={0.7} onDone={() => setIsOpen(true)} />
+      <Iris progress={progress} />
     </div>
   );
 }
