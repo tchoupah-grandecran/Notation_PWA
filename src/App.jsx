@@ -19,6 +19,8 @@ import { Studio } from './pages/Studio';
 import Notation from './pages/Notation';
 import { AtelierLight } from './studio/AtelierShell';
 import { UI_LAYERS } from './uiLayers';
+import { LoadingScreen } from './components/LoadingScreen';
+import { useBootSequence } from './hooks/useBootSequence';
 
 const unwrapFilmSource = (film) => {
   let source = film;
@@ -80,7 +82,11 @@ function App() {
     isAuthenticating,
     error: authError,
   } = useAuth();
+  
   const didScanSessionRef = useRef(false);
+  const [scanSettled, setScanSettled] = useState(false);
+  const [prefsSettled, setPrefsSettled] = useState(false);
+  const lateScanRef = useRef(false);
 
   useEffect(() => {
     const inviteUrl = new URL(window.location.href);
@@ -126,7 +132,7 @@ function App() {
           setFilms(found || []);
           setNextFilm(found?.[0] || null);
           setPendingCount(found?.length || 0);
-          setShowNotation(Boolean(found?.length));
+          setShowNotation(Boolean(found?.length) && !lateScanRef.current);
           return true;
         } catch (err) {
           console.error('Erreur scan:', err);
@@ -155,22 +161,28 @@ function App() {
     }
   }, [userToken, spreadsheetId, authLogout, refreshSession]);
 
-  useEffect(() => {
-    if (!userToken) {
-      didScanSessionRef.current = false;
-      return;
-    }
-    if (spreadsheetId && !didScanSessionRef.current) {
-      didScanSessionRef.current = true;
-      void handleScan(userToken);
-    }
-  }, [userToken, spreadsheetId, handleScan]);
+useEffect(() => {
+  if (!userToken) {
+    didScanSessionRef.current = false;
+    setScanSettled(false);
+    setPrefsSettled(false);
+    return;
+  }
+  if (spreadsheetId && !didScanSessionRef.current) {
+    didScanSessionRef.current = true;
+    handleScan(userToken).finally(() => {
+      lateScanRef.current = false;
+      setScanSettled(true);
+    });
+  }
+}, [userToken, spreadsheetId, handleScan]);
 
   const isOwner = userEmail !== '' && userEmail === OWNER_EMAIL.toLowerCase();
   const safeTab = activeTab === 'studio' && !isOwner ? 'home' : activeTab;
   const isStudioActive = safeTab === 'studio';
 
   const lastTabRef = useRef('history');
+
 useEffect(() => { if (activeTab !== 'studio') lastTabRef.current = activeTab; }, [activeTab]);
 
   const prefs    = usePreferences(userToken, spreadsheetId);
@@ -200,7 +212,22 @@ useEffect(() => { if (activeTab !== 'studio') lastTabRef.current = activeTab; },
     invalidate,
   } = useHistory(userToken, spreadsheetId);
 
-  useEffect(() => { prefs.syncFromCloud(); },                                                     [userToken, spreadsheetId]);
+useEffect(() => {
+  if (!userToken || !spreadsheetId) return;
+  prefs.syncFromCloud()
+    .catch(() => {})
+    .finally(() => setPrefsSettled(true));
+}, [userToken, spreadsheetId]);
+
+const { isBooting, isLeaving } = useBootSequence({
+  isAuthLoading,
+  userToken,
+  hasJournal: Boolean(spreadsheetId || accountSpreadsheetId),
+  scanSettled,
+  ready: scanSettled && prefsSettled && (historyStatus === 'success' || historyStatus === 'error'),
+  lateScanRef,
+});
+
   useEffect(() => { if (userToken && spreadsheetId && historyData.length === 0) loadHistory(); }, [userToken, spreadsheetId]);
 
   useEffect(() => {
@@ -312,13 +339,7 @@ useEffect(() => { if (activeTab !== 'studio') lastTabRef.current = activeTab; },
     }
   };
 
-  if (isAuthLoading) {
-    return (
-      <div className="min-h-dvh flex items-center justify-center" style={{ background: THEME_COLORS.dark.bg, color: THEME_COLORS.dark.text }}>
-        <p className="text-xs uppercase tracking-[0.24em] opacity-50">Restauration de la séance</p>
-      </div>
-    );
-  }
+if (isBooting) return <LoadingScreen isLeaving={isLeaving} />;
 
   if (!userToken) return <WelcomeScreen login={login} isAuthenticating={isAuthenticating} error={authError} />;
   if (!spreadsheetId) return (
