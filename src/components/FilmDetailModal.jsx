@@ -116,66 +116,47 @@ export function FilmDetailModal({ film, onClose, ratingScale = 5, token, spreads
     }
   };
 
+  const flip = () => setShowDetails((value) => !value);
+  const closeOnEmpty = (event) => { if (event.target === event.currentTarget) onClose?.(); };
+
   return (
     <div
-      className="fixed inset-0 flex items-center justify-center px-4 py-5 font-outfit"
-      style={{
-        zIndex: UI_LAYERS.filmDetailModal,
-        paddingTop: 'max(1.25rem, env(safe-area-inset-top))',
-        paddingBottom: 'max(1.25rem, env(safe-area-inset-bottom))',
-      }}
+      role="dialog"
+      aria-modal="true"
+      aria-label={`Souvenir de séance : ${title}`}
+      className="fixed inset-0 font-outfit text-white"
+      style={{ zIndex: UI_LAYERS.filmDetailModal }}
     >
-      <div className="absolute inset-0 bg-black/40 backdrop-blur-lg" onClick={onClose} />
+      {/* Fond assombri, avec l'ambiance de l'affiche pour les coups de cœur */}
+      <div className="absolute inset-0 overflow-hidden bg-[#0d0a10]/80 backdrop-blur-xl">
+        {favorite && film.affiche && (
+          <img src={film.affiche} alt="" aria-hidden="true" className="absolute -left-10 -top-10 h-[65%] w-[calc(100%+5rem)] max-w-none object-cover opacity-25 blur-3xl" />
+        )}
+      </div>
 
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label={`Souvenir de séance : ${title}`}
-        className="relative h-full max-h-[800px] w-[min(88vw,400px)] drop-shadow-2xl"
-      >
-        <div className="h-full w-full [perspective:1600px]" onClick={() => setShowDetails((value) => !value)}>
-          <div
-            className="film-flip relative h-full w-full"
-            style={{ transform: showDetails ? 'rotateY(180deg)' : 'rotateY(0deg)' }}
-          >
-            {/* Recto : l'émotion de la séance */}
-            <section aria-hidden={showDetails} inert={showDetails} className={`${FACE} bg-[#0d0a10] text-white`}>
-              {favorite && film.affiche && (
-                <img src={film.affiche} alt="" aria-hidden="true" className="pointer-events-none absolute -left-10 -top-10 h-[70%] w-[calc(100%+5rem)] max-w-none object-cover opacity-50 blur-3xl" />
-              )}
-              <div className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 pb-4 pt-7 text-center scrollbar-hide">
-                <div
-                  className="film-ticket-cut mx-auto aspect-[2/3]"
-                  style={{ width: 'clamp(160px, calc((100dvh - 340px) * 0.66), 270px)' }}
-                >
+      <div className="relative h-full overflow-y-auto overscroll-contain scrollbar-hide" onClick={closeOnEmpty}>
+        <div
+          className="mx-auto flex min-h-full max-w-[400px] flex-col items-center px-6 text-center"
+          style={{
+            paddingTop: 'calc(env(safe-area-inset-top, 0px) + 4.25rem)',
+            paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 1.25rem)',
+          }}
+          onClick={closeOnEmpty}
+        >
+          {/* Seule l'affiche se retourne : recto et verso partagent ce cadre */}
+          <div className="shrink-0 drop-shadow-2xl">
+            <div
+              className="aspect-[2/3] [perspective:1400px]"
+              style={{ width: 'clamp(250px, calc((100dvh - 360px) * 0.66), 300px)' }}
+              onClick={flip}
+            >
+              <div className="film-flip relative h-full w-full" style={{ transform: showDetails ? 'rotateY(180deg)' : 'rotateY(0deg)' }}>
+                <div aria-hidden={showDetails} className={FACE}>
                   <SmartPoster afficheInitiale={film.affiche} titre={title} className="h-full w-full" />
                 </div>
-                {favorite && (
-                  <p className="mt-5 flex items-center justify-center gap-1.5 text-[13px] font-semibold text-[#ff9d8f]">
-                    <ChubbyHeart className="h-3.5 w-3.5" />
-                    Coup de cœur
-                  </p>
-                )}
-                <h2 className={`mt-2 break-words font-galinoy italic leading-[1.05] ${titleSize}`}>{title}</h2>
-                <p className="mt-2 flex items-baseline justify-center gap-3 text-[13px] text-white/75">
-                  {note && <span className="font-galinoy text-[26px] italic text-white">{note}<span className="text-[13px] opacity-60">/{ratingScale}</span></span>}
-                  {formatDate(film.date)}
-                </p>
-                {comment && (
-                  <p className={`mt-4 whitespace-pre-line break-words text-[16px] leading-snug ${favorite ? 'text-[#ffe27a]' : 'text-white'}`}>
-                    « {comment} »
-                  </p>
-                )}
-              </div>
-              <button type="button" aria-label={`Voir les détails de ${title}`} className="relative flex shrink-0 items-center justify-center gap-1.5 pb-7 pt-3 text-[12px] text-white/70">
-                <RotateCcw size={12} aria-hidden="true" />
-                Retourner le billet
-              </button>
-            </section>
 
-            {/* Verso : le billet, à la même découpe que le recto */}
-            <section aria-hidden={!showDetails} inert={!showDetails} className={`${FACE} bg-[#f4e9d8] text-[#2a1a1f]`} style={{ transform: 'rotateY(180deg)' }}>
-              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 pb-4 pt-16 scrollbar-hide">
+                <section aria-hidden={!showDetails} inert={!showDetails} className={`${FACE} bg-[#f4e9d8] text-left text-[#2a1a1f]`} style={{ transform: 'rotateY(180deg)' }}>
+                  <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-6 pt-4 scrollbar-hide">
                 <div className="flex justify-between gap-3 border-b-[3px] border-dashed border-[#8a6f64] pb-3 text-[13px] font-semibold">
                   <span>{film.numero ? `Séance n° ${film.numero}` : 'Séance'}</span>
                   <span className="tabular-nums">{film.date}</span>
@@ -240,27 +221,46 @@ export function FilmDetailModal({ film, onClose, ratingScale = 5, token, spreads
                     )}
                   </div>
                 )}
+                  </div>
+                </section>
               </div>
-              <div className="shrink-0 px-6 pb-7 pt-3 text-center">
-                <h2 className="truncate font-galinoy text-[22px] italic">{title}</h2>
-                <button type="button" aria-label="Voir l’affiche" className="mt-2 inline-flex items-center gap-1.5 text-[12px] text-[#6d5960]">
-                  <RotateCcw size={12} aria-hidden="true" />
-                  Revoir l’affiche
-                </button>
-              </div>
-            </section>
+            </div>
           </div>
-        </div>
 
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Fermer la fiche du film"
-          className={`absolute right-3 top-3 z-20 flex h-11 w-11 items-center justify-center rounded-full shadow-lg ${showDetails ? 'bg-[#2a1a1f] text-[#f4e9d8]' : 'bg-[#f7f3e9] text-[#27232b]'}`}
-        >
-          <X size={18} aria-hidden="true" />
-        </button>
+          {/* Zone fixe : le souvenir reste visible */}
+          {favorite && (
+            <p className="mt-6 flex items-center justify-center gap-1.5 text-[13px] font-semibold text-[#ff9d8f]">
+              <ChubbyHeart className="h-3.5 w-3.5" />
+              Coup de cœur
+            </p>
+          )}
+          <h2 className={`break-words font-galinoy italic leading-[1.05] ${favorite ? 'mt-2' : 'mt-6'} ${titleSize}`}>{title}</h2>
+          <p className="mt-2 flex items-baseline justify-center gap-3 text-[13px] text-white/75">
+            {note && <span className="font-galinoy text-[26px] italic text-white">{note}<span className="text-[13px] opacity-60">/{ratingScale}</span></span>}
+            {formatDate(film.date)}
+          </p>
+          {comment && (
+            <p className={`mt-4 whitespace-pre-line break-words text-[16px] leading-snug ${favorite ? 'text-[#ffe27a]' : 'text-white'}`}>
+              « {comment} »
+            </p>
+          )}
+
+          <button type="button" onClick={flip} className="mt-auto flex min-h-11 shrink-0 items-center gap-1.5 pt-5 text-[13px] text-white/75">
+            <RotateCcw size={13} aria-hidden="true" />
+            {showDetails ? 'Revoir l’affiche' : 'Voir les détails'}
+          </button>
+        </div>
       </div>
+
+      <button
+        type="button"
+        onClick={onClose}
+        aria-label="Fermer la fiche du film"
+        className="absolute right-4 flex h-11 w-11 items-center justify-center rounded-full bg-[#f7f3e9] text-[#27232b] shadow-lg"
+        style={{ top: 'calc(env(safe-area-inset-top, 0px) + 0.75rem)' }}
+      >
+        <X size={18} aria-hidden="true" />
+      </button>
     </div>
   );
 }
