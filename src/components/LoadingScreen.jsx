@@ -6,150 +6,55 @@ const SLOW_AFTER = 3000;
 const OPEN_DURATION = 0.75; // vitesse d'ouverture du diaphragme (secondes)
 const OPEN_DELAY = 0.15;    // laisse la page s'afficher derrière avant d'ouvrir
 
-const BLADE_COUNT = 8;
-const CX = 195;
-const CY = 422;
-
 /* ─── Diaphragme : progress 0 = fermé, 1 = ouvert ─────────────────── */
 function Iris({ progress = 0 }) {
   const id = useId().replace(/:/g, '');
-  const p = Math.max(0, Math.min(1, progress));
+  const radius = progress * 520;
+  const point = (x, y) => `${(195 + x).toFixed(1)} ${(422 + y).toFixed(1)}`;
 
-  // Chaque lame est une pièce rigide (opaque) qui pivote autour de son axe fixe.
-  // Rayon du cercle de pivots autour du centre optique (CX, CY).
-  const pivotRadius = 250;
-
-  // Lame rigide dans son repère local (origine = axe de rotation).
-  // Le bord supérieur/gauche est concave vers le centre de l'iris ; le corps est large et opaque.
-  const bladePath =
-    'M -420 -90 ' +
-    'L 180 -90 ' +
-    'Q 340 -18 460 120 ' +
-    'Q 560 235 620 420 ' +
-    'L 220 690 ' +
-    'L -420 690 ' +
-    'Z';
-
-  // Angle de rotation rigide :
-  // - p = 0 : lames refermées au centre (aucun jour)
-  // - p = 1 : lames pivotées vers l'extérieur pour dégager l'écran
-  const closedOffset = -126;
-  const openSwing = 58;
-
-  // Rayon de l'ouverture centrale (0 = fermé, > 0 = ouvert) pour le masquage propre de la couture cyclique
-  const apertureRadius = p * 540;
+  const edge = (i) => {
+    const angle = (i * Math.PI) / 4 + progress * 1.2;
+    const x = radius * Math.cos(angle);
+    const y = radius * Math.sin(angle);
+    const tail = angle + (Math.PI * 3) / 8;
+    return {
+      start: point(x, y),
+      curve: point(x + 260 * Math.cos(tail - 0.22), y + 260 * Math.sin(tail - 0.22)),
+      end: point(x + 1200 * Math.cos(tail), y + 1200 * Math.sin(tail)),
+    };
+  };
 
   return (
-    <svg
-      className="absolute inset-0 h-full w-full"
-      viewBox="0 0 390 844"
-      preserveAspectRatio="xMidYMid slice"
-      aria-hidden="true"
-    >
+    <svg className="absolute inset-0 h-full w-full" viewBox="0 0 390 844" preserveAspectRatio="xMidYMid slice">
       <defs>
-        {/* Dégradés opaques calés sur le fondu (#070505) avec un léger relief de lame */}
-        <linearGradient id={`${id}-blade-grad`} x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#070505" />
-          <stop offset="38%" stopColor="#161315" />
-          <stop offset="72%" stopColor="#262225" />
-          <stop offset="100%" stopColor="#0b090a" />
-        </linearGradient>
-
-        {/* Ombre portée nette (opaque) projetée par la lame suivante sur l'arête */}
-        <linearGradient id={`${id}-seam-shadow`} x1="0%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" stopColor="#000000" stopOpacity="0.9" />
-          <stop offset="100%" stopColor="#000000" stopOpacity="0" />
-        </linearGradient>
-
-        {/* Masque de l'ouverture centrale (évite toute fuite aux bords en fin d'ouverture) */}
-        <clipPath id={`${id}-viewport-clip`}>
-          <rect x="-400" y="-400" width="1190" height="1644" />
-        </clipPath>
+        {Array.from({ length: 8 }, (_, i) => (
+          <linearGradient key={i} id={`${id}-${i}`} gradientUnits="userSpaceOnUse" x1="-260" y1="-60" x2="260" y2="90" gradientTransform={`translate(195 422) rotate(${i * 45})`}>
+            <stop offset="0" stopColor="#0c0c0e" />
+            <stop offset=".5" stopColor="#3d3e44" />
+            <stop offset=".56" stopColor="#4a4b52" />
+            <stop offset="1" stopColor="#141417" />
+          </linearGradient>
+        ))}
+        <radialGradient id={`${id}-v`} gradientUnits="userSpaceOnUse" cx="195" cy="422" r="470">
+          <stop offset=".35" stopColor="#000" stopOpacity="0" />
+          <stop offset="1" stopColor="#000" stopOpacity=".75" />
+        </radialGradient>
       </defs>
-
-      {/* Fond plein opaque garantissant qu'aucun pixel extérieur ne passe */}
-      {p < 0.999 && (
-        <rect
-          x="-400"
-          y="-400"
-          width="1190"
-          height="1644"
-          fill="#070505"
-          opacity={p === 0 ? 1 : 0}
-        />
-      )}
-
-      {/* Groupe centré exactement sur l'axe optique (CX, CY) */}
-      <g transform={`translate(${CX} ${CY})`}>
-        {Array.from({ length: BLADE_COUNT }, (_, i) => {
-          const slotDeg = i * (360 / BLADE_COUNT);
-          const rad = (slotDeg * Math.PI) / 180;
-
-          // Axe fixe de la lame (pas de translation animée : rotation pure)
-          const ax = Math.cos(rad) * pivotRadius;
-          const ay = Math.sin(rad) * pivotRadius;
-          const rot = slotDeg + closedOffset + p * openSwing;
-
-          // Légère variation de teinte par lame (toujours dans la famille #070505 -> #282427)
-          const shadeShift = (i % 2 === 0 ? 1 : -1) * 0.04;
-          const bladeFill = i % 3 === 0 ? '#120f11' : i % 3 === 1 ? '#1b1719' : '#151214';
-
-          return (
-            <g
-              key={i}
-              transform={`translate(${ax.toFixed(2)} ${ay.toFixed(2)}) rotate(${rot.toFixed(2)})`}
-            >
-              {/* Lame opaque */}
-              <path
-                d={bladePath}
-                fill={bladeFill}
-                stroke="#070505"
-                strokeWidth="2"
-              />
-              {/* Dégradé directionnel opaque sur la lame */}
-              <path
-                d={bladePath}
-                fill={`url(#${id}-blade-grad)`}
-                fillOpacity={0.55 + shadeShift}
-              />
-              {/* Arête franche (sans transparence) pour séparer les lames */}
-              <path
-                d="M -420 -90 L 180 -90 Q 340 -18 460 120 Q 560 235 620 420"
-                fill="none"
-                stroke="#2f2a2d"
-                strokeWidth="1.5"
-              />
-              {/* Bande d'ombre portée le long de l'arête intérieure */}
-              <path
-                d="M -420 -90 L 180 -90 Q 340 -18 460 120"
-                fill="none"
-                stroke="#070505"
-                strokeWidth="10"
-              />
-            </g>
-          );
-        })}
-
-        {/* Anneau de recouvrement central opaque uniquement quand l'iris est fermé (p = 0) */}
-        {p === 0 && (
-          <circle
-            cx="0"
-            cy="0"
-            r="140"
-            fill="#070505"
-          />
-        )}
-
-        {/* Découpe circulaire finale si tu veux un bord net en fin d'ouverture */}
-        {p > 0 && apertureRadius < 540 && (
-          <circle
-            cx="0"
-            cy="0"
-            r={apertureRadius}
-            fill="none"
-          />
-        )}
-      </g>
+      {Array.from({ length: 8 }, (_, i) => {
+        const a = edge(i);
+        const b = edge(i + 1);
+        const d = `M${a.start}Q${a.curve} ${a.end}L${b.end}Q${b.curve} ${b.start}Z`;
+        return (
+          <g key={i}>
+            {/* Ombres portées, plus légères qu'un filtre sur mobile */}
+            <path d={d} fill="none" stroke="#000" strokeOpacity=".28" strokeWidth="18" />
+            <path d={d} fill="none" stroke="#000" strokeOpacity=".45" strokeWidth="7" />
+            <path d={d} fill={`url(#${id}-${i})`} stroke="#77777f" strokeWidth=".8" />
+          </g>
+        );
+      })}
+      {/* Vignettage de l'objectif, qui s'estompe à l'ouverture */}
+      <rect width="390" height="844" fill={`url(#${id}-v)`} opacity={1 - progress} />
     </svg>
   );
 }
@@ -180,20 +85,15 @@ function Seats() {
       <rect y="430" width="390" height="156" fill={`url(#${id}-fade)`} />
       <rect y="584" width="390" height="260" fill="#070505" />
       <g transform="translate(0 500)">
-        {ROWS.map((row, index) =>
-          Array.from({ length: Math.floor(440 / (100 * row.scale)) + 2 }, (_, seat) => (
-            <g
-              key={`${index}-${seat}`}
-              transform={`translate(${row.offset + seat * 100 * row.scale} ${row.y}) scale(${row.scale})`}
-            >
-              <path d="M12 190V36Q12 4 50 4T88 36V190Z" fill={`url(#${id}-${index})`} />
-              <path d="M22 34Q24 13 50 13T78 34" fill="none" stroke="#e7a58c" strokeOpacity=".28" strokeWidth="2" />
-              <path d="M24 50Q50 42 76 50" fill="none" stroke="#000" strokeOpacity=".5" strokeWidth="3" />
-              <rect y="82" width="14" height="108" rx="7" fill="#100b0a" />
-              <rect x="86" y="82" width="14" height="108" rx="7" fill="#100b0a" />
-            </g>
-          ))
-        )}
+        {ROWS.map((row, index) => Array.from({ length: Math.floor(440 / (100 * row.scale)) + 2 }, (_, seat) => (
+          <g key={`${index}-${seat}`} transform={`translate(${row.offset + seat * 100 * row.scale} ${row.y}) scale(${row.scale})`}>
+            <path d="M12 190V36Q12 4 50 4T88 36V190Z" fill={`url(#${id}-${index})`} />
+            <path d="M22 34Q24 13 50 13T78 34" fill="none" stroke="#e7a58c" strokeOpacity=".28" strokeWidth="2" />
+            <path d="M24 50Q50 42 76 50" fill="none" stroke="#000" strokeOpacity=".5" strokeWidth="3" />
+            <rect y="82" width="14" height="108" rx="7" fill="#100b0a" />
+            <rect x="86" y="82" width="14" height="108" rx="7" fill="#100b0a" />
+          </g>
+        )))}
       </g>
     </svg>
   );
@@ -226,20 +126,14 @@ export function LoadingScreen({ isLeaving = false, hasPending = false }) {
           </motion.div>
         )}
         <Seats />
-        <div
-          className="absolute inset-x-0 bottom-[calc(min(100vw,480px)*0.8)] px-6 text-center"
-          style={{ textShadow: '0 2px 12px #000' }}
-        >
+        <div className="absolute inset-x-0 bottom-[calc(min(100vw,480px)*0.8)] px-6 text-center" style={{ textShadow: '0 2px 12px #000' }}>
           {isSlow ? (
             <p className="font-galinoy italic text-[27px]">Moteur demandé…</p>
-          ) : (
-            film &&
-            posterReady && (
-              <>
-                <p className="font-outfit text-[13px] opacity-75">La dernière fois</p>
-                <p className="font-galinoy italic text-[27px] leading-tight mt-1 line-clamp-2">{film.titre}</p>
-              </>
-            )
+          ) : film && posterReady && (
+            <>
+              <p className="font-outfit text-[13px] opacity-75">La dernière fois</p>
+              <p className="font-galinoy italic text-[27px] leading-tight mt-1 line-clamp-2">{film.titre}</p>
+            </>
           )}
         </div>
       </div>
@@ -247,19 +141,9 @@ export function LoadingScreen({ isLeaving = false, hasPending = false }) {
       {/* Fondu au noir, puis le diaphragme apparaît fermé */}
       {isLeaving && (
         <>
-          <motion.div
-            className="absolute inset-0 bg-[#070505]"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.35 }}
-          />
-          <motion.div
-            className="absolute inset-0"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.3, delay: 0.55 }}
-          >
-            <Iris progress={0} />
+          <motion.div className="absolute inset-0 bg-black" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.35 }} />
+          <motion.div className="absolute inset-0" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.3, delay: 0.55 }}>
+            <Iris />
           </motion.div>
           {hasPending && (
             <motion.p
