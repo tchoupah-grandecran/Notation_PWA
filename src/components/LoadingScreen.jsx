@@ -6,55 +6,113 @@ const SLOW_AFTER = 3000;
 const OPEN_DURATION = 0.75; // vitesse d'ouverture du diaphragme (secondes)
 const OPEN_DELAY = 0.15;    // laisse la page s'afficher derrière avant d'ouvrir
 
+const BLADE_COUNT = 8;
+const CX = 195;
+const CY = 422;
+
 /* ─── Diaphragme : progress 0 = fermé, 1 = ouvert ─────────────────── */
 function Iris({ progress = 0 }) {
   const id = useId().replace(/:/g, '');
-  const radius = progress * 520;
-  const point = (x, y) => `${(195 + x).toFixed(1)} ${(422 + y).toFixed(1)}`;
+  const clamped = Math.max(0, Math.min(1, progress));
 
-  const edge = (i) => {
-    const angle = (i * Math.PI) / 4 + progress * 1.2;
-    const x = radius * Math.cos(angle);
-    const y = radius * Math.sin(angle);
-    const tail = angle + (Math.PI * 3) / 8;
-    return {
-      start: point(x, y),
-      curve: point(x + 260 * Math.cos(tail - 0.22), y + 260 * Math.sin(tail - 0.22)),
-      end: point(x + 1200 * Math.cos(tail), y + 1200 * Math.sin(tail)),
-    };
-  };
+  // Géométrie rigide d'une lame (repère local centré sur le pivot de la lame)
+  // Le bord supérieur/intérieur forme l'ouverture polygonale ; l'arrière s'enroule vers l'extérieur.
+  const bladePath =
+    'M -24 0 ' +
+    'Q 155 -28 360 118 ' +
+    'Q 455 188 530 305 ' +
+    'L 365 375 ' +
+    'Q 225 225 32 135 ' +
+    'Q -8 115 -24 0 Z';
+
+  // Rayon du cercle de pivots autour du centre optique
+  const pivotRadius = 112;
+  // Angle de rotation rigide : fermé -> lames refermées vers le centre ; ouvert -> pivotées vers l'extérieur
+  const baseAngle = -148;
+  const openSwing = 62;
 
   return (
-    <svg className="absolute inset-0 h-full w-full" viewBox="0 0 390 844" preserveAspectRatio="xMidYMid slice">
+    <svg
+      className="absolute inset-0 h-full w-full"
+      viewBox="0 0 390 844"
+      preserveAspectRatio="xMidYMid slice"
+      aria-hidden="true"
+    >
       <defs>
-        {Array.from({ length: 8 }, (_, i) => (
-          <linearGradient key={i} id={`${id}-${i}`} gradientUnits="userSpaceOnUse" x1="-260" y1="-60" x2="260" y2="90" gradientTransform={`translate(195 422) rotate(${i * 45})`}>
-            <stop offset="0" stopColor="#0c0c0e" />
-            <stop offset=".5" stopColor="#3d3e44" />
-            <stop offset=".56" stopColor="#4a4b52" />
-            <stop offset="1" stopColor="#141417" />
-          </linearGradient>
-        ))}
-        <radialGradient id={`${id}-v`} gradientUnits="userSpaceOnUse" cx="195" cy="422" r="470">
-          <stop offset=".35" stopColor="#000" stopOpacity="0" />
-          <stop offset="1" stopColor="#000" stopOpacity=".75" />
-        </radialGradient>
+        {Array.from({ length: BLADE_COUNT }, (_, i) => {
+          const angleDeg = i * (360 / BLADE_COUNT);
+          return (
+            <linearGradient
+              key={i}
+              id={`${id}-blade-${i}`}
+              gradientUnits="userSpaceOnUse"
+              x1="0"
+              y1="0"
+              x2="440"
+              y2="240"
+              gradientTransform={`rotate(${angleDeg})`}
+            >
+              {/* Teintes calées sur le fondu (#070505 / #000) avec un léger relief satiné */}
+              <stop offset="0" stopColor="#070505" />
+              <stop offset="0.35" stopColor="#141112" />
+              <stop offset="0.72" stopColor="#232022" />
+              <stop offset="1" stopColor="#090708" />
+            </linearGradient>
+          );
+        })}
+
+        {/* Ombre portée directionnelle d'une lame sur la suivante (sans filtre SVG coûteux) */}
+        <linearGradient id={`${id}-shadow`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#000000" stopOpacity="0.72" />
+          <stop offset="1" stopColor="#000000" stopOpacity="0" />
+        </linearGradient>
       </defs>
-      {Array.from({ length: 8 }, (_, i) => {
-        const a = edge(i);
-        const b = edge(i + 1);
-        const d = `M${a.start}Q${a.curve} ${a.end}L${b.end}Q${b.curve} ${b.start}Z`;
-        return (
-          <g key={i}>
-            {/* Ombres portées, plus légères qu'un filtre sur mobile */}
-            <path d={d} fill="none" stroke="#000" strokeOpacity=".28" strokeWidth="18" />
-            <path d={d} fill="none" stroke="#000" strokeOpacity=".45" strokeWidth="7" />
-            <path d={d} fill={`url(#${id}-${i})`} stroke="#77777f" strokeWidth=".8" />
-          </g>
-        );
-      })}
-      {/* Vignettage de l'objectif, qui s'estompe à l'ouverture */}
-      <rect width="390" height="844" fill={`url(#${id}-v)`} opacity={1 - progress} />
+
+      <g transform={`translate(${CX} ${CY})`}>
+        {Array.from({ length: BLADE_COUNT }, (_, i) => {
+          const slotAngle = i * (360 / BLADE_COUNT);
+          const pivotX = Math.cos((slotAngle * Math.PI) / 180) * pivotRadius;
+          const pivotY = Math.sin((slotAngle * Math.PI) / 180) * pivotRadius;
+
+          // Légère translation radiale uniquement pour dégager le champ en fin d'ouverture,
+          // pendant que la rotation rigide porte l'essentiel du mouvement.
+          const radialPush = clamped * 290;
+          const px = pivotX + Math.cos((slotAngle * Math.PI) / 180) * radialPush;
+          const py = pivotY + Math.sin((slotAngle * Math.PI) / 180) * radialPush;
+          const bladeRotation = slotAngle + baseAngle + clamped * openSwing;
+
+          return (
+            <g
+              key={i}
+              transform={`translate(${px.toFixed(2)} ${py.toFixed(2)}) rotate(${bladeRotation.toFixed(2)})`}
+            >
+              {/* Lame rigide */}
+              <path
+                d={bladePath}
+                fill={`url(#${id}-blade-${i})`}
+                stroke="#050404"
+                strokeWidth="1.2"
+              />
+              {/* Bande d'ombre portée le long du bord qui recouvre la lame adjacente */}
+              <path
+                d={bladePath}
+                fill="none"
+                stroke={`url(#${id}-shadow)`}
+                strokeWidth="14"
+                strokeOpacity="0.55"
+              />
+              {/* Micro-arête discrète sur le bord d'ouverture */}
+              <path
+                d="M -24 0 Q 155 -28 360 118"
+                fill="none"
+                stroke="#3a3638"
+                strokeOpacity="0.35"
+                strokeWidth="1"
+              />
+            </g>
+          );
+        })}
+      </g>
     </svg>
   );
 }
@@ -85,15 +143,20 @@ function Seats() {
       <rect y="430" width="390" height="156" fill={`url(#${id}-fade)`} />
       <rect y="584" width="390" height="260" fill="#070505" />
       <g transform="translate(0 500)">
-        {ROWS.map((row, index) => Array.from({ length: Math.floor(440 / (100 * row.scale)) + 2 }, (_, seat) => (
-          <g key={`${index}-${seat}`} transform={`translate(${row.offset + seat * 100 * row.scale} ${row.y}) scale(${row.scale})`}>
-            <path d="M12 190V36Q12 4 50 4T88 36V190Z" fill={`url(#${id}-${index})`} />
-            <path d="M22 34Q24 13 50 13T78 34" fill="none" stroke="#e7a58c" strokeOpacity=".28" strokeWidth="2" />
-            <path d="M24 50Q50 42 76 50" fill="none" stroke="#000" strokeOpacity=".5" strokeWidth="3" />
-            <rect y="82" width="14" height="108" rx="7" fill="#100b0a" />
-            <rect x="86" y="82" width="14" height="108" rx="7" fill="#100b0a" />
-          </g>
-        )))}
+        {ROWS.map((row, index) =>
+          Array.from({ length: Math.floor(440 / (100 * row.scale)) + 2 }, (_, seat) => (
+            <g
+              key={`${index}-${seat}`}
+              transform={`translate(${row.offset + seat * 100 * row.scale} ${row.y}) scale(${row.scale})`}
+            >
+              <path d="M12 190V36Q12 4 50 4T88 36V190Z" fill={`url(#${id}-${index})`} />
+              <path d="M22 34Q24 13 50 13T78 34" fill="none" stroke="#e7a58c" strokeOpacity=".28" strokeWidth="2" />
+              <path d="M24 50Q50 42 76 50" fill="none" stroke="#000" strokeOpacity=".5" strokeWidth="3" />
+              <rect y="82" width="14" height="108" rx="7" fill="#100b0a" />
+              <rect x="86" y="82" width="14" height="108" rx="7" fill="#100b0a" />
+            </g>
+          ))
+        )}
       </g>
     </svg>
   );
@@ -126,14 +189,20 @@ export function LoadingScreen({ isLeaving = false, hasPending = false }) {
           </motion.div>
         )}
         <Seats />
-        <div className="absolute inset-x-0 bottom-[calc(min(100vw,480px)*0.8)] px-6 text-center" style={{ textShadow: '0 2px 12px #000' }}>
+        <div
+          className="absolute inset-x-0 bottom-[calc(min(100vw,480px)*0.8)] px-6 text-center"
+          style={{ textShadow: '0 2px 12px #000' }}
+        >
           {isSlow ? (
             <p className="font-galinoy italic text-[27px]">Moteur demandé…</p>
-          ) : film && posterReady && (
-            <>
-              <p className="font-outfit text-[13px] opacity-75">La dernière fois</p>
-              <p className="font-galinoy italic text-[27px] leading-tight mt-1 line-clamp-2">{film.titre}</p>
-            </>
+          ) : (
+            film &&
+            posterReady && (
+              <>
+                <p className="font-outfit text-[13px] opacity-75">La dernière fois</p>
+                <p className="font-galinoy italic text-[27px] leading-tight mt-1 line-clamp-2">{film.titre}</p>
+              </>
+            )
           )}
         </div>
       </div>
@@ -141,9 +210,19 @@ export function LoadingScreen({ isLeaving = false, hasPending = false }) {
       {/* Fondu au noir, puis le diaphragme apparaît fermé */}
       {isLeaving && (
         <>
-          <motion.div className="absolute inset-0 bg-black" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.35 }} />
-          <motion.div className="absolute inset-0" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.3, delay: 0.55 }}>
-            <Iris />
+          <motion.div
+            className="absolute inset-0 bg-[#070505]"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.35 }}
+          />
+          <motion.div
+            className="absolute inset-0"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.3, delay: 0.55 }}
+          >
+            <Iris progress={0} />
           </motion.div>
           {hasPending && (
             <motion.p
