@@ -115,13 +115,34 @@ export function LoadingScreen({ isLeaving = false, hasPending = false }) {
     return () => window.clearTimeout(timer);
   }, []);
 
+  useEffect(() => {
+    const html = document.documentElement;
+    const body = document.body;
+    const prevHtmlBg = html.style.backgroundColor;
+    const prevBodyBg = body.style.backgroundColor;
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    const prevThemeColor = metaTheme?.getAttribute('content');
+
+    html.style.backgroundColor = '#070505';
+    body.style.backgroundColor = '#070505';
+    if (metaTheme) metaTheme.setAttribute('content', '#070505');
+
+    return () => {
+      html.style.backgroundColor = prevHtmlBg;
+      body.style.backgroundColor = prevBodyBg;
+      if (metaTheme && prevThemeColor !== null && prevThemeColor !== undefined) {
+        metaTheme.setAttribute('content', prevThemeColor);
+      }
+    };
+  }, []);
+
   return (
-<div
-    className="fixed inset-0 overflow-hidden bg-[#070505] text-[#f4eee4]"
-    style={{ backgroundColor: '#070505' }}
-    role="status"
-    aria-label="Chargement de ton journal"
-  >
+    <div
+      className="fixed inset-0 z-[99999] overflow-hidden bg-[#070505] text-[#f4eee4]"
+      style={{ backgroundColor: '#070505', height: '100dvh' }}
+      role="status"
+      aria-label="Chargement de ton journal"
+    >
       {/* Colonne limitée en largeur pour les grands écrans */}
       <div className="relative mx-auto h-full w-full max-w-[480px] overflow-hidden">
         {film && (
@@ -136,7 +157,10 @@ export function LoadingScreen({ isLeaving = false, hasPending = false }) {
           </motion.div>
         )}
         <Seats />
-        <div className="absolute inset-x-0 bottom-[calc(min(100vw,480px)*0.8)] px-6 text-center" style={{ textShadow: '0 2px 12px #000' }}>
+        <div
+          className="absolute inset-x-0 bottom-[calc(min(100vw,480px)*0.8)] px-6 text-center"
+          style={{ textShadow: '0 2px 12px #000' }}
+        >
           {isSlow ? (
             <p className="font-galinoy italic text-[27px]">Moteur demandé…</p>
           ) : film && posterReady && (
@@ -151,13 +175,23 @@ export function LoadingScreen({ isLeaving = false, hasPending = false }) {
       {/* Fondu au noir, puis le diaphragme apparaît fermé */}
       {isLeaving && (
         <>
-          <motion.div className="absolute inset-0 bg-black" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.35 }} />
-          <motion.div className="absolute inset-0" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.3, delay: 0.55 }}>
+          <motion.div
+            className="fixed inset-0 bg-black"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.35 }}
+          />
+          <motion.div
+            className="fixed inset-0"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.3, delay: 0.55 }}
+          >
             <Iris />
           </motion.div>
           {hasPending && (
             <motion.p
-              className="absolute inset-x-0 top-[38%] text-center font-galinoy italic text-[30px]"
+              className="fixed inset-x-0 top-[38%] text-center font-galinoy italic text-[30px]"
               initial={{ opacity: 0 }}
               animate={{ opacity: [0, 1, 1, 0] }}
               transition={{ duration: 0.65, delay: 0.25, times: [0, 0.3, 0.75, 1] }}
@@ -190,11 +224,11 @@ export function CurtainReveal() {
   if (reduceMotion || progress >= 1) return null;
 
   return (
-<div
-    className="fixed inset-0 z-[10000] overflow-hidden pointer-events-none"
-    aria-hidden="true"
-  >
-    <Iris progress={progress} />
-  </div>
+    <div
+      className="fixed inset-0 z-[10000] overflow-hidden pointer-events-none"
+      aria-hidden="true"
+    >
+      <Iris progress={progress} />
+    </div>
   );
 }
