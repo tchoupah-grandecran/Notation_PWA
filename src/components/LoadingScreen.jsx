@@ -228,6 +228,12 @@ export function CurtainReveal() {
       className="fixed inset-0 z-[10000] overflow-hidden pointer-events-none"
       aria-hidden="true"
     >
+      <motion.div
+        className="absolute inset-0 bg-[#070505]"
+        initial={{ opacity: 1 }}
+        animate={{ opacity: 0 }}
+        transition={{ duration: 0.18, ease: 'easeOut' }}
+      />
       <Iris progress={progress} />
     </div>
   );
