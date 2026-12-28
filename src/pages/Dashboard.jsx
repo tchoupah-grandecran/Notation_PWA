@@ -1312,20 +1312,30 @@ const pluralizeGenre = (name = '') => {
       </main>
     );
   }
-  const [expandedYears, setExpandedYears] = useState(() => new Set(availableYears.slice(0, 1)));
 
-  useEffect(() => {
-    const targetYear =
-      dashView === 'year'
-        ? dashValue
-        : dashView === 'month' && dashValue
-          ? dashValue.slice(0, 4)
-          : availableYears[0];
-    if (!targetYear) return;
-    setExpandedYears((prev) => (prev.has(targetYear) ? prev : new Set([...prev, targetYear])));
-  }, [dashView, dashValue, availableYears]);
-
+const timelineCurrentYear = String(new Date().getFullYear());
   const activeYearFromMonth = dashView === 'month' && dashValue ? dashValue.slice(0, 4) : '';
+  const selectedYear =
+    dashView === 'year' ? dashValue : activeYearFromMonth || '';
+
+  const [expandedYears, setExpandedYears] = useState(() => {
+    const initial = new Set();
+    if (availableYears.includes(timelineCurrentYear)) initial.add(timelineCurrentYear);
+    else if (availableYears[0]) initial.add(availableYears[0]);
+    if (selectedYear) initial.add(selectedYear);
+    return initial;
+  });
+
+  // On ne ré-ouvre automatiquement que si l'utilisateur change de période sélectionnée,
+  // jamais sur un simple clic de repli manuel.
+  const prevSelectedYearRef = useRef(selectedYear);
+  useEffect(() => {
+    if (selectedYear && selectedYear !== prevSelectedYearRef.current) {
+      setExpandedYears((prev) => (prev.has(selectedYear) ? prev : new Set([...prev, selectedYear])));
+    }
+    prevSelectedYearRef.current = selectedYear;
+  }, [selectedYear]);
+
   const { yearCounts, monthCounts } = useMemo(() => {
     const yCounts = {};
     const mCounts = {};
@@ -1356,7 +1366,7 @@ return (
       )}
 
 {/* ================================================================
-          FILTER DRAWER (Timeline : éditorial, sans boîtes imbriquées)
+          FILTER DRAWER (Timeline : éditorial, accordéon libre)
       ================================================================ */}
       {showFilter && (
         <ModalShell
@@ -1364,7 +1374,6 @@ return (
           labelledBy="dashboard-period-title"
           panelClassName="max-w-lg max-h-[82dvh] flex flex-col overflow-hidden p-0 pb-[env(safe-area-inset-bottom,0px)]"
         >
-          {/* En-tête épuré */}
           <div className="shrink-0">
             <div className="flex justify-center pt-3 pb-1">
               <div className="h-[3.5px] w-9 rounded-full bg-[var(--theme-text)] opacity-15" />
@@ -1394,7 +1403,6 @@ return (
             </div>
           </div>
 
-          {/* Liste fluide séparée uniquement par des filets horizontaux */}
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 pb-8">
             {/* Bilan global */}
             <button
@@ -1421,7 +1429,7 @@ return (
               </span>
             </button>
 
-            {/* Années */}
+            {/* Années en Outfit */}
             <div className="divide-y divide-[var(--theme-border)]/45 border-t border-[var(--theme-border)]/45">
               {availableYears.map((year) => {
                 const months = availableMonthsRaw.filter((m) => m.startsWith(year));
@@ -1443,16 +1451,23 @@ return (
                         }}
                         className="group flex min-h-12 flex-1 items-baseline justify-between py-2.5 pr-3 text-left transition active:opacity-75"
                       >
-                        <span
-                          className={`font-galinoy text-2xl italic leading-none transition-colors ${
-                            isYearSelected
-                              ? 'text-[var(--theme-accent)]'
-                              : isBranchActive
-                                ? 'text-[var(--theme-text)]'
-                                : 'text-[var(--theme-text)]/80 group-hover:text-[var(--theme-text)]'
-                          }`}
-                        >
-                          {year}
+                        <span className="flex items-baseline gap-2">
+                          <span
+                            className={`font-outfit text-[17px] tracking-tight transition-colors ${
+                              isYearSelected
+                                ? 'font-semibold text-[var(--theme-accent)]'
+                                : isBranchActive
+                                  ? 'font-semibold text-[var(--theme-text)]'
+                                  : 'font-medium text-[var(--theme-text)]/85 group-hover:text-[var(--theme-text)]'
+                            }`}
+                          >
+                            {year}
+                          </span>
+                          {year === currentYear && (
+                            <span className="font-outfit text-[10px] uppercase tracking-wider text-[var(--theme-text-secondary)]">
+                              en cours
+                            </span>
+                          )}
                         </span>
                         {typeof yCount === 'number' && (
                           <span className="font-outfit text-[11px] tabular-nums text-[var(--theme-text-secondary)]">
@@ -1491,7 +1506,6 @@ return (
                       )}
                     </div>
 
-                    {/* Grille de mois sans bordures */}
                     {isExpanded && months.length > 0 && (
                       <div className="grid grid-cols-3 gap-x-2 gap-y-1 pb-3 pt-1">
                         {months.map((m) => {
