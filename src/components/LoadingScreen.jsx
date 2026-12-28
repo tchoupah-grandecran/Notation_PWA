@@ -69,7 +69,12 @@ const ROWS = [
 function Seats() {
   const id = useId().replace(/:/g, '');
   return (
-    <svg className="absolute inset-x-0 bottom-0 block w-full" viewBox="0 430 390 414" aria-hidden="true">
+    <svg
+      className="absolute inset-x-0 bottom-0 block w-full"
+      viewBox="0 430 390 414"
+      preserveAspectRatio="xMidYMax slice"
+      aria-hidden="true"
+    >
       <defs>
         <linearGradient id={`${id}-fade`} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#070505" stopOpacity="0" />
@@ -83,7 +88,7 @@ function Seats() {
         ))}
       </defs>
       <rect y="430" width="390" height="156" fill={`url(#${id}-fade)`} />
-      <rect y="584" width="390" height="260" fill="#070505" />
+      <rect y="584" width="390" height="400" fill="#070505" />
       <g transform="translate(0 500)">
         {ROWS.map((row, index) => Array.from({ length: Math.floor(440 / (100 * row.scale)) + 2 }, (_, seat) => (
           <g key={`${index}-${seat}`} transform={`translate(${row.offset + seat * 100 * row.scale} ${row.y}) scale(${row.scale})`}>
