@@ -19,7 +19,7 @@ import { Studio } from './pages/Studio';
 import Notation from './pages/Notation';
 import { AtelierLight } from './studio/AtelierShell';
 import { UI_LAYERS } from './uiLayers';
-import { LoadingScreen, CurtainReveal } from './components/LoadingScreen';
+import { LoadingScreen } from './components/LoadingScreen';
 import { saveLastSeenFilm, clearLastSeenFilm } from './utils/lastSeenFilm';
 import { useBootSequence } from './hooks/useBootSequence';
 
@@ -345,13 +345,7 @@ useEffect(() => {
     }
   };
 
-if (isBooting) return (
-  <LoadingScreen
-    isLeaving={isLeaving}
-    hasPending={showNotation}
-    pendingTitle={nextFilm?.titre || nextFilm?.title}
-  />
-);
+const renderPage = () => {
 
   if (!userToken) return <WelcomeScreen login={login} isAuthenticating={isAuthenticating} error={authError} />;
   if (!spreadsheetId) return (
@@ -383,7 +377,6 @@ if (isBooting) return (
       {showOnboarding && (
         <Onboarding spreadsheetId={spreadsheetId} onClose={() => setShowOnboarding(false)} />
       )}
-      <CurtainReveal />
 
       <div
         id="main-scroll-container"
@@ -559,6 +552,14 @@ if (isBooting) return (
   />
 )}
     </div>
+  );
+    };
+
+  return (
+    <>
+      {(!isBooting || isLeaving) && renderPage()}
+      {isBooting && <LoadingScreen isLeaving={isLeaving} hasPending={showNotation} />}
+    </>
   );
 }
 

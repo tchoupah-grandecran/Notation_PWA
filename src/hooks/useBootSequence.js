@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
+import { EXIT_MS } from '../components/LoadingScreen';
 
-const MIN_DURATION = 700;
+const MIN_DURATION = 300; // + EXIT_MS (700) = 1 s quand tout est prêt
 const MAX_WAIT = 900;
-const FADE_DURATION = 900; // durée de la sortie
 
 export function useBootSequence({ isAuthLoading, userToken, hasJournal, scanSettled, ready, lateScanRef }) {
   const [done, setDone] = useState(false);
@@ -43,7 +43,7 @@ export function useBootSequence({ isAuthLoading, userToken, hasJournal, scanSett
 
   useEffect(() => {
     if (!isLeaving) return undefined;
-    const timer = window.setTimeout(() => setDone(true), FADE_DURATION);
+    const timer = window.setTimeout(() => setDone(true), EXIT_MS);
     return () => window.clearTimeout(timer);
   }, [isLeaving]);
 
