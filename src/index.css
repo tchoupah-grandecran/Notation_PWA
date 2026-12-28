@@ -281,3 +281,19 @@ body {
 color: var(--theme-text-secondary);
 opacity: 1;
 }
+
+/* Modale film : découpe billet commune au recto, au verso et à l'affiche */
+.film-ticket-cut {
+  --holes: linear-gradient(90deg, transparent 3px, #000 3px 11px, transparent 0) left bottom / 14px 4px round no-repeat;
+  --a: radial-gradient(circle at 0 100%, #000 16px, transparent 16.5px);
+  --b: radial-gradient(circle at 100% 100%, #000 16px, transparent 16.5px);
+  border-radius: 14px 14px 0 0;
+  -webkit-mask: linear-gradient(#000 0 0), var(--holes), var(--a), var(--b);
+  -webkit-mask-composite: source-out, source-over, source-over, source-over;
+  mask: linear-gradient(#000 0 0), var(--holes), var(--a), var(--b);
+  mask-composite: subtract, add, add, add;
+  clip-path: inset(0 1px 1px);
+}
+.film-flip { transform-style: preserve-3d; transition: transform 680ms cubic-bezier(.2,.72,.18,1); }
+.film-face { -webkit-backface-visibility: hidden; backface-visibility: hidden; }
+@media (prefers-reduced-motion: reduce) { .film-flip { transition: none; } }
