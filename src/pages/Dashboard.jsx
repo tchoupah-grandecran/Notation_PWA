@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import { X, ChevronDown } from 'lucide-react';
 import { SmartPoster } from '../components/SmartPoster';
 import { DataStateNotice } from '../components/DataStateNotice';
