@@ -9,27 +9,35 @@ const OPEN_DELAY = 0.15;    // laisse la page s'afficher derrière avant d'ouvri
 const BLADE_COUNT = 8;
 const CX = 195;
 const CY = 422;
-// Rayon du cercle d'axes fixes (assez grand pour couvrir 390x844 même en slice)
-const PIVOT_RADIUS = 540;
-// Rotation rigide (en degrés) de chaque lame autour de son axe : 0 = fermé, 1 = ouvert
-const OPEN_SWING = 54;
 
 /* ─── Diaphragme : progress 0 = fermé, 1 = ouvert ─────────────────── */
 function Iris({ progress = 0 }) {
   const id = useId().replace(/:/g, '');
-  const clamped = Math.max(0, Math.min(1, progress));
+  const p = Math.max(0, Math.min(1, progress));
 
-  // Lame rigide surdimensionnée en forme de volet courbe :
-  // - le bord supérieur/intérieur forme la découpe d'iris
-  // - l'arrière s'étend loin vers l'extérieur pour ne jamais laisser passer le fond
+  // Chaque lame est une pièce rigide (opaque) qui pivote autour de son axe fixe.
+  // Rayon du cercle de pivots autour du centre optique (CX, CY).
+  const pivotRadius = 250;
+
+  // Lame rigide dans son repère local (origine = axe de rotation).
+  // Le bord supérieur/gauche est concave vers le centre de l'iris ; le corps est large et opaque.
   const bladePath =
-    'M -120 0 ' +
-    'Q 260 -45 640 240 ' +
-    'Q 880 425 980 760 ' +
-    'L 540 1080 ' +
-    'L -680 960 ' +
-    'L -760 120 ' +
+    'M -420 -90 ' +
+    'L 180 -90 ' +
+    'Q 340 -18 460 120 ' +
+    'Q 560 235 620 420 ' +
+    'L 220 690 ' +
+    'L -420 690 ' +
     'Z';
+
+  // Angle de rotation rigide :
+  // - p = 0 : lames refermées au centre (aucun jour)
+  // - p = 1 : lames pivotées vers l'extérieur pour dégager l'écran
+  const closedOffset = -126;
+  const openSwing = 58;
+
+  // Rayon de l'ouverture centrale (0 = fermé, > 0 = ouvert) pour le masquage propre de la couture cyclique
+  const apertureRadius = p * 540;
 
   return (
     <svg
@@ -39,75 +47,109 @@ function Iris({ progress = 0 }) {
       aria-hidden="true"
     >
       <defs>
-        {/* Dégradés sombres alignés sur le fondu (#070505), avec un léger relief graphite */}
-        {Array.from({ length: BLADE_COUNT }, (_, i) => {
-          const slotAngle = i * (360 / BLADE_COUNT);
-          return (
-            <linearGradient
-              key={i}
-              id={`${id}-blade-${i}`}
-              gradientUnits="userSpaceOnUse"
-              x1="0"
-              y1="0"
-              x2="680"
-              y2="380"
-              gradientTransform={`rotate(${slotAngle})`}
-            >
-              <stop offset="0" stopColor="#070505" />
-              <stop offset="0.28" stopColor="#171416" />
-              <stop offset="0.62" stopColor="#2a2629" />
-              <stop offset="1" stopColor="#090708" />
-            </linearGradient>
-          );
-        })}
+        {/* Dégradés opaques calés sur le fondu (#070505) avec un léger relief de lame */}
+        <linearGradient id={`${id}-blade-grad`} x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#070505" />
+          <stop offset="38%" stopColor="#161315" />
+          <stop offset="72%" stopColor="#262225" />
+          <stop offset="100%" stopColor="#0b090a" />
+        </linearGradient>
 
-        <radialGradient id={`${id}-v`} gradientUnits="userSpaceOnUse" cx={CX} cy={CY} r="560">
-          <stop offset="0.35" stopColor="#070505" stopOpacity="0" />
-          <stop offset="1" stopColor="#070505" stopOpacity="0.82" />
-        </radialGradient>
+        {/* Ombre portée nette (opaque) projetée par la lame suivante sur l'arête */}
+        <linearGradient id={`${id}-seam-shadow`} x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stopColor="#000000" stopOpacity="0.9" />
+          <stop offset="100%" stopColor="#000000" stopOpacity="0" />
+        </linearGradient>
+
+        {/* Masque de l'ouverture centrale (évite toute fuite aux bords en fin d'ouverture) */}
+        <clipPath id={`${id}-viewport-clip`}>
+          <rect x="-400" y="-400" width="1190" height="1644" />
+        </clipPath>
       </defs>
 
+      {/* Fond plein opaque garantissant qu'aucun pixel extérieur ne passe */}
+      {p < 0.999 && (
+        <rect
+          x="-400"
+          y="-400"
+          width="1190"
+          height="1644"
+          fill="#070505"
+          opacity={p === 0 ? 1 : 0}
+        />
+      )}
+
+      {/* Groupe centré exactement sur l'axe optique (CX, CY) */}
       <g transform={`translate(${CX} ${CY})`}>
         {Array.from({ length: BLADE_COUNT }, (_, i) => {
-          const slotAngle = i * (360 / BLADE_COUNT);
-          const rad = (slotAngle * Math.PI) / 180;
+          const slotDeg = i * (360 / BLADE_COUNT);
+          const rad = (slotDeg * Math.PI) / 180;
 
-          // Axe fixe de la lame (pas de translation animée -> zéro dislocation)
-          const pivotX = Math.cos(rad) * PIVOT_RADIUS;
-          const pivotY = Math.sin(rad) * PIVOT_RADIUS;
+          // Axe fixe de la lame (pas de translation animée : rotation pure)
+          const ax = Math.cos(rad) * pivotRadius;
+          const ay = Math.sin(rad) * pivotRadius;
+          const rot = slotDeg + closedOffset + p * openSwing;
 
-          // Angle de fermeture calibré pour que les 8 lames se rejoignent au centre à progress = 0
-          const closedAngle = slotAngle + 132;
-          const currentAngle = closedAngle + clamped * OPEN_SWING;
+          // Légère variation de teinte par lame (toujours dans la famille #070505 -> #282427)
+          const shadeShift = (i % 2 === 0 ? 1 : -1) * 0.04;
+          const bladeFill = i % 3 === 0 ? '#120f11' : i % 3 === 1 ? '#1b1719' : '#151214';
 
           return (
             <g
               key={i}
-              transform={`translate(${pivotX.toFixed(2)} ${pivotY.toFixed(2)}) rotate(${currentAngle.toFixed(2)})`}
+              transform={`translate(${ax.toFixed(2)} ${ay.toFixed(2)}) rotate(${rot.toFixed(2)})`}
             >
-              {/* Ombre portée de la lame sur la suivante */}
+              {/* Lame opaque */}
               <path
                 d={bladePath}
-                fill="none"
-                stroke="#000000"
-                strokeOpacity="0.55"
-                strokeWidth="26"
+                fill={bladeFill}
+                stroke="#070505"
+                strokeWidth="2"
               />
-              {/* Lame rigide */}
+              {/* Dégradé directionnel opaque sur la lame */}
               <path
                 d={bladePath}
-                fill={`url(#${id}-blade-${i})`}
-                stroke="#3d383b"
-                strokeOpacity="0.45"
-                strokeWidth="1.2"
+                fill={`url(#${id}-blade-grad)`}
+                fillOpacity={0.55 + shadeShift}
+              />
+              {/* Arête franche (sans transparence) pour séparer les lames */}
+              <path
+                d="M -420 -90 L 180 -90 Q 340 -18 460 120 Q 560 235 620 420"
+                fill="none"
+                stroke="#2f2a2d"
+                strokeWidth="1.5"
+              />
+              {/* Bande d'ombre portée le long de l'arête intérieure */}
+              <path
+                d="M -420 -90 L 180 -90 Q 340 -18 460 120"
+                fill="none"
+                stroke="#070505"
+                strokeWidth="10"
               />
             </g>
           );
         })}
-      </g>
 
-      {/* Vignettage raccordé au fondu, qui s'efface à l'ouverture */}
-      <rect width="390" height="844" fill={`url(#${id}-v)`} opacity={1 - clamped} />
+        {/* Anneau de recouvrement central opaque uniquement quand l'iris est fermé (p = 0) */}
+        {p === 0 && (
+          <circle
+            cx="0"
+            cy="0"
+            r="140"
+            fill="#070505"
+          />
+        )}
+
+        {/* Découpe circulaire finale si tu veux un bord net en fin d'ouverture */}
+        {p > 0 && apertureRadius < 540 && (
+          <circle
+            cx="0"
+            cy="0"
+            r={apertureRadius}
+            fill="none"
+          />
+        )}
+      </g>
     </svg>
   );
 }
