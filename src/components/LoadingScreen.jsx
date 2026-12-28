@@ -112,11 +112,11 @@ export function LoadingScreen({ isLeaving = false, hasPending = false }) {
 
   return (
 <div
-  className="fixed inset-x-0 top-0 -bottom-24 overflow-hidden bg-[#070505] text-[#f4eee4]"
-  style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 6rem)' }}
-  role="status"
-  aria-label="Chargement de ton journal"
->
+    className="fixed inset-0 h-[100lvh] w-screen overflow-hidden bg-[#070505] text-[#f4eee4]"
+    style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
+    role="status"
+    aria-label="Chargement de ton journal"
+  >
       {/* Colonne limitée en largeur pour les grands écrans */}
       <div className="relative mx-auto h-full w-full max-w-[480px] overflow-hidden">
         {film && (
@@ -185,11 +185,11 @@ export function CurtainReveal() {
   if (reduceMotion || progress >= 1) return null;
 
   return (
-    <div
-  className="fixed inset-x-0 top-0 -bottom-24 min-h-[100lvh] z-[10000] overflow-hidden pointer-events-none"
-  aria-hidden="true"
->
-  <Iris progress={progress} />
-</div>
+<div
+    className="fixed inset-0 h-[100lvh] w-screen z-[10000] overflow-hidden pointer-events-none"
+    aria-hidden="true"
+  >
+    <Iris progress={progress} />
+  </div>
   );
 }
