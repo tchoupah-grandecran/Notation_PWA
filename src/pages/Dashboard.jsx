@@ -1511,13 +1511,14 @@ return (
                         {months.map((m) => {
                           const isMonthSelected = dashView === 'month' && dashValue === m;
                           const mCount = monthCounts[m];
-                          const label = formatLabel(m, 'month');
+                          const fullLabel = formatLabel(m, 'month');
+                          const label = fullLabel.replace(/\s+\d{4}$/, '');
 
                           return (
                             <button
                               key={m}
                               type="button"
-                              title={label}
+                              title={fullLabel}
                               aria-pressed={isMonthSelected}
                               onClick={() => {
                                 setDashView('month');
