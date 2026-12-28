@@ -1,4 +1,5 @@
 import { SmartPoster } from './SmartPoster';
+import { ChubbyHeart } from './ChubbyHeart';
 
 const formatDate = (value) => {
   const [day, month, year] = String(value || '').split('/').map(Number);
@@ -65,7 +66,10 @@ export function FavoriteCard({ film, onClick, onAddPoster, isUploadingPoster, tm
           </div>
 
           <div className="flex min-w-0 flex-1 flex-col py-3">
-            <p className="font-outfit text-[12px] font-semibold text-[#ff9d8f]">♥ Coup de cœur</p>
+            <p className="flex items-center gap-1.5 font-outfit text-[12px] font-semibold text-[#ff9d8f]">
+              <ChubbyHeart className="h-3.5 w-3.5 shrink-0" />
+              Coup de cœur
+            </p>
             <h3 className={`mt-2 break-words font-galinoy italic leading-[1.05] ${titleSize}`}>{title}</h3>
             {film.genre && <p className="mt-2 font-outfit text-[12px] text-white/75">{film.genre}</p>}
             <div className="mt-auto">
