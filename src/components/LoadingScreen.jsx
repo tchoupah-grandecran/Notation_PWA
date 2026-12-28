@@ -25,10 +25,23 @@ function Iris({ progress = 0 }) {
   };
 
   return (
-    <svg className="absolute inset-0 h-full w-full" viewBox="0 0 390 844" preserveAspectRatio="xMidYMid slice">
+    <svg
+      className="absolute inset-0 h-full w-full"
+      viewBox="0 0 390 844"
+      preserveAspectRatio="xMidYMid slice"
+    >
       <defs>
         {Array.from({ length: 8 }, (_, i) => (
-          <linearGradient key={i} id={`${id}-${i}`} gradientUnits="userSpaceOnUse" x1="-260" y1="-60" x2="260" y2="90" gradientTransform={`translate(195 422) rotate(${i * 45})`}>
+          <linearGradient
+            key={i}
+            id={`${id}-${i}`}
+            gradientUnits="userSpaceOnUse"
+            x1="-260"
+            y1="-60"
+            x2="260"
+            y2="90"
+            gradientTransform={`translate(195 422) rotate(${i * 45})`}
+          >
             <stop offset="0" stopColor="#0c0c0e" />
             <stop offset=".5" stopColor="#3d3e44" />
             <stop offset=".56" stopColor="#4a4b52" />
@@ -46,14 +59,12 @@ function Iris({ progress = 0 }) {
         const d = `M${a.start}Q${a.curve} ${a.end}L${b.end}Q${b.curve} ${b.start}Z`;
         return (
           <g key={i}>
-            {/* Ombres portées, plus légères qu'un filtre sur mobile */}
             <path d={d} fill="none" stroke="#000" strokeOpacity=".28" strokeWidth="18" />
             <path d={d} fill="none" stroke="#000" strokeOpacity=".45" strokeWidth="7" />
             <path d={d} fill={`url(#${id}-${i})`} stroke="#77777f" strokeWidth=".8" />
           </g>
         );
       })}
-      {/* Vignettage de l'objectif, qui s'estompe à l'ouverture */}
       <rect width="390" height="844" fill={`url(#${id}-v)`} opacity={1 - progress} />
     </svg>
   );
@@ -71,7 +82,7 @@ function Seats() {
   return (
     <svg
       className="absolute inset-x-0 bottom-0 block w-full"
-      viewBox="0 430 390 414"
+      viewBox="0 430 390 564"
       preserveAspectRatio="xMidYMax slice"
       aria-hidden="true"
     >
@@ -88,17 +99,28 @@ function Seats() {
         ))}
       </defs>
       <rect y="430" width="390" height="156" fill={`url(#${id}-fade)`} />
-      <rect y="584" width="390" height="400" fill="#070505" />
+      <rect y="584" width="390" height="410" fill="#070505" />
       <g transform="translate(0 500)">
-        {ROWS.map((row, index) => Array.from({ length: Math.floor(440 / (100 * row.scale)) + 2 }, (_, seat) => (
-          <g key={`${index}-${seat}`} transform={`translate(${row.offset + seat * 100 * row.scale} ${row.y}) scale(${row.scale})`}>
-            <path d="M12 190V36Q12 4 50 4T88 36V190Z" fill={`url(#${id}-${index})`} />
-            <path d="M22 34Q24 13 50 13T78 34" fill="none" stroke="#e7a58c" strokeOpacity=".28" strokeWidth="2" />
-            <path d="M24 50Q50 42 76 50" fill="none" stroke="#000" strokeOpacity=".5" strokeWidth="3" />
-            <rect y="82" width="14" height="108" rx="7" fill="#100b0a" />
-            <rect x="86" y="82" width="14" height="108" rx="7" fill="#100b0a" />
-          </g>
-        )))}
+        {ROWS.map((row, index) =>
+          Array.from({ length: Math.floor(440 / (100 * row.scale)) + 2 }, (_, seat) => (
+            <g
+              key={`${index}-${seat}`}
+              transform={`translate(${row.offset + seat * 100 * row.scale} ${row.y}) scale(${row.scale})`}
+            >
+              <path d="M12 190V36Q12 4 50 4T88 36V190Z" fill={`url(#${id}-${index})`} />
+              <path
+                d="M22 34Q24 13 50 13T78 34"
+                fill="none"
+                stroke="#e7a58c"
+                strokeOpacity=".28"
+                strokeWidth="2"
+              />
+              <path d="M24 50Q50 42 76 50" fill="none" stroke="#000" strokeOpacity=".5" strokeWidth="3" />
+              <rect y="82" width="14" height="108" rx="7" fill="#100b0a" />
+              <rect x="86" y="82" width="14" height="108" rx="7" fill="#100b0a" />
+            </g>
+          ))
+        )}
       </g>
     </svg>
   );
@@ -115,31 +137,9 @@ export function LoadingScreen({ isLeaving = false, hasPending = false }) {
     return () => window.clearTimeout(timer);
   }, []);
 
-  useEffect(() => {
-    const html = document.documentElement;
-    const body = document.body;
-    const prevHtmlBg = html.style.backgroundColor;
-    const prevBodyBg = body.style.backgroundColor;
-    const metaTheme = document.querySelector('meta[name="theme-color"]');
-    const prevThemeColor = metaTheme?.getAttribute('content');
-
-    html.style.backgroundColor = '#070505';
-    body.style.backgroundColor = '#070505';
-    if (metaTheme) metaTheme.setAttribute('content', '#070505');
-
-    return () => {
-      html.style.backgroundColor = prevHtmlBg;
-      body.style.backgroundColor = prevBodyBg;
-      if (metaTheme && prevThemeColor !== null && prevThemeColor !== undefined) {
-        metaTheme.setAttribute('content', prevThemeColor);
-      }
-    };
-  }, []);
-
   return (
     <div
-      className="fixed inset-0 z-[99999] overflow-hidden bg-[#070505] text-[#f4eee4]"
-      style={{ backgroundColor: '#070505', height: '100dvh' }}
+      className="fixed inset-[-2px] overflow-hidden bg-[#070505] text-[#f4eee4]"
       role="status"
       aria-label="Chargement de ton journal"
     >
@@ -152,7 +152,12 @@ export function LoadingScreen({ isLeaving = false, hasPending = false }) {
             animate={{ opacity: posterReady ? 1 : 0 }}
             transition={{ duration: 0.3 }}
           >
-            <img src={film.affiche} alt="" className="h-full w-full object-cover" onLoad={() => setPosterReady(true)} />
+            <img
+              src={film.affiche}
+              alt=""
+              className="h-full w-full object-cover"
+              onLoad={() => setPosterReady(true)}
+            />
             <div className="absolute inset-x-0 bottom-0 h-1/4 bg-gradient-to-t from-[#070505] to-transparent" />
           </motion.div>
         )}
@@ -163,11 +168,16 @@ export function LoadingScreen({ isLeaving = false, hasPending = false }) {
         >
           {isSlow ? (
             <p className="font-galinoy italic text-[27px]">Moteur demandé…</p>
-          ) : film && posterReady && (
-            <>
-              <p className="font-outfit text-[13px] opacity-75">La dernière fois</p>
-              <p className="font-galinoy italic text-[27px] leading-tight mt-1 line-clamp-2">{film.titre}</p>
-            </>
+          ) : (
+            film &&
+            posterReady && (
+              <>
+                <p className="font-outfit text-[13px] opacity-75">La dernière fois</p>
+                <p className="font-galinoy italic text-[27px] leading-tight mt-1 line-clamp-2">
+                  {film.titre}
+                </p>
+              </>
+            )
           )}
         </div>
       </div>
@@ -176,13 +186,13 @@ export function LoadingScreen({ isLeaving = false, hasPending = false }) {
       {isLeaving && (
         <>
           <motion.div
-            className="fixed inset-0 bg-black"
+            className="fixed inset-[-2px] bg-black"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ duration: 0.35 }}
           />
           <motion.div
-            className="fixed inset-0"
+            className="fixed inset-[-2px]"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ duration: 0.3, delay: 0.55 }}
@@ -225,7 +235,7 @@ export function CurtainReveal() {
 
   return (
     <div
-      className="fixed inset-0 z-[10000] overflow-hidden pointer-events-none"
+      className="fixed inset-[-2px] z-[10000] overflow-hidden pointer-events-none"
       aria-hidden="true"
     >
       <Iris progress={progress} />

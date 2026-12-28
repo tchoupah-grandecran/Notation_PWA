@@ -383,7 +383,7 @@ if (isBooting) return (
       {showOnboarding && (
         <Onboarding spreadsheetId={spreadsheetId} onClose={() => setShowOnboarding(false)} />
       )}
-      <CurtainReveal color={appBackground} />
+      <CurtainReveal />
 
       <div
         id="main-scroll-container"
