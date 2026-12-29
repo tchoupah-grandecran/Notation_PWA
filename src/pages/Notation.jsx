@@ -414,7 +414,7 @@ const handleSave = async () => {
   return (
     <div
       className="fixed inset-0 z-[50] font-outfit overflow-hidden"
-      style={{ backgroundColor: 'var(--theme-bg)' }}
+      style={{ backgroundColor: 'var(--theme-bg)', boxShadow: '0 50lvh 0 var(--theme-surface)' }}
     >
       {/* ── BACKGROUND POSTER (FIXE) ── */}
       <div className="fixed top-0 left-0 right-0 h-[62dvh] z-0">
@@ -845,7 +845,7 @@ const handleSave = async () => {
                 onChange={(e) => setPrice(e.target.value)}
                 className="bg-transparent text-[var(--theme-text)] text-sm font-bold outline-none text-right w-[72px] [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
               />
-              <span className="text-[var(--theme-text-secondary)] text-[11px] font-black opacity-40">€</span>
+              <span className="text-[var(--theme-text-secondary)] text-[11px] font-black opacity-40">0,00 €</span>
             </div>
           </div>
 

@@ -397,7 +397,7 @@ const renderPage = () => {
       <div
         id="main-scroll-container"
         className="min-h-dvh overflow-x-hidden scrollbar-hide"
-        style={{ zIndex: 10 }}
+        style={{ zIndex: 10, visibility: showNotation && films.length > 0 ? 'hidden' : 'visible' }}
       >
         <div style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}></div>
         {activeTab === 'home' && !showNotation && (
