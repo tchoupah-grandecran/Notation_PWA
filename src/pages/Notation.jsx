@@ -839,6 +839,11 @@ const handleSave = async () => {
               <input
                 id="ticket-price"
                 aria-label="Dépense en euros"
+                placeholder="0,00"
+                onFocus={(e) => {
+                  if (Number(price.replace(',', '.')) === 0) setPrice('');
+                  else e.target.select();
+                }}
                 type="text"
                 inputMode="decimal"
                 value={price}
