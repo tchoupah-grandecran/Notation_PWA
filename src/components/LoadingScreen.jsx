@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
-import { readLastSeenFilm } from '../utils/lastSeenFilm';
 import { readSplashFilm } from '../utils/splashFilm';
 
 const BG = '#070505';
