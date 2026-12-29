@@ -85,7 +85,9 @@ const parseSeat = (seat) => {
   const row = match[1].toUpperCase().charCodeAt(0) - 65;
   const num = Number(match[2]);
   if (num < 1 || num > 30) return null;
-  return { row, num: num - 1, rows: Math.max(8, row + 1), cols: Math.max(12, num) };
+  // Plan condensé : 12 places figurent une rangée d'environ 20 (la place 10 devient la 6e, au centre).
+  const col = Math.max(1, Math.round((num * 12) / Math.max(20, num)));
+  return { row, num: col - 1, rows: Math.max(8, row + 1), cols: 12 };
 };
 
 /* ── Export : la feuille est redessinée sur un canvas (sans dépendance). ── */
@@ -274,7 +276,7 @@ export function ProfilCine({ summary, userName, onSelectFilm }) {
       <p className="font-outfit text-[13px] opacity-55 mt-2">Une feuille de salle dont tu es le film.</p>
 
       <div className="mt-6 px-5 pt-6 pb-2 rounded-t-[4px]" style={{ background: PAPER, color: INK }}>
-        <h3 className="font-galinoy italic text-[clamp(25px,10vw,40px)] leading-[.9]">{profile.headline}</h3>
+        <h3 className="font-galinoy italic text-[clamp(20px,8vw,35px)] leading-[.9]">{profile.headline}</h3>
         {film && (
           <div className="flex justify-center mt-7">
             <button type="button" onClick={() => onSelectFilm?.(film.latestRatedSession || film.latestSession)} aria-label={`Ouvrir la fiche de ${film.title}`} className="w-[62%] max-w-[240px]" style={{ aspectRatio: '2 / 3' }}>
