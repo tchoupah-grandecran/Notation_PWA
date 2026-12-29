@@ -147,7 +147,7 @@ export function LoadingScreen({ isLeaving = false, hasPending = false }) {
         }}
       >
         {film && !hasPending && <p className="font-outfit text-[16px] opacity-80">{since(film.iso)}</p>}
-        <p className="mt-1 line-clamp-2 font-galinoy italic text-[42px] leading-[1.05]">
+        <p className="mt-1 line-clamp-2 font-galinoy italic text-[35px] leading-[1.05]">
           {title}
         </p>
       </motion.div>
