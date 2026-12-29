@@ -133,7 +133,7 @@ function App() {
           setFilms(found || []);
           setNextFilm(found?.[0] || null);
           setPendingCount(found?.length || 0);
-          setShowNotation(Boolean(found?.length) && !lateScanRef.current);
+          if (!silent) setShowNotation(Boolean(found?.length) && !lateScanRef.current);
           return true;
         } catch (err) {
           console.error('Erreur scan:', err);
@@ -186,7 +186,6 @@ useEffect(() => {
       setScanSettled(true);
     });
   }
-  if (!silent) setShowNotation(Boolean(found?.length) && !lateScanRef.current)
 }, [userToken, spreadsheetId, handleScan]);
 
   const isOwner = userEmail !== '' && userEmail === OWNER_EMAIL.toLowerCase();
