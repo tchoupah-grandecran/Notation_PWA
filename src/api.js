@@ -556,7 +556,7 @@ const getSessionTime = (film) => {
   return new Date(+d[3], d[2] - 1, +d[1], +t[1], +t[2]).getTime();
 };
 
-const isSessionOver = (film) => {
+export const isSessionOver = (film) => {
   const start = getSessionTime(film);
   if (start === null) return true; // illisible : vérification manuelle
   const duration = String(film.duree || '').match(/(\d+)h(\d{2})/);
@@ -655,7 +655,7 @@ export const getFilmsANoter = async (token) => {
 
     // On attend que tous les mails soient traités
     const results = await Promise.all(filmsPromises);
-    const films = results.filter((film) => film && isSessionOver(film));
+    const films = results.filter(Boolean);
 
     // === TRI CHRONOLOGIQUE ===
     films.sort((a, b) => {

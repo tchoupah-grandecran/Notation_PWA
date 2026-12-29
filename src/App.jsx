@@ -62,6 +62,7 @@ function App() {
   const [displayCount,  setDisplayCount]  = useState(15);
   const [films,         setFilms]         = useState([]);
   const [nextFilm,      setNextFilm]      = useState(null);
+  const [storyFilm, setStoryFilm] = useState(null);
   const [pendingCount,  setPendingCount]  = useState(0);
   const [showNotation,  setShowNotation]  = useState(false);
   const [showOnboarding, setShowOnboarding] = useState(false);
@@ -129,12 +130,15 @@ function App() {
     try {
       for (let attempt = 0; attempt < 2; attempt += 1) {
         try {
-          const found = await api.getFilmsANoter(activeToken, spreadsheetId);
-          setFilms(found || []);
-          setNextFilm(found?.[0] || null);
-          setPendingCount(found?.length || 0);
-          if (!silent) setShowNotation(Boolean(found?.length) && !lateScanRef.current);
-          return true;
+          const found = (await api.getFilmsANoter(activeToken, spreadsheetId)) || [];
+const toRate = found.filter(api.isSessionOver);
+const upcoming = found.find((film) => !api.isSessionOver(film));
+setFilms(toRate);
+setNextFilm(toRate[0] || null);
+setPendingCount(toRate.length);
+setStoryFilm(upcoming || toRate[0] || null);
+if (!silent) setShowNotation(toRate.length > 0 && !lateScanRef.current);
+return true;
         } catch (err) {
           console.error('Erreur scan:', err);
           if (err.status !== 401) {
@@ -318,7 +322,7 @@ useEffect(() => {
   }, []);
 
   const handleLogout = () => {
-    authLogout(); setFilms([]); setNextFilm(null); setPendingCount(0); invalidate();
+    authLogout(); setFilms([]); setNextFilm(null); setPendingCount(0); invalidate(); setStoryFilm(null);
   };
 
   const handleEditSpreadsheet = (newId) => {
@@ -485,7 +489,7 @@ const renderPage = () => {
           <Studio
             historyData={historyData}
             ratingScale={prefs.ratingScale}
-            pendingFilm={nextFilm}
+            pendingFilm={storyFilm}
             activeTool={studioTool}
             onSelectTool={setStudioTool}
             onExit={() => handleTabChange(lastTabRef.current)}
