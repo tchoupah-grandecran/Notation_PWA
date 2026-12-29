@@ -1,4 +1,4 @@
-const MASK = 'linear-gradient(to bottom, #000 0%, #000 45%, transparent 100%)';
+const MASK = 'linear-gradient(to bottom, #000 0%, #000 25%, transparent 100%)';
 
 export function StatusBarBlur() {
   return (
@@ -8,8 +8,8 @@ export function StatusBarBlur() {
       style={{
         zIndex: 60,
         height: 'calc(env(safe-area-inset-top, 0px) + 5px)',
-        backdropFilter: 'blur(16px)',
-        WebkitBackdropFilter: 'blur(16px)',
+        backdropFilter: 'blur(12px)',
+        WebkitBackdropFilter: 'blur(12px)',
         maskImage: MASK,
         WebkitMaskImage: MASK,
       }}
