@@ -10,7 +10,9 @@ function since(iso) {
   const [y, m, d] = String(iso || '').slice(0, 10).split('-').map(Number);
   if (!y || !m || !d) return 'La dernière fois';
   const today = new Date();
-  const days = Math.round((new Date(today.getFullYear(), today.getMonth(), today.getDate()) - new Date(y, m - 1, d)) / 86400000);
+  const days = Math.round(
+    (new Date(today.getFullYear(), today.getMonth(), today.getDate()) - new Date(y, m - 1, d)) / 86400000
+  );
   if (days <= 0) return 'Aujourd’hui';
   if (days === 1) return 'Hier';
   if (days < 31) return `Il y a ${days} jours`;
@@ -27,76 +29,183 @@ export function LoadingScreen({ isLeaving = false, hasPending = false }) {
     const html = document.documentElement;
     const previous = html.style.backgroundColor;
     html.style.backgroundColor = BG;
-    return () => { html.style.backgroundColor = previous; };
+    return () => {
+      html.style.backgroundColor = previous;
+    };
   }, []);
+
+  const title = hasPending ? 'Et aujourd’hui ?' : film?.titre || 'Grand Écran';
+  const subtitle = film
+    ? hasPending
+      ? `${since(film.iso)} : ${film.titre}`
+      : since(film.iso)
+    : null;
 
   return (
     <div
       className="fixed left-0 top-0 z-[99999] w-full overflow-hidden text-[#f4eee4]"
-      style={{ height: '100lvh', pointerEvents: isLeaving ? 'none' : 'auto' }}
+      style={{ height: '100lvh', pointerEvents: 'none' }}
       role="status"
       aria-label="Chargement de ton journal"
     >
-      {/* Plein écran : le dernier souvenir */}
+      {/* Voile de fond qui s'efface progressivement pour révéler l'appli */}
       <motion.div
-        className="absolute inset-0 overflow-hidden"
-        style={{ background: BG }}
+        className="absolute inset-0"
+        style={{ background: BG, pointerEvents: isLeaving ? 'none' : 'auto' }}
+        initial={{ opacity: 1 }}
         animate={{ opacity: isLeaving ? 0 : 1 }}
-        transition={{ duration: 0.4 }}
-      >
-        {film && (
-          <motion.div
-            className="absolute inset-0"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: ready ? 1 : 0, scale: reduce ? 1 : isLeaving ? 1.12 : 1.04 }}
-            transition={{ opacity: { duration: 0.2 }, scale: { duration: isLeaving ? 0.4 : 2.5, ease: EASE } }}
-          >
-            {/* La même affiche, floutée, remplit tout l'écran sans rogner la vraie */}
-            <img src={film.affiche} alt="" className="absolute inset-0 h-full w-full scale-125 object-cover opacity-60 blur-2xl" />
-            <img
-              src={film.affiche}
-              alt=""
-              onLoad={() => setReady(true)}
-              className="absolute inset-x-0 top-0 aspect-[2/3] w-full object-cover"
-              style={{
-                maskImage: 'linear-gradient(#000 75%, transparent)',
-                WebkitMaskImage: 'linear-gradient(#000 75%, transparent)',
-              }}
-            />
-          </motion.div>
-        )}
-        <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-[#070505] via-[#070505]/80 to-transparent" />
-        <div className="absolute inset-x-0 bottom-0 px-6" style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 32px)' }}>
-          {film && <p className="font-outfit text-[17px] opacity-80">{since(film.iso)}</p>}
-          <p className="mt-1 font-galinoy italic text-[44px] leading-[1.05] line-clamp-3">
-            {film?.titre || 'Grand Écran'}
-          </p>
-        </div>
-      </motion.div>
+        transition={{ duration: 0.42, ease: EASE }}
+      />
 
-      {/* Le souvenir se range en haut et reste lisible pendant qu'on utilise l'appli */}
-      {isLeaving && (film || hasPending) && (
+      {/* Halo chromatique issu de l'affiche (désaturé/assombri pour ne pas écraser le texte) */}
+      {film && (
         <motion.div
-          className="absolute left-4 right-4 mx-auto flex max-w-[420px] items-center gap-3 rounded-2xl p-2.5 pr-4 shadow-2xl"
-          style={{ top: 'calc(env(safe-area-inset-top) + 8px)', background: BG }}
-          initial={{ opacity: 0, y: reduce ? 0 : 24 }}
-          animate={{ opacity: [0, 1, 1, 0], y: 0 }}
-          transition={{
-            opacity: { duration: EXIT_MS / 1000, times: [0, 0.12, 0.85, 1] },
-            y: { duration: 0.45, ease: EASE },
-          }}
+          className="pointer-events-none absolute inset-0 overflow-hidden"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: isLeaving ? 0 : ready ? 0.55 : 0 }}
+          transition={{ duration: isLeaving ? 0.35 : 0.5, ease: EASE }}
         >
-          {film && <img src={film.affiche} alt="" className="h-16 w-11 shrink-0 rounded-lg object-cover" />}
-          <div className="min-w-0">
-            <p className="font-galinoy italic text-[22px] leading-tight truncate">
-              {hasPending ? 'Et aujourd’hui ?' : film.titre}
-            </p>
-            {film && (
-              <p className="font-outfit text-[13px] opacity-70 truncate">
-                {hasPending ? `${since(film.iso)} : ${film.titre}` : since(film.iso)}
+          <img
+            src={film.affiche}
+            alt=""
+            aria-hidden="true"
+            className="h-full w-full scale-125 object-cover saturate-125 blur-3xl"
+          />
+          <div
+            className="absolute inset-0"
+            style={{
+              background:
+                'radial-gradient(circle at 50% 44%, rgba(7,5,5,0.12) 0%, rgba(7,5,5,0.86) 76%, #070505 100%)',
+            }}
+          />
+        </motion.div>
+      )}
+
+      {/* Carte-souvenir unique : plein cadre au chargement, repli en bandeau supérieur au départ */}
+      {(film || hasPending) && (
+        <motion.div
+          className="absolute inset-x-0 mx-auto flex overflow-hidden shadow-2xl"
+          style={{
+            background: isLeaving ? 'rgba(15, 11, 11, 0.94)' : 'transparent',
+            backdropFilter: isLeaving ? 'blur(14px)' : 'none',
+            WebkitBackdropFilter: isLeaving ? 'blur(14px)' : 'none',
+            border: isLeaving ? '1px solid rgba(244, 238, 228, 0.08)' : 'none',
+          }}
+          initial={false}
+          animate={
+            isLeaving
+              ? {
+                  top: 'calc(env(safe-area-inset-top) + 8px)',
+                  width: 'min(420px, calc(100% - 32px))',
+                  height: 84,
+                  borderRadius: 16,
+                  padding: '10px 16px 10px 10px',
+                  opacity: [1, 1, 1, 0],
+                }
+              : {
+                  top: 'calc(env(safe-area-inset-top) + 12px)',
+                  width: 'min(520px, calc(100% - 24px))',
+                  height: 'calc(100lvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 24px)',
+                  borderRadius: 24,
+                  padding: 0,
+                  opacity: ready || !film ? 1 : 0,
+                }
+          }
+          transition={
+            isLeaving
+              ? {
+                  top: { duration: 0.55, ease: EASE },
+                  width: { duration: 0.55, ease: EASE },
+                  height: { duration: 0.55, ease: EASE },
+                  borderRadius: { duration: 0.55, ease: EASE },
+                  padding: { duration: 0.45, ease: EASE },
+                  opacity: { duration: EXIT_MS / 1000, times: [0, 0.12, 0.85, 1] },
+                }
+              : { duration: 0.35, ease: EASE }
+          }
+        >
+          {/* Affiche : occupe tout le cadre au chargement, devient vignette à gauche au repli */}
+          {film && (
+            <motion.div
+              className="relative shrink-0 overflow-hidden"
+              animate={
+                isLeaving
+                  ? { width: 44, height: 64, borderRadius: 8 }
+                  : { width: '100%', height: '100%', borderRadius: 24 }
+              }
+              transition={{ duration: 0.55, ease: EASE }}
+            >
+              <motion.img
+                src={film.affiche}
+                alt=""
+                onLoad={() => setReady(true)}
+                className="h-full w-full object-cover"
+                animate={{
+                  scale: reduce ? 1 : isLeaving ? 1 : 1.03,
+                }}
+                transition={{ duration: isLeaving ? 0.5 : 2.6, ease: EASE }}
+              />
+              {/* Dégradé court uniquement en bas de l'affiche pendant le chargement */}
+              <motion.div
+                className="pointer-events-none absolute inset-x-0 bottom-0 h-[28%]"
+                animate={{ opacity: isLeaving ? 0 : 1 }}
+                transition={{ duration: 0.25 }}
+                style={{
+                  background:
+                    'linear-gradient(to top, #070505 0%, rgba(7,5,5,0.72) 55%, transparent 100%)',
+                }}
+              />
+            </motion.div>
+          )}
+
+          {/* Cartel textuel : superposé en bas au chargement, aligné à droite de la vignette au repli */}
+          <motion.div
+            className="flex min-w-0 flex-col justify-end"
+            animate={
+              isLeaving
+                ? {
+                    position: 'relative',
+                    paddingLeft: 12,
+                    paddingRight: 0,
+                    paddingBottom: 0,
+                    justifyContent: 'center',
+                    flex: 1,
+                  }
+                : {
+                    position: 'absolute',
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    paddingLeft: 20,
+                    paddingRight: 20,
+                    paddingBottom: 22,
+                    justifyContent: 'flex-end',
+                  }
+            }
+            transition={{ duration: 0.55, ease: EASE }}
+          >
+            {!isLeaving && film && (
+              <p className="font-outfit text-[15px] tracking-wide opacity-80">
+                {since(film.iso)}
               </p>
             )}
-          </div>
+            <motion.p
+              className="truncate font-galinoy italic leading-[1.06]"
+              animate={{
+                fontSize: isLeaving ? 22 : 40,
+                marginTop: isLeaving ? 0 : 4,
+              }}
+              transition={{ duration: 0.55, ease: EASE }}
+              style={!isLeaving ? { whiteSpace: 'normal' } : undefined}
+            >
+              {title}
+            </motion.p>
+            {isLeaving && subtitle && (
+              <p className="truncate font-outfit text-[13px] opacity-70">
+                {subtitle}
+              </p>
+            )}
+          </motion.div>
         </motion.div>
       )}
     </div>
