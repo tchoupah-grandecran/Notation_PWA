@@ -297,3 +297,9 @@ opacity: 1;
 .film-flip { transform-style: preserve-3d; transition: transform 680ms cubic-bezier(.2,.72,.18,1); }
 .film-face { -webkit-backface-visibility: hidden; backface-visibility: hidden; }
 @media (prefers-reduced-motion: reduce) { .film-flip { transition: none; } }
+
+html,
+body,
+#root {
+  background-color: #111 !important;
+}
