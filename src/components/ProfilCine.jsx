@@ -274,7 +274,7 @@ export function ProfilCine({ summary, userName, onSelectFilm }) {
       <p className="font-outfit text-[13px] opacity-55 mt-2">Une feuille de salle dont tu es le film.</p>
 
       <div className="mt-6 px-5 pt-6 pb-2 rounded-t-[4px]" style={{ background: PAPER, color: INK }}>
-        <h3 className="font-galinoy italic text-[clamp(40px,12vw,60px)] leading-[.9]">{profile.headline}</h3>
+        <h3 className="font-galinoy italic text-[clamp(25px,10vw,40px)] leading-[.9]">{profile.headline}</h3>
         {film && (
           <div className="flex justify-center mt-7">
             <button type="button" onClick={() => onSelectFilm?.(film.latestRatedSession || film.latestSession)} aria-label={`Ouvrir la fiche de ${film.title}`} className="w-[62%] max-w-[240px]" style={{ aspectRatio: '2 / 3' }}>
