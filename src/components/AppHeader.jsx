@@ -99,23 +99,6 @@ export function AppHeader({
             color: textPrimary,
           }}
         >
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0"
-            style={{
-              background: 'linear-gradient(to bottom, color-mix(in srgb, var(--theme-bg, #111) 78%, transparent) 0%, color-mix(in srgb, var(--theme-bg, #111) 58%, transparent) 68%, transparent 100%)',
-            }}
-          />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0"
-            style={{
-              backdropFilter: 'blur(22px) saturate(145%)',
-              WebkitBackdropFilter: 'blur(22px) saturate(145%)',
-              maskImage: 'linear-gradient(to bottom, rgba(0,0,0,.78) 0%, rgba(0,0,0,.58) 68%, transparent 100%)',
-              WebkitMaskImage: 'linear-gradient(to bottom, rgba(0,0,0,.78) 0%, rgba(0,0,0,.58) 68%, transparent 100%)',
-            }}
-          />
           <div className="relative z-[1] px-3">
             {(headerTitle || hasMobileActions) && (
               <div
@@ -199,23 +182,6 @@ export function AppHeader({
           pointerEvents: 'none',
         }}
       >
-        <div
-          className="absolute inset-0"
-          style={{
-            background: 'linear-gradient(to bottom, color-mix(in srgb, var(--theme-bg, #111) 70%, transparent) 0%, color-mix(in srgb, var(--theme-bg, #111) 38%, transparent) 55%, transparent 100%)',
-            pointerEvents: 'none',
-          }}
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0"
-          style={{
-            backdropFilter: 'blur(22px) saturate(145%)',
-            WebkitBackdropFilter: 'blur(22px) saturate(145%)',
-            maskImage: 'linear-gradient(to bottom, rgba(0,0,0,.7) 0%, rgba(0,0,0,.42) 55%, transparent 100%)',
-            WebkitMaskImage: 'linear-gradient(to bottom, rgba(0,0,0,.7) 0%, rgba(0,0,0,.42) 55%, transparent 100%)',
-          }}
-        />
         <div className="absolute inset-x-0 top-0" style={{ pointerEvents: 'auto' }}>
           <div style={{ height: 'env(safe-area-inset-top, 0px)' }} />
 
