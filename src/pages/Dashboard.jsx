@@ -533,13 +533,13 @@ function CompareView({ allMetrics, onClose, setSelectedFilm, ratingScale = 5 }) 
 
   return (
     <div className="ticket-posters fixed inset-0 z-[300] flex flex-col bg-[var(--theme-bg)] text-[var(--theme-text)]" role="dialog" aria-modal="true" aria-labelledby="period-duel-title">
-      <header className="flex-shrink-0 px-4 sm:px-7 pt-[calc(env(safe-area-inset-top)+.25rem)] pb-3 border-b" style={{ borderColor: 'color-mix(in srgb, var(--theme-border) 55%, transparent)' }}>
+      <header className="flex-shrink-0 px-4 sm:px-7 pt-[calc(env(safe-area-inset-top)+.25rem)] pb-1 border-b" style={{ borderColor: 'color-mix(in srgb, var(--theme-border) 55%, transparent)' }}>
         <div className="flex items-center justify-between gap-3">
           <button type="button" onClick={onClose} className="min-h-10 px-2 font-outfit text-[13px] font-medium" aria-label="Retour au Bilan">‹ <span className="ml-1">Bilan</span></button>
           <h1 id="period-duel-title" className="font-galinoy italic text-[25px] leading-none">Le comparatif</h1>
           <span className="w-[54px]" aria-hidden="true" />
         </div>
-        <div className="grid grid-cols-2 mt-4">
+        <div className="grid grid-cols-2 mt-1">
           {periods.map((metric, index) => (
             <div key={metric.label} className={index === 0 ? 'pr-3' : 'pl-3 border-l'} style={{ borderColor: 'color-mix(in srgb, var(--theme-border) 55%, transparent)' }}>
               <span className="inline-block w-2 h-2 rounded-full mr-1.5 align-middle" style={{ backgroundColor: periodColors[index] }} />
