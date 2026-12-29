@@ -517,7 +517,6 @@ const renderPage = () => {
           />
         </div>
       )}
-      <StatusBarBlur />
 <AtelierLight active={isStudioActive} />
 
       {selectedFilm && (
