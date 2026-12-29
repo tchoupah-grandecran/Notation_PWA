@@ -10,6 +10,7 @@ import {
   selectSessionsForPeriod,
   summarizeSessions,
 } from '../statsEngine';
+import { ProfilCine } from '../components/ProfilCine';
 
 // ─────────────────────────────────────────────
 // TMDB POSTER FETCH (fallback by title)
@@ -1065,11 +1066,6 @@ export function Dashboard({
   const notes = summary.sessions.filter((film) => film.rating !== null).map((film) => film.rating);
   const avgNote = metric.avgNote;
   const avgDuration = metric.avgDuration;
-  const favoriteSeat = metric.favoriteSeat ? [metric.favoriteSeat.name, metric.favoriteSeat.count] : null;
-  const topRoom = metric.topRoom ? [metric.topRoom.name, metric.topRoom.count] : null;
-  const topRoomLabel = topRoom?.[0]
-    ? (/^salle\b/i.test(topRoom[0]) ? topRoom[0] : 'salle ' + topRoom[0])
-    : null;
   const dayCounts = summary.dayCounts.map(({ count }) => count);
   const timeCounts = summary.timeCounts;
   const dayNames = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
@@ -1151,9 +1147,6 @@ export function Dashboard({
     return (hour < 12 ? 'Matin' : hour < 18 ? 'Après-midi' : hour < 22 ? 'Soirée' : 'Nuit') === favTime;
   });
   const rhythmFilm = uniqueFilmByKey.get(rhythmFilmSession?.movieKey) || genreFilmExamples[0] || leadFilm;
-  const profileFilm = rhythmFilm || genreFilmExamples[0] || leadFilm;
-  const profileSession = profileFilm?.latestRatedSession || profileFilm?.latestSession;
-  const profileDuration = profileSession?.durationMinutes ? formatAvgDuration(profileSession.durationMinutes) : null;
   const favoriteGenreLower = String(topGenreName || '').toLocaleLowerCase('fr-FR');
   const feminineGenreNames = new Set(['animation', 'aventure', 'action', 'comédie', 'romance', 'science-fiction', 'horreur']);
   const genreWithArticle = favoriteGenreLower
@@ -1770,43 +1763,12 @@ return (
           <p className="font-outfit text-[11px] opacity-45 mt-3">Au total, {formatTotalTime(metric.totalMinutes).value} {formatTotalTime(metric.totalMinutes).unit} de films vus en salle.</p>
         </section>
 
-        <section className="max-w-[900px] mx-auto mt-14 pt-8 border-t" style={{ borderColor: 'color-mix(in srgb, var(--theme-border) 55%, transparent)' }}>
-          <p className="font-outfit text-[12px] text-[var(--theme-accent)]">Portrait de spectateur</p>
-          <h2 className="font-galinoy italic text-[36px] leading-[.95] mt-1">Mon profil ciné</h2>
-          <p className="font-outfit text-[13px] opacity-55 mt-3">Ta place dans la salle, avec le film qui te ressemble.</p>
-
-          <div className="relative mt-6 overflow-hidden rounded-xl bg-[#100d0b] text-[#f4eee4] shadow-[0_18px_48px_rgba(0,0,0,.18)]">
-            <div className="absolute inset-0 pointer-events-none" aria-hidden="true" style={{ background: 'radial-gradient(ellipse at 50% 18%, rgba(201,126,69,.18), transparent 58%), linear-gradient(180deg, #1d1713 0%, #100d0b 100%)' }} />
-            <div className="relative w-full overflow-hidden bg-[#080706] shadow-[0_12px_42px_rgba(0,0,0,.42)]" style={{ aspectRatio: '2 / 3' }}>
-              {profileFilm?.poster && <SmartPoster afficheInitiale={profileFilm.poster} titre={profileFilm.title} objectFit="contain" className="h-full w-full object-contain" />}
-              {!profileFilm?.poster && <div className="flex h-full items-center justify-center font-galinoy italic text-2xl opacity-45">L’écran s’allume bientôt</div>}
-              <div className="absolute inset-x-0 bottom-0 h-[20%] pointer-events-none" aria-hidden="true" style={{ background: 'linear-gradient(180deg, transparent, rgba(0,0,0,.48))' }} />
-            </div>
-
-            <div className="relative px-4 pt-5 sm:px-7 sm:pt-6">
-              <p className="font-outfit text-[11px] opacity-55">Le {favDay === '--' ? 'moment reste à découvrir' : favDay + (favTime !== '--' ? ', en ' + favTime.toLowerCase() : '')}</p>
-              <h3 className="font-galinoy italic text-[clamp(31px,7vw,48px)] leading-[.92] mt-2">{topGenres[0]?.name || 'Une séance de cinéma'}</h3>
-              <p className="font-outfit text-[13px] leading-relaxed opacity-70 mt-3">{[topRoomLabel, favoriteSeat ? favoriteSeat[0] === 'Libre' ? 'placement libre' : favoriteSeat[0] : null, profileDuration].filter(Boolean).join(' · ') || 'Ta salle et ta place restent à découvrir'}</p>
-            </div>
-
-            <div className="relative mt-5 h-[145px] overflow-hidden" aria-hidden="true">
-              <div className="absolute inset-x-0 bottom-0 h-16" style={{ background: 'linear-gradient(180deg, transparent, #080706 80%)' }} />
-              <svg viewBox="0 0 420 160" className="absolute inset-x-0 bottom-[-10px] h-[150px] w-full" preserveAspectRatio="none">
-                <defs><linearGradient id="seat-velvet" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#543522"/><stop offset="1" stopColor="#140e0b"/></linearGradient></defs>
-                <path d="M0 116 Q210 58 420 116 V160 H0Z" fill="#090706" />
-                <g fill="url(#seat-velvet)" stroke="rgba(221,173,128,.2)" strokeWidth="1">
-                  <path d="M3 160V114Q8 74 47 74Q86 74 91 114V160Z" />
-                  <path d="M76 160V98Q82 51 126 51Q170 51 176 98V160Z" />
-                  <path d="M153 160V78Q160 25 210 25Q260 25 267 78V160Z" />
-                  <path d="M244 160V98Q250 51 294 51Q338 51 344 98V160Z" />
-                  <path d="M329 160V114Q334 74 373 74Q412 74 417 114V160Z" />
-                </g>
-                <path d="M0 128 Q210 74 420 128" fill="none" stroke="rgba(225,187,154,.12)" strokeWidth="2" />
-              </svg>
-            </div>
-          </div>
-
-        </section>
+<ProfilCine
+  key={`${dashView}-${activePeriodValue}`}
+  summary={summary}
+  userName={userName}
+  onSelectFilm={setSelectedFilm}
+/>
 
         <div className="max-w-[900px] mx-auto mt-12 pt-5 border-t" style={{ borderColor: 'color-mix(in srgb, var(--theme-border) 55%, transparent)' }}>
           <button type="button" onClick={() => setShowDetails(true)} className="font-outfit text-[13px] font-semibold">
