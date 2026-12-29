@@ -548,9 +548,22 @@ export const searchTmdbCandidates = async (titre, annee) => {
     }));
 };
 
-// LA FONCTION PRINCIPALE EXPORTÉE
-// Règle : tout mail non lu est proposé à la notation (même si le film a déjà été noté par le passé).
-// Seule exception : un mail noté il y a moins de 3 min (Gmail n'a pas encore fini de le passer en "lu").
+// Début de séance en millisecondes, ou null si date/heure illisible
+const getSessionTime = (film) => {
+  const d = String(film?.date || '').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  const t = String(film?.heure || '').match(/^(\d{1,2})[:h](\d{2})$/i);
+  if (!d || !t) return null;
+  return new Date(+d[3], d[2] - 1, +d[1], +t[1], +t[2]).getTime();
+};
+
+const isSessionOver = (film) => {
+  const start = getSessionTime(film);
+  if (start === null) return true; // illisible : vérification manuelle
+  const duration = String(film.duree || '').match(/(\d+)h(\d{2})/);
+  const minutes = duration ? +duration[1] * 60 + +duration[2] : 120; // 2 h par défaut
+  return Date.now() >= start + minutes * 60000;
+};
+
 export const getFilmsANoter = async (token) => {
   try {
     const messageMap = new Map();
@@ -566,6 +579,8 @@ export const getFilmsANoter = async (token) => {
     const messages = [...messageMap.values()].filter((msg) => !processedIds.has(msg.id));
     if (!messages.length) return [];
 
+    const notedLabelId = await findNotedLabelId(token).catch(() => null);
+
     // On prépare la liste des promesses pour traiter les messages en parallèle
     const filmsPromises = messages.map(async (msg) => {
       const mRes = await fetch(`https://gmail.googleapis.com/gmail/v1/users/me/messages/${msg.id}`, {
@@ -574,7 +589,7 @@ export const getFilmsANoter = async (token) => {
       const mData = await readGoogleApiResponse(mRes, 'Impossible de lire un e-mail de séance.');
 
       // Le message est lu directement par ID (pas d'index de recherche) : si UNREAD a disparu, il est déjà traité
-      if (!mData.labelIds?.includes('UNREAD')) return null;
+      if (!mData.labelIds?.includes('UNREAD') || mData.labelIds.includes(notedLabelId)) return null;
 
       try {
         const meta = {
@@ -640,7 +655,7 @@ export const getFilmsANoter = async (token) => {
 
     // On attend que tous les mails soient traités
     const results = await Promise.all(filmsPromises);
-    const films = results.filter(Boolean);
+    const films = results.filter((film) => film && isSessionOver(film));
 
     // === TRI CHRONOLOGIQUE ===
     films.sort((a, b) => {
@@ -686,14 +701,39 @@ export const getHistory = async (token, spreadsheetId) => {
   }
 };
 
+const NOTED_LABEL = 'Noté';
+const LABELS_URL = 'https://gmail.googleapis.com/gmail/v1/users/me/labels';
+
+const findNotedLabelId = async (token) => {
+  const res = await fetch(LABELS_URL, { headers: { Authorization: `Bearer ${token}` } });
+  if (!res.ok) return null;
+  const { labels = [] } = await res.json();
+  return labels.find((label) => label.name === NOTED_LABEL)?.id || null;
+};
+
+const getOrCreateNotedLabelId = async (token) => {
+  const existing = await findNotedLabelId(token);
+  if (existing) return existing;
+  const res = await fetch(LABELS_URL, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name: NOTED_LABEL }),
+  });
+  return res.ok ? (await res.json()).id : null;
+};
+
 const markMessageAsProcessed = async (token, messageId) => {
   if (!token || !messageId) return;
   rememberProcessedMessage(messageId);
   try {
+    const labelId = await getOrCreateNotedLabelId(token).catch(() => null);
     const res = await fetch(`https://gmail.googleapis.com/gmail/v1/users/me/messages/${messageId}/modify`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ removeLabelIds: ['UNREAD'] })
+      body: JSON.stringify({
+  removeLabelIds: ['UNREAD'],
+  ...(labelId && { addLabelIds: [labelId] }),
+})
     });
     if (!res.ok) console.warn(`Impossible de marquer l'e-mail comme lu (${res.status}). Scope gmail.modify manquant ?`);
   } catch (e) {

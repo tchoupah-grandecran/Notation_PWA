@@ -120,7 +120,7 @@ function App() {
       .catch(() => {});
   }, [userToken]);
 
-  const handleScan = useCallback(async (token = userToken) => {
+  const handleScan = useCallback(async (token = userToken, { silent = false } = {}) => {
     if (!token) return false;
     let activeToken = token;
     setIsScanning(true);
@@ -162,6 +162,16 @@ function App() {
     }
   }, [userToken, spreadsheetId, authLogout, refreshSession]);
 
+  useEffect(() => {
+  const onReturn = () => {
+    if (document.visibilityState !== 'visible') return;
+    if (!userToken || !spreadsheetId || showNotation || isScanning) return;
+    void handleScan(userToken, { silent: true });
+  };
+  document.addEventListener('visibilitychange', onReturn);
+  return () => document.removeEventListener('visibilitychange', onReturn);
+}, [userToken, spreadsheetId, showNotation, isScanning, handleScan]);
+
 useEffect(() => {
   if (!userToken) {
     didScanSessionRef.current = false;
@@ -176,6 +186,7 @@ useEffect(() => {
       setScanSettled(true);
     });
   }
+  if (!silent) setShowNotation(Boolean(found?.length) && !lateScanRef.current)
 }, [userToken, spreadsheetId, handleScan]);
 
   const isOwner = userEmail !== '' && userEmail === OWNER_EMAIL.toLowerCase();
