@@ -14,11 +14,11 @@ function since(iso) {
   const days = Math.round(
     (new Date(today.getFullYear(), today.getMonth(), today.getDate()) - new Date(y, m - 1, d)) / 86400000
   );
-  if (days <= 0) return 'Aujourd’hui';
-  if (days === 1) return 'Hier';
-  if (days < 31) return `Il y a ${days} jours`;
-  if (days < 365) return `Il y a ${Math.floor(days / 30.4) || 1} mois`;
-  return days < 730 ? 'Il y a un an' : `Il y a ${Math.floor(days / 365)} ans`;
+  if (days <= 0) return 'Ta dernière notation · aujourd’hui';
+  if (days === 1) return 'Ta dernière notation · hier';
+  if (days < 31) return `Ta dernière notation · il y a ${days} jours`;
+  if (days < 365) return `Ta dernière notation · il y a ${Math.floor(days / 30.4) || 1} mois`;
+  return days < 730 ? 'Ta dernière notation · il y a un an' : `Ta dernière notation · il y a ${Math.floor(days / 365)} ans`;
 }
 
 export function LoadingScreen({ isLeaving = false, hasPending = false }) {
@@ -74,14 +74,14 @@ export function LoadingScreen({ isLeaving = false, hasPending = false }) {
           transition={
             isLeaving
               ? {
-                  opacity: {
-                    duration: reduce ? 0.15 : exitSec,
-                    delay: reduce ? 0 : 0.12,
-                    ease: EASE_OUT_EXPO,
-                  },
-                  scale: { duration: reduce ? 0.15 : exitSec, ease: EASE_SOFT },
-                  y: { duration: reduce ? 0.15 : exitSec, ease: EASE_SOFT },
-                }
+                opacity: {
+                  duration: reduce ? 0.15 : exitSec,
+                  delay: reduce ? 0 : 0.12,
+                  ease: EASE_OUT_EXPO,
+                },
+                scale: { duration: reduce ? 0.15 : exitSec, ease: EASE_SOFT },
+                y: { duration: reduce ? 0.15 : exitSec, ease: EASE_SOFT },
+              }
               : { duration: 0.55, ease: EASE_SOFT }
           }
         >
