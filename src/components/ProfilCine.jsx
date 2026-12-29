@@ -7,6 +7,8 @@ const PAPER = '#efe7d8';
 const MUTED = '#5d5246';
 const LINE = '#8a7c68';
 const RED = '#b5382a';
+const SHADOW_FOLDED = '0 12px 22px rgba(0,0,0,.32)';
+const SHADOW_OPEN = '0 4px 10px rgba(0,0,0,.14)';
 const DAYS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
 const WEEK = [1, 2, 3, 4, 5, 6, 0];
 const PLURAL_TIME = { Matin: 'matins', 'Après-midi': 'après-midis', Soirée: 'soirées' };
@@ -167,13 +169,13 @@ const renderSheet = async ({ profile, film, rows, seatPlan }) => {
   ctx.drawImage(ticketCanvas(img, film?.title, 520, 780), -260, -390);
   ctx.restore();
   y += 860;
-  if (profile.nickname) { text(profile.nickname, W / 2, y, 'italic 56px galinoy, serif', RED, 'center'); y += 40; }
+  if (profile.nickname) { text(profile.nickname, W / 2, y, '600 40px Outfit, sans-serif', '#a32f22', 'center'); y += 40; }
 
   const drawRow = ([label, value]) => {
     y += 76;
     text(label, 70, y, '30px Outfit, sans-serif', MUTED);
-    ctx.font = 'italic 46px galinoy, serif';
-    text(wrap(ctx, String(value), 620)[0], W - 70, y, 'italic 46px galinoy, serif', INK, 'right');
+    ctx.font = '600 38px Outfit, sans-serif';
+    text(wrap(ctx, String(value), 620)[0], W - 70, y, ctx.font, INK, 'right');
     y += 26; dashed();
   };
   rows.first.forEach(drawRow);
@@ -217,7 +219,7 @@ function Row({ label, value }) {
   return (
     <div className="flex items-baseline justify-between gap-3 border-b border-dashed py-3" style={{ borderColor: LINE }}>
       <span className="font-outfit text-[13px]" style={{ color: MUTED }}>{label}</span>
-      <span className="font-galinoy italic text-[21px] leading-tight text-right">{value}</span>
+      <span className="font-outfit text-[15px] font-semibold text-right">{value}</span>
     </div>
   );
 }
@@ -272,24 +274,41 @@ export function ProfilCine({ summary, userName, onSelectFilm }) {
         .sheet-unfold { transform-origin: top; animation: sheet-unfold 600ms cubic-bezier(.2,.72,.18,1); }
         @media (prefers-reduced-motion: reduce) { .sheet-unfold { animation: none; } }
       `}</style>
-      <h2 className="font-galinoy italic text-[36px] leading-[.95]">Mon profil ciné</h2>
-      <p className="font-outfit text-[13px] opacity-55 mt-2">Une feuille de salle dont tu es le film.</p>
+      <h2 className="font-outfit text-[14px] font-semibold">Mon profil ciné</h2>
 
-      <div className="mt-6 px-5 pt-6 pb-2 rounded-t-[4px]" style={{ background: PAPER, color: INK }}>
-        <h3 className="font-galinoy italic text-[clamp(20px,8vw,35px)] leading-[.9]">{profile.headline}</h3>
+      {/* Recto : toucher la feuille la déplie (le volet ci-dessous est le bouton accessible). */}
+      <div
+        onClick={() => setOpen(true)}
+        className="relative z-[2] mt-4 px-5 pt-6 pb-3 rounded-t-md rounded-b-sm transition-shadow duration-500"
+        style={{ background: PAPER, color: INK, boxShadow: open ? SHADOW_OPEN : SHADOW_FOLDED }}
+      >
+        <h3 className="font-galinoy italic text-[clamp(25px,8vw,35px)] leading-[.95]">{profile.headline}</h3>
         {film && (
-          <div className="flex justify-center mt-7">
-            <button type="button" onClick={() => onSelectFilm?.(film.latestRatedSession || film.latestSession)} aria-label={`Ouvrir la fiche de ${film.title}`} className="w-[62%] max-w-[240px]" style={{ aspectRatio: '2 / 3' }}>
+          <div className="flex justify-center mt-5">
+            <button type="button" onClick={(e) => { e.stopPropagation(); onSelectFilm?.(film.latestRatedSession || film.latestSession); }} aria-label={`Ouvrir la fiche de ${film.title}`} className="w-[58%] max-w-[210px]" style={{ aspectRatio: '2 / 3' }}>
               <SmartPoster afficheInitiale={film.poster} titre={film.title} className="w-full h-full" />
             </button>
           </div>
         )}
-        {profile.nickname && <p className="font-galinoy italic text-[24px] text-center mt-5" style={{ color: RED }}>{profile.nickname}</p>}
-        <div className="mt-3">{rows.first.map(([label, value]) => <Row key={label} label={label} value={value} />)}</div>
+        {profile.nickname && <p className="font-outfit text-[14px] font-semibold text-center mt-4" style={{ color: '#a32f22' }}>{profile.nickname}</p>}
+        <div className="mt-4">{rows.first.map(([label, value]) => <Row key={label} label={label} value={value} />)}</div>
       </div>
 
+      {/* Second volet plié : il dépasse, légèrement de travers. */}
+      {!open && (
+        <button
+          type="button"
+          aria-expanded="false"
+          onClick={() => setOpen(true)}
+          className="relative block h-[54px] -mt-2.5 mb-4 ml-0.5 mr-1.5 w-[calc(100%-8px)] rounded-b-md pb-2.5 font-outfit text-[12px] font-semibold flex items-end justify-center"
+          style={{ background: '#d8ccb4', color: '#3d342a', transform: 'rotate(2.4deg)', transformOrigin: 'left top', boxShadow: SHADOW_FOLDED }}
+        >
+          Touche pour déplier
+        </button>
+      )}
+
       {open && (
-        <div id="profil-suite" className="sheet-unfold px-5 pb-6 rounded-b-[4px]" style={{ background: PAPER, color: INK }}>
+        <div id="profil-suite" className="sheet-unfold relative px-5 pb-6 rounded-b-md" style={{ background: `linear-gradient(#cbbda0, ${PAPER} 28px)`, color: INK, boxShadow: SHADOW_OPEN }}>
           <div className="border-t-2 border-dashed -mx-5 mb-5" style={{ borderColor: LINE }} />
           {profile.day !== null && (
             <div className="flex justify-between mb-6" role="img" aria-label={`Ton jour : ${DAYS[profile.day]}`}>
@@ -317,16 +336,16 @@ export function ProfilCine({ summary, userName, onSelectFilm }) {
         </div>
       )}
 
-      <div className="flex gap-3 mt-4">
-        <button type="button" aria-expanded={open} aria-controls="profil-suite" onClick={() => setOpen((v) => !v)} className="flex-1 min-h-11 rounded-full border border-current font-outfit text-[13px] font-semibold">
-          {open ? 'Replier' : 'Déplier la suite'}
-        </button>
-        {open && (
+      {open && (
+        <div className="flex gap-3 mt-5">
+          <button type="button" aria-expanded="true" aria-controls="profil-suite" onClick={() => setOpen(false)} className="flex-1 min-h-11 rounded-full border border-current font-outfit text-[13px] font-semibold">
+            Replier
+          </button>
           <button type="button" onClick={share} disabled={!file} className="flex-1 min-h-11 rounded-full font-outfit text-[13px] font-semibold disabled:opacity-50" style={{ background: 'var(--theme-accent)', color: 'var(--theme-bg)' }}>
             {file ? 'Exporter' : 'Préparation…'}
           </button>
-        )}
-      </div>
+        </div>
+      )}
       {error && <p role="alert" className="font-outfit text-[12px] mt-2">{error}</p>}
     </section>
   );
