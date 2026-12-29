@@ -398,7 +398,6 @@ const renderPage = () => {
             onRetryScan={() => handleScan()}
             setSelectedFilm={setSelectedFilm}
             scrollY={scrollY}
-            userName={user?.userName?.split(' ')[0]}
             onHeaderRight={handleSetHeaderRight}
           />
         )}
