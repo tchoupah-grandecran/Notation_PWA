@@ -20,7 +20,7 @@ import Notation from './pages/Notation';
 import { AtelierLight } from './studio/AtelierShell';
 import { UI_LAYERS } from './uiLayers';
 import { LoadingScreen } from './components/LoadingScreen';
-import { saveLastSeenFilm, clearLastSeenFilm } from './utils/lastSeenFilm';
+import { prepareNextSplashFilm, clearSplashFilm } from './utils/splashFilm';
 import { useBootSequence } from './hooks/useBootSequence';
 
 const unwrapFilmSource = (film) => {
@@ -230,9 +230,11 @@ const { isBooting, isLeaving } = useBootSequence({
 });
 
 useEffect(() => {
-  if (!isAuthLoading && !userToken) clearLastSeenFilm();
-  else if (historyData.length) saveLastSeenFilm(historyData);
-}, [isAuthLoading, userToken, historyData]);
+  if (!isAuthLoading && !userToken) clearSplashFilm();
+  else if (prefsSettled && historyStatus === 'success') {
+    prepareNextSplashFilm(historyData, prefs.ratingScale);
+  }
+}, [isAuthLoading, userToken, prefsSettled, historyStatus, historyData, prefs.ratingScale]);
 
   useEffect(() => { if (userToken && spreadsheetId && historyData.length === 0) loadHistory(); }, [userToken, spreadsheetId]);
 

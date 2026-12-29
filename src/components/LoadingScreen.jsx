@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { readLastSeenFilm } from '../utils/lastSeenFilm';
+import { readSplashFilm } from '../utils/splashFilm';
 
 const BG = '#070505';
 export const EXIT_MS = 1050;
@@ -9,7 +10,7 @@ const EASE_OUT_EXPO = [0.19, 1, 0.22, 1];
 
 function since(iso) {
   const [y, m, d] = String(iso || '').slice(0, 10).split('-').map(Number);
-  if (!y || !m || !d) return 'La dernière fois';
+  if (!y || !m || !d) return '';
   const today = new Date();
   const days = Math.round(
     (new Date(today.getFullYear(), today.getMonth(), today.getDate()) - new Date(y, m - 1, d)) / 86400000
@@ -22,7 +23,7 @@ function since(iso) {
 }
 
 export function LoadingScreen({ isLeaving = false, hasPending = false }) {
-  const [film] = useState(readLastSeenFilm);
+  const [film] = useState(readSplashFilm);
   const [ready, setReady] = useState(false);
   const reduce = useReducedMotion();
 
@@ -67,7 +68,7 @@ export function LoadingScreen({ isLeaving = false, hasPending = false }) {
           }}
           initial={{ opacity: 0 }}
           animate={{
-            opacity: isLeaving ? 0 : ready ? 0.92 : 0.2,
+            opacity: isLeaving ? 0 : ready ? 0.92 : 0,
             scale: reduce ? 1 : isLeaving ? 1.14 : 1.05,
             y: reduce ? 0 : isLeaving ? -14 : 0,
           }}
@@ -113,7 +114,7 @@ export function LoadingScreen({ isLeaving = false, hasPending = false }) {
           }}
           initial={{ opacity: 0, scale: reduce ? 1 : 1.03 }}
           animate={{
-            opacity: isLeaving ? 0 : ready ? 1 : 0.35,
+            opacity: isLeaving ? 0 : ready ? 1 : 0,
             scale: reduce ? 1 : isLeaving ? 1.04 : 1,
             y: reduce ? 0 : isLeaving ? -10 : 0,
           }}
@@ -146,7 +147,7 @@ export function LoadingScreen({ isLeaving = false, hasPending = false }) {
           ease: isLeaving ? EASE_OUT_EXPO : EASE_SOFT,
         }}
       >
-        {film && <p className="font-outfit text-[16px] opacity-80">{since(film.iso)}</p>}
+        {film && !hasPending && <p className="font-outfit text-[16px] opacity-80">{since(film.iso)}</p>}
         <p className="mt-1 line-clamp-2 font-galinoy italic text-[42px] leading-[1.05]">
           {title}
         </p>
