@@ -1609,7 +1609,7 @@ return (
           </div>
         </section>
 
-        <section className="max-w-[900px] mx-auto mt-12 pt-7 border-t" style={{ borderColor: 'color-mix(in srgb, var(--theme-border) 55%, transparent)' }}>
+        <section className="max-w-[900px] mx-auto mt-6 pt-6 border-t" style={{ borderColor: 'color-mix(in srgb, var(--theme-border) 55%, transparent)' }}>
           <div className="flex items-end justify-between gap-4 mb-5">
             <div>
               <p className="font-outfit text-[12px] text-[var(--theme-accent)]">Les films qui restent</p>
