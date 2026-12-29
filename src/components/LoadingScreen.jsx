@@ -57,39 +57,44 @@ export function LoadingScreen({ isLeaving = false, hasPending = false }) {
         transition={{ duration: 0.42, ease: EASE }}
       />
 
-      {/* Halo chromatique issu de l'affiche (désaturé/assombri pour ne pas écraser le texte) */}
+      {/* Prolongement flouté vers le bas : reprend la couleur du bas de l'affiche */}
       {film && (
         <motion.div
-          className="pointer-events-none absolute inset-0 overflow-hidden"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-[56%] overflow-hidden"
           initial={{ opacity: 0 }}
-          animate={{ opacity: isLeaving ? 0 : ready ? 0.55 : 0 }}
+          animate={{ opacity: isLeaving ? 0 : ready ? 0.85 : 0 }}
           transition={{ duration: isLeaving ? 0.35 : 0.5, ease: EASE }}
+          style={{
+            maskImage: 'linear-gradient(to bottom, transparent 0%, #000 32%, #000 100%)',
+            WebkitMaskImage: 'linear-gradient(to bottom, transparent 0%, #000 32%, #000 100%)',
+          }}
         >
           <img
             src={film.affiche}
             alt=""
             aria-hidden="true"
-            className="h-full w-full scale-125 object-cover saturate-125 blur-3xl"
+            className="h-full w-full scale-125 object-cover object-bottom saturate-125 blur-3xl"
           />
           <div
             className="absolute inset-0"
             style={{
               background:
-                'radial-gradient(circle at 50% 44%, rgba(7,5,5,0.12) 0%, rgba(7,5,5,0.86) 76%, #070505 100%)',
+                'linear-gradient(to bottom, rgba(7,5,5,0.1) 0%, rgba(7,5,5,0.45) 55%, #070505 100%)',
             }}
           />
         </motion.div>
       )}
 
-      {/* Carte-souvenir unique : plein cadre au chargement, repli en bandeau supérieur au départ */}
+      {/* Carte-souvenir unique : poster full-width collé en haut au chargement, repli en bandeau supérieur */}
       {(film || hasPending) && (
         <motion.div
-          className="absolute inset-x-0 mx-auto flex overflow-hidden shadow-2xl"
+          className="absolute inset-x-0 mx-auto flex overflow-hidden"
           style={{
             background: isLeaving ? 'rgba(15, 11, 11, 0.94)' : 'transparent',
             backdropFilter: isLeaving ? 'blur(14px)' : 'none',
             WebkitBackdropFilter: isLeaving ? 'blur(14px)' : 'none',
             border: isLeaving ? '1px solid rgba(244, 238, 228, 0.08)' : 'none',
+            boxShadow: isLeaving ? '0 24px 60px rgba(0, 0, 0, 0.55)' : 'none',
           }}
           initial={false}
           animate={
@@ -103,10 +108,10 @@ export function LoadingScreen({ isLeaving = false, hasPending = false }) {
                   opacity: [1, 1, 1, 0],
                 }
               : {
-                  top: 'calc(env(safe-area-inset-top) + 12px)',
-                  width: 'min(520px, calc(100% - 24px))',
-                  height: 'calc(100lvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 24px)',
-                  borderRadius: 24,
+                  top: 0,
+                  width: '100%',
+                  height: '100lvh',
+                  borderRadius: 0,
                   padding: 0,
                   opacity: ready || !film ? 1 : 0,
                 }
@@ -124,41 +129,51 @@ export function LoadingScreen({ isLeaving = false, hasPending = false }) {
               : { duration: 0.35, ease: EASE }
           }
         >
-          {/* Affiche : occupe tout le cadre au chargement, devient vignette à gauche au repli */}
+          {/* Poster aligné en haut, pleine largeur, fondu uniquement sur le bas */}
           {film && (
             <motion.div
               className="relative shrink-0 overflow-hidden"
               animate={
                 isLeaving
-                  ? { width: 44, height: 64, borderRadius: 8 }
-                  : { width: '100%', height: '100%', borderRadius: 24 }
+                  ? {
+                      width: 44,
+                      height: 64,
+                      borderRadius: 8,
+                      marginTop: 0,
+                    }
+                  : {
+                      width: '100%',
+                      height: '82%',
+                      borderRadius: 0,
+                      marginTop: 0,
+                    }
               }
               transition={{ duration: 0.55, ease: EASE }}
+              style={
+                isLeaving
+                  ? undefined
+                  : {
+                      maskImage:
+                        'linear-gradient(to bottom, #000 0%, #000 68%, rgba(0,0,0,0.45) 86%, transparent 100%)',
+                      WebkitMaskImage:
+                        'linear-gradient(to bottom, #000 0%, #000 68%, rgba(0,0,0,0.45) 86%, transparent 100%)',
+                    }
+              }
             >
               <motion.img
                 src={film.affiche}
                 alt=""
                 onLoad={() => setReady(true)}
-                className="h-full w-full object-cover"
+                className="h-full w-full object-cover object-top"
                 animate={{
                   scale: reduce ? 1 : isLeaving ? 1 : 1.03,
                 }}
                 transition={{ duration: isLeaving ? 0.5 : 2.6, ease: EASE }}
               />
-              {/* Dégradé court uniquement en bas de l'affiche pendant le chargement */}
-              <motion.div
-                className="pointer-events-none absolute inset-x-0 bottom-0 h-[28%]"
-                animate={{ opacity: isLeaving ? 0 : 1 }}
-                transition={{ duration: 0.25 }}
-                style={{
-                  background:
-                    'linear-gradient(to top, #070505 0%, rgba(7,5,5,0.72) 55%, transparent 100%)',
-                }}
-              />
             </motion.div>
           )}
 
-          {/* Cartel textuel : superposé en bas au chargement, aligné à droite de la vignette au repli */}
+          {/* Cartel textuel : posé sur le prolongement flouté en bas, puis aligné au bandeau */}
           <motion.div
             className="flex min-w-0 flex-col justify-end"
             animate={
@@ -176,9 +191,9 @@ export function LoadingScreen({ isLeaving = false, hasPending = false }) {
                     left: 0,
                     right: 0,
                     bottom: 0,
-                    paddingLeft: 20,
-                    paddingRight: 20,
-                    paddingBottom: 22,
+                    paddingLeft: 24,
+                    paddingRight: 24,
+                    paddingBottom: 'calc(env(safe-area-inset-bottom) + 32px)',
                     justifyContent: 'flex-end',
                   }
             }
@@ -192,7 +207,7 @@ export function LoadingScreen({ isLeaving = false, hasPending = false }) {
             <motion.p
               className="truncate font-galinoy italic leading-[1.06]"
               animate={{
-                fontSize: isLeaving ? 22 : 40,
+                fontSize: isLeaving ? 22 : 42,
                 marginTop: isLeaving ? 0 : 4,
               }}
               transition={{ duration: 0.55, ease: EASE }}
