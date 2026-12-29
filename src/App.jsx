@@ -22,7 +22,6 @@ import { UI_LAYERS } from './uiLayers';
 import { LoadingScreen } from './components/LoadingScreen';
 import { prepareNextSplashFilm, clearSplashFilm } from './utils/splashFilm';
 import { useBootSequence } from './hooks/useBootSequence';
-import { StatusBarBlur } from './components/StatusBarBlur';
 
 const unwrapFilmSource = (film) => {
   let source = film;
