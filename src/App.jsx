@@ -556,20 +556,12 @@ const renderPage = () => {
   );
     };
 
-const exitMs = reduce ? 160 : EXIT_MS + 140;
-
-return (
-  <>
-    {(!isBooting || isLeaving) && renderPage()}
-    {isBooting && (
-      <LoadingScreen
-        key="loading-screen"
-        isLeaving={isLeaving}
-        hasPending={showNotation}
-      />
-    )}
-  </>
-);
+  return (
+    <>
+      {(!isBooting || isLeaving) && renderPage()}
+      {isBooting && <LoadingScreen isLeaving={isLeaving} hasPending={showNotation} />}
+    </>
+  );
 }
 
 export default App;
