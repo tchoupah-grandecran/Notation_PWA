@@ -388,6 +388,7 @@ const renderPage = () => {
           <Dashboard
             historyData={historyData}
             pricing={prefs.pricing}
+            userName={prefs.userName}
             ratingScale={prefs.ratingScale}
             historyStatus={historyStatus}
             historyError={historyError}
