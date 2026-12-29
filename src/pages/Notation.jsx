@@ -550,7 +550,7 @@ const handleSave = async () => {
                     label="Dépense"
                     value={validationDraft?.depense}
                     onChange={(value) => handleValidationChange('depense', value)}
-                    placeholder="0,00"
+                    placeholder="0.00"
                     inputMode="decimal"
                   />
                 </div>
@@ -845,7 +845,7 @@ const handleSave = async () => {
                 onChange={(e) => setPrice(e.target.value)}
                 className="bg-transparent text-[var(--theme-text)] text-sm font-bold outline-none text-right w-[72px] [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
               />
-              <span className="text-[var(--theme-text-secondary)] text-[11px] font-black opacity-40">0,00 €</span>
+              <span className="text-[var(--theme-text-secondary)] text-[11px] font-black opacity-40">€</span>
             </div>
           </div>
 
