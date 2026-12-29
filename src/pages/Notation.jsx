@@ -839,7 +839,7 @@ const handleSave = async () => {
               <input
                 id="ticket-price"
                 aria-label="Dépense en euros"
-                type="number"
+                type="text"
                 inputMode="decimal"
                 value={price}
                 onChange={(e) => setPrice(e.target.value)}
