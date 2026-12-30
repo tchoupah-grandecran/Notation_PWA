@@ -13,10 +13,29 @@ const isMarked = (value) =>
 const getYear = (value) => String(value || '').match(/\b(?:19|20)\d{2}\b/)?.[0] || '';
 
 const formatDate = (value) => {
-  const [day, month, year] = String(value || '').split('/').map(Number);
-  if (!day || !month || !year) return value || '';
-  return new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
-    .format(new Date(year, month - 1, day));
+  if (!value) return '';
+  const raw = String(value).trim();
+
+  let day;
+  let month;
+  let year;
+
+  if (raw.includes('/')) {
+    [day, month, year] = raw.split('/').map(Number);
+  } else {
+    const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(raw);
+    if (match) {
+      year = Number(match[1]);
+      month = Number(match[2]);
+      day = Number(match[3]);
+    }
+  }
+
+  if (!day || !month || !year) return raw;
+  const date = new Date(year, month - 1, day);
+  if (Number.isNaN(date.getTime())) return raw;
+
+  return new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }).format(date);
 };
 
 // Recto et verso partagent exactement ces classes : même taille, même découpe.
@@ -157,70 +176,70 @@ export function FilmDetailModal({ film, onClose, ratingScale = 5, token, spreads
 
                 <section aria-hidden={!showDetails} inert={!showDetails} className={`${FACE} bg-[#f4e9d8] text-left text-[#2a1a1f]`} style={{ transform: 'rotateY(180deg)' }}>
                   <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-6 pt-4 scrollbar-hide">
-                <div className="flex justify-between gap-3 border-b-[3px] border-dashed border-[#8a6f64] pb-3 text-[13px] font-semibold">
-                  <span>{film.numero ? `Séance n° ${film.numero}` : 'Séance'}</span>
-                  <span className="tabular-nums">{film.date}</span>
-                </div>
-
-                <dl>
-                  {rows.map(([label, value]) => (
-                    <div key={label} className="flex justify-between gap-4 border-b border-[#2a1a1f]/10 py-3 text-[13px]">
-                      <dt className="text-[#6d5960]">{label}</dt>
-                      <dd className="min-w-0 break-words text-right font-semibold">{value}</dd>
+                    <div className="flex justify-between gap-3 border-b-[3px] border-dashed border-[#8a6f64] pb-3 text-[13px] font-semibold">
+                      <span>{film.numero ? `Séance n° ${film.numero}` : 'Séance'}</span>
+                      <span className="tabular-nums">{film.date}</span>
                     </div>
-                  ))}
-                </dl>
 
-                <div className="mt-4 flex flex-wrap justify-center gap-2">
-                  {isMarked(film.capucine) && <CapucinePill />}
-                  <ImaxTag salle={film.salle} />
-                </div>
+                    <dl>
+                      {rows.map(([label, value]) => (
+                        <div key={label} className="flex justify-between gap-4 border-b border-[#2a1a1f]/10 py-3 text-[13px]">
+                          <dt className="text-[#6d5960]">{label}</dt>
+                          <dd className="min-w-0 break-words text-right font-semibold">{value}</dd>
+                        </div>
+                      ))}
+                    </dl>
 
-                {film.sheetRow && (
-                  <div className="mt-4 cursor-default" onClick={(event) => event.stopPropagation()}>
-                    {!editorOpen ? (
-                      <button type="button" onClick={openEditor} className="min-h-11 w-full text-[12px] underline">
-                        Corriger le film ou l’affiche
-                      </button>
-                    ) : (
-                      <div className="space-y-2">
-                        <form onSubmit={search} className="space-y-2">
-                          <input value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Titre à rechercher" placeholder="Titre du film" className={`${FIELD} w-full`} />
-                          <div className="flex gap-2">
-                            <input value={year} onChange={(e) => setYear(e.target.value.replace(/\D/g, '').slice(0, 4))} aria-label="Année de sortie" placeholder="Année (facultative)" inputMode="numeric" className={`${FIELD} flex-1`} />
-                            <button type="submit" disabled={searching || !query.trim()} className="flex h-10 items-center gap-2 rounded-lg bg-[#2a1a1f] px-3 text-xs font-semibold text-[#f4e9d8] disabled:opacity-50">
-                              {searching ? <LoaderCircle size={14} className="animate-spin" /> : <Search size={14} />}
-                              Rechercher
-                            </button>
-                          </div>
-                        </form>
+                    <div className="mt-4 flex flex-wrap justify-center gap-2">
+                      {isMarked(film.capucine) && <CapucinePill />}
+                      <ImaxTag salle={film.salle} />
+                    </div>
 
-                        {error && <p role="status" className="text-xs text-[#a3242f]">{error}</p>}
-
-                        {candidates.map((candidate) => (
-                          <button
-                            key={candidate.tmdbId}
-                            type="button"
-                            disabled={!candidate.affiche || savingId !== null}
-                            onClick={() => select(candidate)}
-                            className="flex w-full items-center gap-3 rounded-lg border border-[#8a6f64]/40 p-2 text-left disabled:opacity-45"
-                          >
-                            {candidate.affiche
-                              ? <img src={candidate.affiche} alt="" className="h-14 w-10 rounded object-cover" />
-                              : <Film size={18} className="mx-3" />}
-                            <span className="min-w-0 flex-1">
-                              <span className="block truncate text-xs font-semibold">{candidate.titre}</span>
-                              <span className="block truncate text-[11px] text-[#6d5960]">{candidate.dateSortie?.slice(0, 4) || 'Année inconnue'}</span>
-                            </span>
-                            {savingId === candidate.tmdbId ? <LoaderCircle size={15} className="animate-spin" /> : <Check size={15} />}
+                    {film.sheetRow && (
+                      <div className="mt-4 cursor-default" onClick={(event) => event.stopPropagation()}>
+                        {!editorOpen ? (
+                          <button type="button" onClick={openEditor} className="min-h-11 w-full text-[12px] underline">
+                            Corriger le film ou l’affiche
                           </button>
-                        ))}
+                        ) : (
+                          <div className="space-y-2">
+                            <form onSubmit={search} className="space-y-2">
+                              <input value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Titre à rechercher" placeholder="Titre du film" className={`${FIELD} w-full`} />
+                              <div className="flex gap-2">
+                                <input value={year} onChange={(e) => setYear(e.target.value.replace(/\D/g, '').slice(0, 4))} aria-label="Année de sortie" placeholder="Année (facultative)" inputMode="numeric" className={`${FIELD} flex-1`} />
+                                <button type="submit" disabled={searching || !query.trim()} className="flex h-10 items-center gap-2 rounded-lg bg-[#2a1a1f] px-3 text-xs font-semibold text-[#f4e9d8] disabled:opacity-50">
+                                  {searching ? <LoaderCircle size={14} className="animate-spin" /> : <Search size={14} />}
+                                  Rechercher
+                                </button>
+                              </div>
+                            </form>
 
-                        <button type="button" onClick={closeEditor} className="w-full py-2 text-xs text-[#6d5960]">Annuler</button>
+                            {error && <p role="status" className="text-xs text-[#a3242f]">{error}</p>}
+
+                            {candidates.map((candidate) => (
+                              <button
+                                key={candidate.tmdbId}
+                                type="button"
+                                disabled={!candidate.affiche || savingId !== null}
+                                onClick={() => select(candidate)}
+                                className="flex w-full items-center gap-3 rounded-lg border border-[#8a6f64]/40 p-2 text-left disabled:opacity-45"
+                              >
+                                {candidate.affiche
+                                  ? <img src={candidate.affiche} alt="" className="h-14 w-10 rounded object-cover" />
+                                  : <Film size={18} className="mx-3" />}
+                                <span className="min-w-0 flex-1">
+                                  <span className="block truncate text-xs font-semibold">{candidate.titre}</span>
+                                  <span className="block truncate text-[11px] text-[#6d5960]">{candidate.dateSortie?.slice(0, 4) || 'Année inconnue'}</span>
+                                </span>
+                                {savingId === candidate.tmdbId ? <LoaderCircle size={15} className="animate-spin" /> : <Check size={15} />}
+                              </button>
+                            ))}
+
+                            <button type="button" onClick={closeEditor} className="w-full py-2 text-xs text-[#6d5960]">Annuler</button>
+                          </div>
+                        )}
                       </div>
                     )}
-                  </div>
-                )}
                   </div>
                 </section>
               </div>
