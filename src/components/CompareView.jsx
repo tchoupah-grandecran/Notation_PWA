@@ -244,13 +244,19 @@ function Duo({ comparison, lend, score, friend, friendName, userName, userAvatar
               <h3 className="mb-1 font-outfit text-[14px] font-semibold">Vos films en commun</h3>
               <ul>
                 {listed.map((film, i) => (
-                  <li key={`${normalizeTitle(film.title)}-${i}`} className={`flex items-center gap-3 border-t py-3 ${RULE}`}>
-                    <div className="h-[72px] w-12 shrink-0 overflow-hidden">
-                      <Poster film={film} className="h-full w-full" onSelect={openCommonFilm} />
+                  <li key={`${normalizeTitle(film.title)}-${i}`} className={`grid grid-cols-[48px_1fr_48px] items-center gap-3 border-t py-3 ${RULE}`}>
+                    <span className="font-outfit text-[14px] font-bold tabular-nums" style={{ color: ME }} aria-label="Ta note">
+                      {note(film.mine)}
+                    </span>
+                    <div className="flex min-w-0 flex-col items-center text-center">
+                      <div className="h-[72px] w-12 shrink-0 overflow-hidden" style={{ width: 48, height: 72 }}>
+                        <Poster film={film} className="h-full w-full" onSelect={openCommonFilm} />
+                      </div>
+                      <p className="mt-1.5 line-clamp-2 w-full font-outfit text-[12px] leading-snug">{film.title}</p>
                     </div>
-                    <p className="min-w-0 flex-1 font-outfit text-[13px] leading-snug">{film.title}</p>
-                    <span className="font-outfit text-[14px] font-bold" style={{ color: ME }} aria-label="Ta note">{note(film.mine)}</span>
-                    <span className="font-outfit text-[14px] font-bold" aria-label={`Note de ${friendName}`}>{note(film.theirs)}</span>
+                    <span className="text-right font-outfit text-[14px] font-bold tabular-nums" aria-label={`Note de ${friendName}`}>
+                      {note(film.theirs)}
+                    </span>
                   </li>
                 ))}
               </ul>
