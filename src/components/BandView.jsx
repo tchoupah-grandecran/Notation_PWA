@@ -4,6 +4,7 @@ import { computeStats, formatScore, normalizeTitle } from '../communityStats';
 import { Skeleton } from './communityUi';
 import { FilmDetailModal } from './FilmDetailModal';
 import { affinity, Poster, Seat, Section } from './compareShared';
+import { createPortal } from 'react-dom';
 
 const ME = 'var(--theme-accent)';
 const THEM = 'var(--theme-text)';
@@ -11,10 +12,24 @@ const MUTED = 'font-outfit text-[12px] leading-relaxed text-[var(--theme-text-se
 const nameOf = (friend) => friend.displayName || 'Cinéphile';
 const gapOf = (f) => Math.abs(f.mine - f.theirs);
 
-function toModalFilm(film, { ratingScale, ratio, heart, isMine }) {
+function toModalFilm(film, { ratingScale, ratio, heart, isMine, historyData }) {
   const posters = film?.posters?.length ? film.posters : [film?.poster].filter(Boolean);
-  const numericNote = typeof ratio === 'number' ? Math.round(ratio * ratingScale * 10) / 10 : '';
+  const norm = normalizeTitle(film?.title);
 
+  // Si l'utilisateur a déjà vu le film, on renvoie sa vraie fiche complète du journal
+  const myEntry = Array.isArray(historyData)
+    ? historyData.find((h) => normalizeTitle(h?.titre) === norm)
+    : null;
+
+  if (myEntry) {
+    return {
+      ...myEntry,
+      affiche: myEntry.affiche || posters[0] || null,
+    };
+  }
+
+  // Sinon (film d'un ami / pas encore vu), fiche légère
+  const numericNote = typeof ratio === 'number' ? Math.round(ratio * ratingScale * 10) / 10 : '';
   return {
     titre: film?.title || 'Film sans titre',
     affiche: posters[0] || null,
@@ -186,6 +201,7 @@ export function BandView({ friends, userName, userAvatar, historyData, ratingSca
         ratio: isDisagreement ? film.mine : film.ratio,
         heart: Boolean(film.mineHeart || film.theirsHeart),
         isMine: isDisagreement,
+        historyData,
       })
     );
   };
@@ -224,6 +240,7 @@ export function BandView({ friends, userName, userAvatar, historyData, ratingSca
                         ratio: f.ratio,
                         heart: false,
                         isMine: false,
+                        historyData,
                       })
                     )
                   }
@@ -252,13 +269,14 @@ export function BandView({ friends, userName, userAvatar, historyData, ratingSca
         </Section>
       )}
 
-      {modalFilm && (
-        <FilmDetailModal
-          film={modalFilm}
-          ratingScale={ratingScale}
-          onClose={() => setModalFilm(null)}
-        />
-      )}
+      {modalFilm && createPortal(
+  <FilmDetailModal
+    film={modalFilm}
+    ratingScale={ratingScale}
+    onClose={() => setModalFilm(null)}
+  />,
+  document.body
+)}
     </div>
   );
 }

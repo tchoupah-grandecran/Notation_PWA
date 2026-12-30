@@ -6,6 +6,7 @@ import { EmptyState, FriendAvatar, Skeleton } from './communityUi';
 import { BandView } from './BandView';
 import { FilmDetailModal } from './FilmDetailModal';
 import { affinity, MIN_COMMON, Poster, Seat, Section, TITLE } from './compareShared';
+import { createPortal } from 'react-dom';
 
 const PREVIEW = 8;
 const LOVED = 0.8; // 4/5
@@ -24,10 +25,24 @@ const VERDICTS = [
   [0, 'Pôles opposés'],
 ];
 
-function toModalFilm(film, { ratingScale, ratio, heart, isMine }) {
+function toModalFilm(film, { ratingScale, ratio, heart, isMine, historyData }) {
   const posters = film?.posters?.length ? film.posters : [film?.poster].filter(Boolean);
-  const numericNote = typeof ratio === 'number' ? Math.round(ratio * ratingScale * 10) / 10 : '';
+  const norm = normalizeTitle(film?.title);
 
+  // Si l'utilisateur a déjà vu le film, on renvoie sa vraie fiche complète du journal
+  const myEntry = Array.isArray(historyData)
+    ? historyData.find((h) => normalizeTitle(h?.titre) === norm)
+    : null;
+
+  if (myEntry) {
+    return {
+      ...myEntry,
+      affiche: myEntry.affiche || posters[0] || null,
+    };
+  }
+
+  // Sinon (film d'un ami / pas encore vu), fiche légère
+  const numericNote = typeof ratio === 'number' ? Math.round(ratio * ratingScale * 10) / 10 : '';
   return {
     titre: film?.title || 'Film sans titre',
     affiche: posters[0] || null,
@@ -93,7 +108,7 @@ function Shelf({ title, films, ratingScale, onSelectFilm }) {
           <div key={`${film.title}-${i}`} className="w-[28%] max-w-[130px] shrink-0">
             <Poster
               film={film}
-              onSelect={(f) => onSelectFilm?.(toModalFilm(f, { ratingScale, ratio: f.ratio, heart: false, isMine: false }))}
+              onSelect={(f) => onSelectFilm?.(toModalFilm(f, { historyData, ratingScale, ratio: f.ratio, heart: false, isMine: false }))}
             />
             <p className="mt-2 line-clamp-2 font-outfit text-[11px] leading-tight">{film.title}</p>
             <p className="font-outfit text-[11px] font-bold">{formatScore(film.ratio, ratingScale)}/{ratingScale}</p>
@@ -127,6 +142,7 @@ function Duo({ comparison, lend, score, friend, friendName, userName, userAvatar
         ratio: film.mine,
         heart: Boolean(film.mineHeart || film.theirsHeart),
         isMine: true,
+        historyData,
       })
     );
 
@@ -376,13 +392,14 @@ export function CompareView({ friends, userName, userAvatar, historyData, rating
       </div>
       {renderBody()}
 
-      {modalFilm && (
-        <FilmDetailModal
-          film={modalFilm}
-          ratingScale={ratingScale}
-          onClose={() => setModalFilm(null)}
-        />
-      )}
+      {modalFilm && createPortal(
+  <FilmDetailModal
+    film={modalFilm}
+    ratingScale={ratingScale}
+    onClose={() => setModalFilm(null)}
+  />,
+  document.body
+)}
     </div>
   );
 }
