@@ -6,7 +6,7 @@ const BG = '#070505';
 export const EXIT_MS = 1050;
 
 // Enchaînement rapide : ~450 ms par film (fondu in/out court vers #070505)
-const STEP_MS = 480; // entre 300 et 600 ms
+const STEP_MS = 4200; // entre 300 et 600 ms
 const FADE_SEC = 0.16; // fondu noir in/out rapide
 const EASE_SOFT = [0.22, 1, 0.36, 1];
 const EASE_OUT_EXPO = [0.19, 1, 0.22, 1];
