@@ -64,9 +64,9 @@ function Room({ score, friend, friendName, userName, userAvatar }) {
   return (
     <div role="img" aria-label={score === null ? `Toi et ${friendName} : affinité pas encore mesurée` : `Toi et ${friendName} : ${Math.round(score * 100)} % d’affinité`}>
       <svg viewBox="0 0 300 24" className="w-full" aria-hidden="true">
-        <path d="M20 20 Q150 -4 280 20" fill="none" stroke={THEM} strokeOpacity=".35" strokeWidth="3" strokeLinecap="round" />
+        <path d="M20 20 Q150 -4 280 20" fill="none" stroke={THEM} strokeOpacity=".2" strokeWidth="1.5" strokeLinecap="round" />
       </svg>
-      <div className="flex justify-center pb-2 pt-12">
+      <div className={`flex justify-center pb-1 ${score === null ? 'pt-8' : 'pt-3'}`}>
         <Seat name={userName} label="Toi" url={userAvatar} color={ME} />
         <div className="shrink transition-[width] duration-700 motion-reduce:transition-none" style={{ width: `${gap}%` }} />
         <Seat name={friend?.displayName} label={friendName} url={friend?.avatarUrl} color={THEM} back={score === null} />
@@ -134,7 +134,7 @@ function Duo({ comparison, score, friend, friendName, userName, userAvatar, rati
       <header className="text-center">
         <Room score={score} friend={friend} friendName={friendName} userName={userName} userAvatar={userAvatar} />
         {score !== null && (
-          <p className="mt-3 font-galinoy text-[60px] italic leading-none" style={{ color: ME }}>
+          <p className="mt-2 font-galinoy text-[52px] italic leading-none" style={{ color: ME }}>
             {Math.round(score * 100)} %
           </p>
         )}
