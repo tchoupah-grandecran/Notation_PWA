@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeftRight, Check, Copy, Film, Newspaper, Share2, UserPlus, Users, X } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { CompareView } from '../components/CompareView';
-import { FeedWall, FeedSkeleton } from '../FeedPost';
+import { FeedWall, FeedSkeleton } from '../components/FeedPost';
 import { ModalShell } from '../components/ModalShell';
 import { buildFeedGroups, withReaction } from '../communityStats';
 import { EmptyState, FriendAvatar, Skeleton } from '../components/communityUi';
@@ -715,17 +715,13 @@ export function Community({ userName, userAvatar, historyData, ratingScale, invi
             Impossible de charger l’activité de tes amis.
           </p>
         )}
-        <ul className="-mx-4">
-          {groups.map((group) => (
-            <FeedWall
+<FeedWall
   groups={groups}
   userName={userName}
   userAvatar={userAvatar}
   ratingScale={ratingScale}
-  onReact={onReact}
+  onReact={handleReact}
 />
-          ))}
-        </ul>
       </>
     );
   };

@@ -324,9 +324,10 @@ function DetailSheet({ group, userName, userAvatar, ratingScale, onReact, onClos
 
   return createPortal(
     <>
-      <div className="app-modal-backdrop fixed inset-0" style={{ zIndex: UI_LAYERS.filterBackdrop }} onClick={onClose} aria-hidden="true" />
+      <div data-no-swipe className="app-modal-backdrop fixed inset-0" style={{ zIndex: UI_LAYERS.filterBackdrop }} onClick={onClose} aria-hidden="true" />
       <div
         role="dialog"
+        data-no-swipe
         aria-modal="true"
         aria-label={`Avis sur ${film.title}`}
         className="app-modal-panel fixed bottom-0 left-0 right-0 mx-auto flex max-h-[88dvh] max-w-[560px] flex-col rounded-t-[24px] border border-[var(--theme-border)] bg-[var(--theme-surface)] text-left"
