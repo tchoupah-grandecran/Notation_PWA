@@ -488,6 +488,7 @@ const renderPage = () => {
             inviteCode={friendInviteCode}
             onInviteConsumed={consumeFriendInvite}
             onHeaderRight={handleSetHeaderRight}
+            setSelectedFilm={setSelectedFilm}
           />
         )}
         {isStudioActive && (

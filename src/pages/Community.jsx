@@ -430,7 +430,7 @@ function ShareModal({
 }
 
 /* ─── Page ────────────────────────────────────────────────────────── */
-export function Community({ userName, userAvatar, historyData, ratingScale, inviteCode = '', onInviteConsumed, onHeaderTitle, onHeaderRight }) {
+export function Community({ userName, userAvatar, historyData, ratingScale, inviteCode = '', onInviteConsumed, onHeaderTitle, onHeaderRight, setSelectedFilm }) {
   const [activeSubTab, setActiveSubTab] = useState('activity'); // activity | compare
   const [slideDir, setSlideDir] = useState(null); // null | 'left' | 'right'
   const swipeRef = useRef(null);
@@ -721,6 +721,8 @@ export function Community({ userName, userAvatar, historyData, ratingScale, invi
   userAvatar={userAvatar}
   ratingScale={ratingScale}
   onReact={handleReact}
+  historyData={historyData}
+  onOpenFilm={setSelectedFilm}
 />
       </>
     );
