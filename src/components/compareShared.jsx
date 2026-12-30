@@ -47,25 +47,21 @@ export function Poster({ film, className, onSelect }) {
     return [...new Set(raw.map((u) => (typeof u === 'string' ? u.trim() : '')).filter(Boolean))];
   }, [film?.posters, film?.poster]);
 
-  const filmKey = `${film?.title || ''}|${candidates.join('|')}`;
   const [attempt, setAttempt] = useState(0);
-
-  useEffect(() => {
-    setAttempt(0);
-  }, [filmKey]);
-
   const src = candidates[attempt] ?? null;
   const clickable = typeof onSelect === 'function';
 
-  const handleErrorCapture = (event) => {
-    if (event.target?.tagName !== 'IMG') return;
-    setAttempt((n) => (n < candidates.length ? n + 1 : n));
-  };
-
   const frame = (
-    <div className="aspect-[2/3] w-full" onErrorCapture={handleErrorCapture}>
+    <div
+      className="aspect-[2/3] w-full overflow-hidden"
+      onErrorCapture={(e) => {
+        if (e.target?.tagName === 'IMG') {
+          setAttempt((n) => (n < candidates.length - 1 ? n + 1 : n));
+        }
+      }}
+    >
       <SmartPoster
-        key={`${film?.title || 'film'}-${attempt}-${src || 'tmdb'}`}
+        key={`${film?.title || 'film'}-${src || 'tmdb'}`}
         afficheInitiale={src}
         titre={film?.title}
         className="h-full w-full"
@@ -74,7 +70,7 @@ export function Poster({ film, className, onSelect }) {
   );
 
   if (!clickable) {
-    return <div className={className}>{frame}</div>;
+    return <div className={`w-full ${className || ''}`}>{frame}</div>;
   }
 
   return (
@@ -82,7 +78,7 @@ export function Poster({ film, className, onSelect }) {
       type="button"
       onClick={() => onSelect(film)}
       aria-label={`Ouvrir la fiche de ${film?.title || 'ce film'}`}
-      className={`block cursor-pointer overflow-hidden text-left transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 ${className || ''}`}
+      className={`block w-full cursor-pointer overflow-hidden text-left transition-opacity hover:opacity-90 ${className || ''}`}
     >
       {frame}
     </button>
