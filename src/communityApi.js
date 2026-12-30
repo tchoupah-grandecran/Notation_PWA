@@ -61,7 +61,7 @@ export const reactToActivity = (activityId, kind, active) => call('react', { act
 export const reactToActivities = (activityIds, kind, active) => call('react', { activityIds, kind, active });
 
 /** Stats d'un ami + films en commun. → { friend, stats | null, updatedAt, common: [...] } */
-export const compareWithFriend = (friendCode) => call('compare', { friendCode });
+export const compareWithFriend = (friendCode, seen) => call('compare', { friendCode, seen });
 
 // ─── Affiche d'un film à partir de son TMDB ID (repli quand aucun lien direct ne fonctionne) ───
 const posterCache = new Map(); // tmdbId → Promise<string | null>

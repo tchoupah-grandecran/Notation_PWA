@@ -441,8 +441,25 @@ async function stats(account, body, res) {
   return res.status(200).json({ saved: true });
 }
 
-/* POST /api/community/compare   Body : { friendCode }
-   Statistiques d'un ami + films vus par nous deux (avec les deux notes). */
+/* À placer dans api/community/[action].js, à la place de la fonction `compare`. */
+const LEND_LIMIT = 10;
+const LEND_MIN_RATIO = 0.8; // 4/5
+
+// Films bien notés par l'un et non vus par l'autre (liste source déjà triée du plus récent au plus ancien)
+const lendable = (from, to, seen = new Set()) => {
+  const keys = new Set(to.map((film) => film.k).filter(Boolean));
+  const names = new Set(to.map((film) => film.n));
+  return from
+    .filter((film) => film.r >= LEND_MIN_RATIO
+      && !(film.k && keys.has(film.k))
+      && !names.has(film.n)
+      && !seen.has(film.n))
+    .slice(0, LEND_LIMIT)
+    .map((film) => ({ title: film.t, poster: film.p || null, ratio: film.r }));
+};
+
+/* POST /api/community/compare   Body : { friendCode, seen? }
+   Statistiques d'un ami, films vus par nous deux et films à se prêter. */
 async function compare(account, body, res) {
   const sql = db();
   const code = normalizeFriendCode(body.friendCode);
@@ -464,16 +481,18 @@ async function compare(account, body, res) {
     WHERE google_sub = ${account.google_sub} OR google_sub = ${friend.google_sub}`;
   const mine = rows.find((row) => row.google_sub === account.google_sub);
   const theirs = rows.find((row) => row.google_sub === friend.google_sub);
+  const myFilms = mine?.films || [];
+  const theirFilms = theirs?.films || [];
 
-  // Intersection : on associe par identifiant TMDB, à défaut par titre normalisé
+  // Intersection : identifiant TMDB, à défaut titre normalisé
   const theirByKey = new Map();
   const theirByName = new Map();
-  for (const film of theirs?.films || []) {
+  for (const film of theirFilms) {
     if (film.k) theirByKey.set(film.k, film);
     theirByName.set(film.n, film);
   }
   const common = [];
-  for (const film of mine?.films || []) {
+  for (const film of myFilms) {
     const match = (film.k && theirByKey.get(film.k)) || theirByName.get(film.n);
     if (match) {
       common.push({
@@ -487,11 +506,19 @@ async function compare(account, body, res) {
     }
   }
 
+  // Tous mes titres vus, y compris sans note (absents de l'instantané)
+  const seen = new Set((Array.isArray(body.seen) ? body.seen : []).slice(0, MAX_FILMS).map((name) => text(name, 120)));
+  // Sans instantané des deux côtés, impossible de savoir ce qui n'a pas été vu
+  const lend = mine && theirs
+    ? { forMe: lendable(theirFilms, myFilms, seen), forThem: lendable(myFilms, theirFilms) }
+    : { forMe: [], forThem: [] };
+
   return res.status(200).json({
     friend: toPublic(friend),
     stats: theirs?.stats || null,
     updatedAt: theirs?.updated_at || null,
-    common: common.slice(0, 200),
+    common: common.slice(0, MAX_FILMS),
+    lend,
   });
 }
 

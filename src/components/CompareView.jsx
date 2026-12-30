@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown, Sparkles, Users } from 'lucide-react';
 import { compareWithFriend, syncActivity } from '../communityApi';
-import { buildComparison, computeStats, formatScore } from '../communityStats';
+import { buildComparison, computeStats, formatScore, normalizeTitle } from '../communityStats';
 import { EmptyState, FriendAvatar, Skeleton } from './communityUi';
 import { SmartPoster } from './SmartPoster';
 
@@ -113,8 +113,26 @@ function Versus({ title, rows }) {
   );
 }
 
+function Shelf({ title, films, ratingScale }) {
+  if (!films?.length) return null;
+  return (
+    <div>
+      <h3 className="mb-3 font-outfit text-[14px] font-semibold">{title}</h3>
+      <div data-no-swipe className="scrollbar-hide flex items-start gap-3 overflow-x-auto">
+        {films.map((film, i) => (
+          <div key={`${film.title}-${i}`} className="w-[28%] max-w-[130px] shrink-0">
+            <Poster film={film} />
+            <p className="mt-2 line-clamp-2 font-outfit text-[11px] leading-tight">{film.title}</p>
+            <p className="font-outfit text-[11px] font-bold">{formatScore(film.ratio, ratingScale)}/{ratingScale}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 /* ─── Le duo ──────────────────────────────────────────────────────── */
-function Duo({ comparison, score, friend, friendName, userName, userAvatar, ratingScale }) {
+function Duo({ comparison, lend, score, friend, friendName, userName, userAvatar, ratingScale }) {
   const [showStats, setShowStats] = useState(false);
   const [showAll, setShowAll] = useState(false);
   const { commonSorted, rows, genreRows } = comparison;
@@ -172,6 +190,15 @@ function Duo({ comparison, score, friend, friendName, userName, userAvatar, rati
                 </p>
               ))}
             </div>
+          </div>
+        </Section>
+      )}
+
+      {(lend?.forMe?.length > 0 || lend?.forThem?.length > 0) && (
+        <Section title="À se prêter">
+          <div className="space-y-6">
+            <Shelf title={`${friendName} te prête`} films={lend.forMe} ratingScale={ratingScale} />
+            <Shelf title={`Tu peux prêter à ${friendName}`} films={lend.forThem} ratingScale={ratingScale} />
           </div>
         </Section>
       )}
@@ -238,7 +265,8 @@ export function CompareView({ friends, userName, userAvatar, historyData, rating
       } catch {
         /* la comparaison reste possible avec l'ancien instantané */
       }
-      const data = await compareWithFriend(code);
+      const seen = (historyData || []).map((film) => normalizeTitle(film?.titre).slice(0, 120)).filter(Boolean);
+      const data = await compareWithFriend(code, seen);
       setResults((c) => ({ ...c, [code]: { status: 'ready', data } }));
     } catch (err) {
       console.error('Erreur comparaison :', err);
@@ -302,6 +330,7 @@ export function CompareView({ friends, userName, userAvatar, historyData, rating
       <Duo
         key={selected}
         comparison={comparison}
+        lend={result.data.lend}
         score={affinity(comparison.commonSorted, mine.avgRatio, theirs.avgRatio)}
         friend={friend}
         friendName={friendName}
