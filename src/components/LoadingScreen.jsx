@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { motion, useReducedMotion } from 'framer-motion';
 import { readSplashPool } from '../utils/splashFilm';
 
 const BG = '#070505';
 export const EXIT_MS = 1050;
-const CYCLE_MS = 4400; // temps total par film (in + lecture + out)
-const FADE_SEC = 0.65; // fondu noir in/out entre films
+
+// Enchaînement rapide : ~450 ms par film (fondu in/out court vers #070505)
+const STEP_MS = 480; // entre 300 et 600 ms
+const FADE_SEC = 0.16; // fondu noir in/out rapide
 const EASE_SOFT = [0.22, 1, 0.36, 1];
 const EASE_OUT_EXPO = [0.19, 1, 0.22, 1];
 
@@ -26,12 +28,13 @@ function since(iso) {
 export function LoadingScreen({ isLeaving = false, hasPending = false }) {
   const pool = useMemo(() => readSplashPool(), []);
   const [index, setIndex] = useState(0);
-  const [brokenIds, setBrokenIds] = useState(() => new Set());
+  const [phase, setPhase] = useState('in'); // 'in' | 'out'
+  const [broken, setBroken] = useState(() => new Set());
   const reduce = useReducedMotion();
 
   const usablePool = useMemo(
-    () => pool.filter((item, i) => item?.affiche && !brokenIds.has(item.affiche ?? i)),
-    [pool, brokenIds]
+    () => pool.filter((item) => item?.affiche && !broken.has(item.affiche)),
+    [pool, broken]
   );
 
   const film = usablePool[index % Math.max(usablePool.length, 1)] ?? null;
@@ -46,160 +49,116 @@ export function LoadingScreen({ isLeaving = false, hasPending = false }) {
     };
   }, []);
 
+  // Cycle rapide : fondu noir out -> changement d'affiche -> fondu in
   useEffect(() => {
-    if (!canCycle) return;
-    const timer = window.setInterval(() => {
+    if (!canCycle) {
+      setPhase('in');
+      return;
+    }
+
+    const fadeMs = FADE_SEC * 1000;
+    const outTimer = window.setTimeout(() => {
+      setPhase('out');
+    }, Math.max(80, STEP_MS - fadeMs));
+
+    const swapTimer = window.setTimeout(() => {
       setIndex((prev) => (prev + 1) % usablePool.length);
-    }, CYCLE_MS);
-    return () => window.clearInterval(timer);
-  }, [canCycle, usablePool.length]);
+      setPhase('in');
+    }, STEP_MS);
+
+    return () => {
+      window.clearTimeout(outTimer);
+      window.clearTimeout(swapTimer);
+    };
+  }, [canCycle, index, usablePool.length]);
 
   const title = hasPending ? 'Et aujourd’hui ?' : film?.titre || 'Grand Écran';
   const exitSec = EXIT_MS / 1000;
-  const slideKey = film ? `${film.affiche}-${index}` : 'fallback';
+
+  // Opacité du contenu (affiche + écho + cartel) :
+  // - en sortie : fondu direct vers 0 (pas de noir résiduel)
+  // - en cycle : fondu rapide vers 0 (noir #070505 dessous) puis 1
+  const contentOpacity = isLeaving ? 0 : phase === 'out' ? 0 : 1;
 
   return (
-    <div
+    <motion.div
       className="fixed inset-0 z-[99999] overflow-hidden text-[#f4eee4]"
-      style={{ height: '100lvh', pointerEvents: 'none', backgroundColor: BG }}
+      style={{ height: '100lvh', pointerEvents: 'none' }}
       role="status"
       aria-label="Chargement de ton journal"
+      initial={{ opacity: 1 }}
+      animate={{ opacity: isLeaving ? 0 : 1 }}
+      transition={{
+        duration: reduce ? 0.15 : isLeaving ? exitSec : 0.25,
+        ease: isLeaving ? EASE_OUT_EXPO : EASE_SOFT,
+      }}
     >
-      {/* Voile sombre de base : libère l'appli progressivement */}
-      <motion.div
-        className="absolute inset-0 will-change-[opacity]"
-        style={{ background: BG, pointerEvents: isLeaving ? 'none' : 'auto' }}
-        initial={{ opacity: 1 }}
-        animate={{ opacity: isLeaving ? 0 : 1 }}
-        transition={{
-          duration: reduce ? 0.15 : isLeaving ? 0.55 : 0.35,
-          ease: EASE_SOFT,
-        }}
-      />
+      {/* Fond noir unique : s'efface en même temps que l'écran à la sortie */}
+      <div className="absolute inset-0" style={{ background: BG }} />
 
-      {/* Enchaînement avec fondu vers #070505 entre chaque affiche */}
-      <AnimatePresence mode="wait">
-        {film && (
-          <motion.div
-            key={slideKey}
-            className="pointer-events-none absolute inset-0"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: isLeaving ? 0 : 1 }}
-            exit={{ opacity: 0 }}
-            transition={{
-              duration: reduce ? 0.15 : isLeaving ? exitSec : FADE_SEC,
-              ease: isLeaving ? EASE_OUT_EXPO : EASE_SOFT,
+      {film && (
+        <motion.div
+          className="pointer-events-none absolute inset-0"
+          animate={{ opacity: contentOpacity }}
+          transition={{
+            duration: reduce ? 0.15 : isLeaving ? exitSec * 0.85 : FADE_SEC,
+            ease: isLeaving ? EASE_OUT_EXPO : EASE_SOFT,
+          }}
+        >
+          {/* Écho chromatique */}
+          <div
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-[66%] overflow-hidden"
+            style={{
+              maskImage: 'linear-gradient(to bottom, transparent 0%, #000 32%, #000 100%)',
+              WebkitMaskImage: 'linear-gradient(to bottom, transparent 0%, #000 32%, #000 100%)',
             }}
           >
-            {/* Écho chromatique */}
-            <motion.div
-              className="pointer-events-none absolute inset-x-0 bottom-0 h-[66%] overflow-hidden will-change-[transform,opacity]"
+            <img
+              src={film.affiche}
+              alt=""
+              aria-hidden="true"
+              onError={() => setBroken((prev) => new Set(prev).add(film.affiche))}
+              className="h-full w-full scale-125 object-cover object-bottom saturate-150 blur-3xl"
+            />
+            <div
+              className="absolute inset-0"
               style={{
-                maskImage: 'linear-gradient(to bottom, transparent 0%, #000 32%, #000 100%)',
-                WebkitMaskImage: 'linear-gradient(to bottom, transparent 0%, #000 32%, #000 100%)',
+                background:
+                  'linear-gradient(to bottom, rgba(7,5,5,0.04) 0%, rgba(7,5,5,0.34) 62%, #070505 100%)',
               }}
-              initial={{ opacity: 0, scale: reduce ? 1 : 1.05, y: 0 }}
-              animate={{
-                opacity: isLeaving ? 0 : 0.92,
-                scale: reduce ? 1 : isLeaving ? 1.14 : 1.08,
-                y: reduce ? 0 : isLeaving ? -14 : -4,
-              }}
-              exit={{ opacity: 0, scale: reduce ? 1 : 1.11 }}
-              transition={
-                isLeaving
-                  ? {
-                      opacity: { duration: reduce ? 0.15 : exitSec, delay: 0.12, ease: EASE_OUT_EXPO },
-                      scale: { duration: reduce ? 0.15 : exitSec, ease: EASE_SOFT },
-                      y: { duration: reduce ? 0.15 : exitSec, ease: EASE_SOFT },
-                    }
-                  : { duration: CYCLE_MS / 1000, ease: EASE_SOFT }
-              }
-            >
-              <img
-                src={film.affiche}
-                alt=""
-                aria-hidden="true"
-                onError={() =>
-                  setBrokenIds((prev) => new Set(prev).add(film.affiche))
-                }
-                className="h-full w-full scale-125 object-cover object-bottom saturate-150 blur-3xl"
-              />
-              <div
-                className="absolute inset-0"
-                style={{
-                  background:
-                    'linear-gradient(to bottom, rgba(7,5,5,0.04) 0%, rgba(7,5,5,0.34) 62%, #070505 100%)',
-                }}
-              />
-            </motion.div>
+            />
+          </div>
 
-            {/* Affiche full-width collée en haut */}
-            <motion.div
-              className="pointer-events-none absolute inset-x-0 top-0 h-[82%] overflow-hidden will-change-[transform,opacity]"
-              style={{
-                maskImage:
-                  'linear-gradient(to bottom, #000 0%, #000 70%, rgba(0,0,0,0.45) 88%, transparent 100%)',
-                WebkitMaskImage:
-                  'linear-gradient(to bottom, #000 0%, #000 70%, rgba(0,0,0,0.45) 88%, transparent 100%)',
-              }}
-              initial={{ opacity: 0, scale: reduce ? 1 : 1.03 }}
-              animate={{
-                opacity: isLeaving ? 0 : 1,
-                scale: reduce ? 1 : isLeaving ? 1.04 : 1,
-                y: reduce ? 0 : isLeaving ? -10 : 0,
-              }}
-              exit={{ opacity: 0, scale: reduce ? 1 : 1.02 }}
-              transition={{
-                duration: reduce ? 0.15 : isLeaving ? 0.72 : FADE_SEC,
-                delay: !reduce && isLeaving ? 0.06 : 0,
-                ease: isLeaving ? EASE_OUT_EXPO : EASE_SOFT,
-              }}
-            >
-              <img
-                src={film.affiche}
-                alt=""
-                onError={() =>
-                  setBrokenIds((prev) => new Set(prev).add(film.affiche))
-                }
-                className="h-full w-full object-cover object-top"
-              />
-            </motion.div>
+          {/* Affiche full-width */}
+          <div
+            className="pointer-events-none absolute inset-x-0 top-0 h-[82%] overflow-hidden"
+            style={{
+              maskImage:
+                'linear-gradient(to bottom, #000 0%, #000 70%, rgba(0,0,0,0.45) 88%, transparent 100%)',
+              WebkitMaskImage:
+                'linear-gradient(to bottom, #000 0%, #000 70%, rgba(0,0,0,0.45) 88%, transparent 100%)',
+            }}
+          >
+            <img
+              src={film.affiche}
+              alt=""
+              onError={() => setBroken((prev) => new Set(prev).add(film.affiche))}
+              className="h-full w-full object-cover object-top"
+            />
+          </div>
 
-            {/* Cartel bas (date relative + titre) */}
-            <motion.div
-              className="pointer-events-none absolute inset-x-0 bottom-0 px-6 will-change-[transform,opacity]"
-              style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 32px)' }}
-              initial={{ opacity: 0, y: reduce ? 0 : 8 }}
-              animate={{
-                opacity: isLeaving ? 0 : 1,
-                y: reduce ? 0 : isLeaving ? -8 : 0,
-              }}
-              exit={{ opacity: 0, y: reduce ? 0 : -6 }}
-              transition={{
-                duration: reduce ? 0.15 : isLeaving ? 0.48 : 0.45,
-                ease: isLeaving ? EASE_OUT_EXPO : EASE_SOFT,
-              }}
-            >
-              {!hasPending && <p className="font-outfit text-[16px] opacity-80">{since(film.iso)}</p>}
-              <p className="mt-1 line-clamp-2 font-galinoy italic text-[35px] leading-[1.05]">
-                {title}
-              </p>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* Fallback cartel si le pool est vide */}
-      {!film && (
-        <div
-          className="pointer-events-none absolute inset-x-0 bottom-0 px-6"
-          style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 32px)' }}
-        >
-          <p className="mt-1 line-clamp-2 font-galinoy italic text-[35px] leading-[1.05]">
-            {title}
-          </p>
-        </div>
+          {/* Cartel bas */}
+          <div
+            className="pointer-events-none absolute inset-x-0 bottom-0 px-6"
+            style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 32px)' }}
+          >
+            {!hasPending && <p className="font-outfit text-[16px] opacity-80">{since(film.iso)}</p>}
+            <p className="mt-1 line-clamp-2 font-galinoy italic text-[35px] leading-[1.05]">
+              {title}
+            </p>
+          </div>
+        </motion.div>
       )}
-    </div>
+    </motion.div>
   );
 }
