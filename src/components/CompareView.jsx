@@ -245,7 +245,9 @@ function Duo({ comparison, lend, score, friend, friendName, userName, userAvatar
               <ul>
                 {listed.map((film, i) => (
                   <li key={`${normalizeTitle(film.title)}-${i}`} className={`flex items-center gap-3 border-t py-3 ${RULE}`}>
-                    <Poster film={film} className="w-12 shrink-0" onSelect={openCommonFilm} />
+                    <div className="h-[72px] w-12 shrink-0 overflow-hidden">
+                      <Poster film={film} className="h-full w-full" onSelect={openCommonFilm} />
+                    </div>
                     <p className="min-w-0 flex-1 font-outfit text-[13px] leading-snug">{film.title}</p>
                     <span className="font-outfit text-[14px] font-bold" style={{ color: ME }} aria-label="Ta note">{note(film.mine)}</span>
                     <span className="font-outfit text-[14px] font-bold" aria-label={`Note de ${friendName}`}>{note(film.theirs)}</span>
