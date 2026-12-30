@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Heart, PopcornIcon, ThumbsDown, ThumbsUp } from 'lucide-react';
 import { fetchTmdbPoster } from '../communityApi';
-import { formatScore } from '../communityStats';
+import { formatScore, normalizeTitle, toIsoDate } from '../communityStats';
 import { FriendAvatar, Skeleton } from './communityUi';
 
 /*
@@ -213,6 +213,14 @@ function Poster({ posters, tmdbId, title }) {
   );
 }
 
+/* Ma séance la plus récente pour ce film (la fiche attend une ligne de mon journal) */
+function findMyFilm(historyData, film) {
+  const name = normalizeTitle(film.title);
+  const matches = (historyData || []).filter((row) =>
+    (film.tmdbId && String(row.tmdbId || '') === String(film.tmdbId)) || normalizeTitle(row.titre) === name);
+  return matches.sort((a, b) => (toIsoDate(b.date) || '').localeCompare(toIsoDate(a.date) || ''))[0] || null;
+}
+
 /* ─── Billet ──────────────────────────────────────────────────────── */
 /* Avatar sur pastille pleine, pour rester lisible */
 function Badge({ name, url, size }) {
@@ -231,7 +239,7 @@ function Badge({ name, url, size }) {
   );
 }
 
-function Ticket({ group, userName, userAvatar, ratingScale, onReact }) {
+function Ticket({ group, userName, userAvatar, ratingScale, onReact, myFilm, onOpenFilm }) {
   const { entries, film } = group;
   const mineOnly = entries.every((entry) => entry.who === 'me');
   const seenByMe = entries.some((entry) => entry.who === 'me');
@@ -253,6 +261,15 @@ function Ticket({ group, userName, userAvatar, ratingScale, onReact }) {
           style={{ left: NOTCH, right: NOTCH, background: HOLE_DEPTH }}
         />
         <Poster key={group.posters.join('|')} posters={group.posters} tmdbId={film.tmdbId} title={film.title} />
+        {myFilm && onOpenFilm && (
+          <button
+            type="button"
+            aria-label={`Ouvrir la fiche de ${film.title}`}
+            aria-haspopup="dialog"
+            onClick={() => onOpenFilm(myFilm)}
+            className="absolute inset-0 z-10 rounded-t-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--theme-accent)]"
+          />
+        )}
       </div>
 
       <div
@@ -417,7 +434,7 @@ function FloatingWishes({ count, active, onToggle }) {
 }
 
 /* ─── Panneau ─────────────────────────────────────────────────────── */
-export function FeedWall({ groups, userName, userAvatar, ratingScale, onReact }) {
+export function FeedWall({ groups, userName, userAvatar, ratingScale, onReact, historyData, onOpenFilm }) {
   const [onlyWishes, setOnlyWishes] = useState(false);
   const wishes = groups.filter((group) => group.reactions?.watch?.some((reactor) => reactor.mine));
   const filtering = onlyWishes && wishes.length > 0;
@@ -451,7 +468,7 @@ export function FeedWall({ groups, userName, userAvatar, ratingScale, onReact })
             >
               {/* L’ombre suit la découpe du billet */}
               <div className="ticket-shadow">
-                <Ticket group={group} userName={userName} userAvatar={userAvatar} ratingScale={ratingScale} onReact={onReact} />
+                <Ticket group={group} userName={userName} userAvatar={userAvatar} ratingScale={ratingScale} onReact={onReact} myFilm={findMyFilm(historyData, group.film)} onOpenFilm={onOpenFilm} />
               </div>
               {seed % 2 === 0 && (
                 <span
