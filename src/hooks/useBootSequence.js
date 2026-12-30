@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { EXIT_MS } from '../components/LoadingScreen';
 
-const MIN_DURATION = 500; // + 400 ms de fondu : appli visible en moins d’1 s
-const MAX_WAIT = 900;
+// Filet de sécurité uniquement : on sort dès que les données sont prêtes.
+const MAX_WAIT = 20000;
 
 export function useBootSequence({ isAuthLoading, userToken, hasJournal, scanSettled, ready, lateScanRef }) {
   const [done, setDone] = useState(false);
-  const [minElapsed, setMinElapsed] = useState(false);
   const [timedOut, setTimedOut] = useState(false);
   const scanSettledRef = useRef(scanSettled);
 
@@ -19,14 +18,7 @@ export function useBootSequence({ isAuthLoading, userToken, hasJournal, scanSett
   useEffect(() => {
     if (active) return;
     setDone(false);
-    setMinElapsed(false);
     setTimedOut(false);
-  }, [active]);
-
-  useEffect(() => {
-    if (!active) return undefined;
-    const timer = window.setTimeout(() => setMinElapsed(true), MIN_DURATION);
-    return () => window.clearTimeout(timer);
   }, [active]);
 
   useEffect(() => {
@@ -39,7 +31,7 @@ export function useBootSequence({ isAuthLoading, userToken, hasJournal, scanSett
     return () => window.clearTimeout(timer);
   }, [waitingForData, done, lateScanRef]);
 
-  const isLeaving = waitingForData && !done && minElapsed && (ready || timedOut);
+  const isLeaving = waitingForData && !done && (ready || timedOut);
 
   useEffect(() => {
     if (!isLeaving) return undefined;
