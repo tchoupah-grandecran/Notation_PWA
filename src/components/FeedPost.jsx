@@ -6,9 +6,9 @@ import { formatScore, normalizeTitle, toIsoDate } from '../communityStats';
 import { FriendAvatar, Skeleton } from './communityUi';
 
 /*
- * Contrat attendu (réactions PAR POST) :
- *   group.reactions = { like: [...], dislike: [...], watch: [...] }   // reactors : { mine, friendCode, displayName, avatarUrl }
- *   onReact(group, kind, active)                                      // active = true pour ajouter, false pour retirer
+- Contrat attendu (réactions PAR POST) :
+-   group.reactions = { like: [...], dislike: [...], watch: [...] }   // reactors : { mine, friendCode, displayName, avatarUrl }
+-   onReact(group, kind, active)                                      // active = true pour ajouter, false pour retirer
  */
 
 /* ─── Constantes & formats ────────────────────────────────────────── */
@@ -221,6 +221,32 @@ function findMyFilm(historyData, film) {
   return matches.sort((a, b) => (toIsoDate(b.date) || '').localeCompare(toIsoDate(a.date) || ''))[0] || null;
 }
 
+/* Reconstruit un objet compatible FilmDetailModal quand l'utilisateur n'a pas vu le film */
+function toFeedModalFilm(group, ratingScale, myFilm) {
+  if (myFilm) return myFilm;
+
+  const { film, entries = [], posters = [], latest } = group;
+  const rated = entries.filter(hasRating);
+  const avgRatio = rated.length
+    ? rated.reduce((sum, entry) => sum + entry.rating / entry.scale, 0) / rated.length
+    : null;
+  const numericNote = avgRatio !== null ? Math.round(avgRatio * ratingScale * 10) / 10 : '';
+  const firstCommentEntry = entries.find((entry) => entry.comment);
+
+  return {
+    titre: film?.title || 'Film sans titre',
+    affiche: posters[0] || null,
+    tmdbId: film?.tmdbId || null,
+    note: numericNote !== '' ? String(numericNote) : '',
+    coupDeCoeur: entries.some((entry) => entry.heart),
+    commentaire: firstCommentEntry?.comment || '',
+    date: latest || '',
+    genre: film?.genre || '',
+    _fromFeed: true,
+    _isMine: false,
+  };
+}
+
 /* ─── Billet ──────────────────────────────────────────────────────── */
 /* Avatar sur pastille pleine, pour rester lisible */
 function Badge({ name, url, size }) {
@@ -250,6 +276,7 @@ function Ticket({ group, userName, userAvatar, ratingScale, onReact, myFilm, onO
   const reviews = entries.length > 1 ? entries : entries.filter((entry) => entry.comment);
   const fromOthers = (kind) => (group.reactions?.[kind] || []).filter((reactor) => !reactor.mine);
   const wishers = fromOthers('watch');
+  const modalFilm = toFeedModalFilm(group, ratingScale, myFilm);
 
   return (
     <>
@@ -261,12 +288,12 @@ function Ticket({ group, userName, userAvatar, ratingScale, onReact, myFilm, onO
           style={{ left: NOTCH, right: NOTCH, background: HOLE_DEPTH }}
         />
         <Poster key={group.posters.join('|')} posters={group.posters} tmdbId={film.tmdbId} title={film.title} />
-        {myFilm && onOpenFilm && (
+        {onOpenFilm && (
           <button
             type="button"
             aria-label={`Ouvrir la fiche de ${film.title}`}
             aria-haspopup="dialog"
-            onClick={() => onOpenFilm(myFilm)}
+            onClick={() => onOpenFilm(modalFilm)}
             className="absolute inset-0 z-10 rounded-t-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--theme-accent)]"
           />
         )}
