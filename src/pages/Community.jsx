@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeftRight, Check, Copy, Film, Newspaper, Share2, UserPlus, Users, X } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { CompareView } from '../components/CompareView';
-import { FeedGroup, FeedSkeleton } from '../components/FeedPost';
+import { FeedWall, FeedSkeleton } from './FeedPost';
 import { ModalShell } from '../components/ModalShell';
 import { buildFeedGroups, withReaction } from '../communityStats';
 import { EmptyState, FriendAvatar, Skeleton } from '../components/communityUi';
@@ -717,14 +717,13 @@ export function Community({ userName, userAvatar, historyData, ratingScale, invi
         )}
         <ul className="-mx-4">
           {groups.map((group) => (
-            <FeedGroup
-              key={group.key}
-              group={group}
-              userName={userName}
-              userAvatar={userAvatar}
-              ratingScale={ratingScale}
-              onReact={handleReact}
-            />
+            <FeedWall
+  groups={groups}
+  userName={userName}
+  userAvatar={userAvatar}
+  ratingScale={ratingScale}
+  onReact={onReact}
+/>
           ))}
         </ul>
       </>

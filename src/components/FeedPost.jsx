@@ -1,7 +1,9 @@
-import { useEffect, useState } from 'react';
-import { Film, Heart, PopcornIcon, ThumbsDown, ThumbsUp } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { Heart, PopcornIcon, ThumbsDown, ThumbsUp, X } from 'lucide-react';
 import { fetchTmdbPoster } from '../communityApi';
 import { formatScore } from '../communityStats';
+import { UI_LAYERS } from '../uiLayers';
 import { FriendAvatar, Skeleton } from './communityUi';
 
 /*
@@ -11,14 +13,13 @@ import { FriendAvatar, Skeleton } from './communityUi';
  */
 
 /* ─── Constantes & formats ────────────────────────────────────────── */
-const POST = 'border-b border-[var(--theme-border)] bg-[var(--theme-surface)] px-4 pt-3 pb-3';
-const POSTER_SIZE = 'h-[72px] w-12 shrink-0 rounded-md';
 const MAX_NAMES = 3;
-const MAX_AVATARS = 3;
+const WIDE = 58; // largeurs relatives des deux colonnes
+const NARROW = 42;
 
 const REACTIONS = [
-  { kind: 'like', Icon: ThumbsUp, fillable: true, label: 'J’aime', short: '' },
-  { kind: 'dislike', Icon: ThumbsDown, fillable: true, label: 'Je n’aime pas', short: '' },
+  { kind: 'like', Icon: ThumbsUp, fillable: true, label: 'J’aime' },
+  { kind: 'dislike', Icon: ThumbsDown, fillable: true, label: 'Je n’aime pas' },
   { kind: 'watch', Icon: PopcornIcon, fillable: false, label: 'À voir', short: 'À voir' },
 ];
 
@@ -29,14 +30,17 @@ const VERBS = {
   watch: { one: 'veut voir', many: 'veulent voir', you: 'veux voir', youAnd: 'voulez voir' },
 };
 
-const formatRating = (rating, scale) => `${String(rating).replace('.', ',')}/${scale}`;
+const hasRating = (entry) => entry.rating !== null && entry.rating !== undefined && entry.scale > 0;
+
+const daysSince = (iso) => {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  return Math.round((today - new Date(`${iso}T00:00:00`)) / 86_400_000);
+};
 
 const formatWatched = (iso) => {
   if (!iso) return '';
-  const date = new Date(`${iso}T00:00:00`);
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const days = Math.round((today - date) / 86_400_000);
+  const days = daysSince(iso);
   if (days <= 0) return 'Aujourd’hui';
   if (days === 1) return 'Hier';
   if (days < 7) return `Il y a ${days} jours`;
@@ -44,17 +48,36 @@ const formatWatched = (iso) => {
     const weeks = Math.floor(days / 7);
     return `Il y a ${weeks} semaine${weeks > 1 ? 's' : ''}`;
   }
+  const date = new Date(`${iso}T00:00:00`);
   return date.toLocaleDateString('fr-FR', {
     day: 'numeric',
     month: 'short',
-    year: date.getFullYear() !== today.getFullYear() ? 'numeric' : undefined,
+    year: date.getFullYear() !== new Date().getFullYear() ? 'numeric' : undefined,
   });
+};
+
+const sectionOf = (group) => {
+  if (!group.latest) return 'Plus tôt';
+  const days = daysSince(group.latest);
+  if (days < 7) return 'Ces 7 derniers jours';
+  if (days < 14) return 'La semaine d’avant';
+  return 'Plus tôt';
 };
 
 const reactorName = (reactor) => (reactor.mine ? 'Toi' : reactor.displayName || 'Un ami');
 
 const joinNames = (names) =>
   names.length > 1 ? `${names.slice(0, -1).join(', ')} et ${names[names.length - 1]}` : names[0];
+
+/* « Léa, Tom et toi » */
+const whoLabel = (entries) => {
+  const friends = entries.filter((entry) => entry.who !== 'me').map((entry) => entry.name);
+  const parts = friends.slice(0, 2);
+  const rest = friends.length - parts.length;
+  if (rest > 0) parts.push(`${rest} autre${rest > 1 ? 's' : ''}`);
+  if (entries.some((entry) => entry.who === 'me')) parts.push(parts.length ? 'toi' : 'Toi');
+  return joinNames(parts);
+};
 
 /* « Léa, Tom et 2 autres ont aimé ce film » */
 function reactionSentence(kind, list) {
@@ -72,98 +95,42 @@ function reactionSentence(kind, list) {
   return `${joinNames(names)} ${verb} ce film`;
 }
 
-/* ─── Skeleton ────────────────────────────────────────────────────── */
-export function FeedSkeleton({ rows = 3 }) {
-  return (
-    <div role="status" aria-live="polite">
-      <span className="sr-only">Chargement du fil d’actualité…</span>
-      <ul className="-mx-4">
-        {Array.from({ length: rows }, (_, i) => (
-          <li key={i} aria-hidden="true" className={POST}>
-            <div className="flex items-center gap-3">
-              <Skeleton className="h-9 w-9 shrink-0 rounded-full" />
-              <div className="flex-1 space-y-2">
-                <Skeleton className="h-3.5 w-24 rounded-full" />
-                <Skeleton className="h-3 w-36 rounded-full" />
-              </div>
-            </div>
-            <div className="mt-2.5 flex gap-3">
-              <Skeleton className={POSTER_SIZE} />
-              <div className="flex-1 space-y-2 pt-2">
-                <Skeleton className="h-4 w-3/4 rounded-full" />
-                <Skeleton className="h-3 w-1/3 rounded-full" />
-              </div>
-            </div>
-            <div className="mt-2 flex gap-2">
-              <Skeleton className="h-7 w-7 shrink-0 rounded-full" />
-              <Skeleton className="h-12 w-2/3 rounded-2xl" />
-            </div>
-            <Skeleton className="mt-3 h-10 w-full rounded-full" />
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
+/* Note du post : celle de la personne, ou la moyenne du groupe, sur MON échelle */
+const groupScore = (entries, ratingScale) => {
+  const rated = entries.filter(hasRating);
+  if (!rated.length) return null;
+  const ratio = rated.reduce((sum, entry) => sum + entry.rating / entry.scale, 0) / rated.length;
+  return { value: formatScore(ratio, ratingScale), isAverage: rated.length > 1 };
+};
+
+const reactionLines = (group) => REACTIONS
+  .map(({ kind }) => ({ kind, list: group.reactions?.[kind] || [] }))
+  .filter(({ list }) => list.length > 0);
+
+const person = (entry, userName, userAvatar) => ({
+  key: entry.id,
+  name: entry.who === 'me' ? userName : entry.name,
+  url: entry.who === 'me' ? userAvatar : entry.avatarUrl,
+});
 
 /* ─── Briques ─────────────────────────────────────────────────────── */
-function RatingBadge({ entry }) {
-  if (entry.rating === null || entry.rating === undefined) {
-    return (
-      <span className="whitespace-nowrap font-outfit text-[11px] italic text-[var(--theme-text-secondary)]">
-        vu, sans note
-      </span>
-    );
-  }
+function Avatars({ entries, userName, userAvatar, size }) {
   return (
-    <span
-      className="inline-flex shrink-0 items-center gap-1 rounded-md border px-2 py-0.5 font-outfit text-[11px] font-semibold"
-      style={{ borderColor: 'var(--theme-accent)', color: 'var(--theme-accent)' }}
-    >
-      {formatRating(entry.rating, entry.scale)}
-      {entry.heart && <Heart size={11} fill="currentColor" aria-label="Coup de cœur" />}
+    <span className="flex items-end">
+      {entries.slice(0, 3).map((entry, index) => {
+        const { key, name, url } = person(entry, userName, userAvatar);
+        return (
+          <span key={key} className="flex" style={{ marginLeft: index ? -8 : 0, filter: 'drop-shadow(0 2px 4px rgba(0,0,0,.6))' }}>
+            <FriendAvatar name={name} url={url} size={size} />
+          </span>
+        );
+      })}
     </span>
   );
 }
 
-/* Pile d'avatars qui se chevauchent */
-const CUT = 'var(--theme-surface)';
-const CUTOUT_FILTER = [
-  `drop-shadow(2px 0 0 ${CUT})`,
-  `drop-shadow(-2px 0 0 ${CUT})`,
-  `drop-shadow(0 2px 0 ${CUT})`,
-  `drop-shadow(0 -2px 0 ${CUT})`,
-].join(' ');
-
-function AvatarStack({ people, size }) {
-  const top = Math.round(size * 0.6); // room for the head sticking out
-  const pad = 4;                      // room for the outline on the other sides
-  const overlap = size >= 32 ? 12 : 8;
-  return (
-    <div className="flex shrink-0 items-center">
-      {people.slice(0, MAX_AVATARS).map((person, index) => (
-        <span
-          key={person.key}
-          className="relative flex"
-          style={{
-            lineHeight: 0,
-            zIndex: index + 1,
-            padding: `${top}px ${pad}px ${pad}px`,
-            margin: `-${top}px ${-pad}px ${-pad}px ${index > 0 ? -(overlap + pad) : -pad}px`,
-            filter: CUTOUT_FILTER,
-          }}
-        >
-          <span className="flex rounded-full" style={{ background: 'var(--theme-surface)' }}>
-            <FriendAvatar name={person.name} url={person.url} size={size} />
-          </span>
-        </span>
-      ))}
-    </div>
-  );
-}
-
-/* Affiche : essaie chaque lien connu (moi + amis), puis TMDB via l'identifiant, puis un cadre neutre. */
-function Poster({ posters, tmdbId }) {
+/* Affiche 2:3 : liens connus, puis TMDB, puis un cadre avec le titre. */
+function Poster({ posters, tmdbId, title }) {
   const [attempt, setAttempt] = useState(0);
   const [fetched, setFetched] = useState(null); // null = pas encore essayé · '' = rien trouvé
 
@@ -181,269 +148,332 @@ function Poster({ posters, tmdbId }) {
   const candidates = fetched && !posters.includes(fetched) ? [...posters, fetched] : posters;
   const src = candidates[attempt];
 
-  if (src) {
-    return (
-      <img
-        src={src}
-        alt=""
-        loading="lazy"
-        onError={() => setAttempt((current) => current + 1)}
-        className={`${POSTER_SIZE} object-cover`}
-      />
-    );
-  }
   return (
     <div
-      aria-hidden="true"
-      className={`${POSTER_SIZE} flex items-center justify-center`}
-      style={{ background: 'color-mix(in srgb, var(--theme-text) 8%, transparent)' }}
+      className="relative aspect-[2/3] w-full overflow-hidden rounded-xl"
+      style={{ background: 'color-mix(in srgb, var(--theme-text) 8%, var(--theme-surface))' }}
     >
-      <Film size={18} className="opacity-25" />
-    </div>
-  );
-}
-
-/* Film : affiche + titre + genre (+ contenu libre), sans cadre */
-function FilmRow({ film, posters, className = '', children }) {
-  return (
-    <div className={`flex gap-3 ${className}`}>
-      <Poster key={posters.join('|')} posters={posters} tmdbId={film.tmdbId} />
-      <div className="flex min-w-0 flex-1 flex-col justify-center gap-1 text-left">
-        <div>
-          <p className="break-words font-outfit text-[15px] font-bold leading-snug text-[var(--theme-text)]">
-            {film.title}
-          </p>
-          {film.genre && (
-            <p className="font-outfit text-[12px] text-[var(--theme-text-secondary)]">{film.genre}</p>
-          )}
+      {src ? (
+        <img
+          src={src}
+          alt=""
+          loading="lazy"
+          onError={() => setAttempt((current) => current + 1)}
+          className="h-full w-full object-cover"
+        />
+      ) : (
+        <div aria-hidden="true" className="flex h-full items-end p-3">
+          <span className="break-words text-left font-galinoy text-[20px] italic leading-tight text-[var(--theme-text)]">{title}</span>
         </div>
-        {children}
-      </div>
-    </div>
-  );
-}
-
-/* Avis de séance : personne, note, commentaire et date */
-function Comment({ entry, userName, userAvatar, showWhen = true }) {
-  const isMe = entry.who === 'me';
-  const when = showWhen ? formatWatched(entry.watchedOn) : '';
-  return (
-    <li className="mt-3 flex gap-2 first:mt-0">
-      <FriendAvatar
-        name={isMe ? userName : entry.name}
-        url={isMe ? userAvatar : entry.avatarUrl}
-        size={28}
-      />
-      <div className="min-w-0 text-left">
-        <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            <span className="min-w-0 truncate font-outfit text-[13px] font-semibold text-[var(--theme-text)]">
-              {isMe ? 'Toi' : entry.name}
-            </span>
-            <RatingBadge entry={entry} />
-          </div>
-          {entry.comment && (
-            <p className="mt-1 whitespace-pre-line break-words font-outfit text-[13px] leading-snug text-[var(--theme-text)]">
-              {entry.comment}
-            </p>
-          )}
-        </div>
-        {when && (
-          <p className="pl-3 pt-0.5 font-outfit text-[11px] text-[var(--theme-text-secondary)]">{when}</p>
-        )}
-      </div>
-    </li>
-  );
-}
-
-/* Réactions du post : détail (qui ?) puis boutons. Toujours tout en bas. */
-function ReactionSection({ group, userName, userAvatar, onReact, canReact }) {
-  const items = REACTIONS.map((reaction) => ({ ...reaction, list: group.reactions?.[reaction.kind] || [] }));
-  const lines = items.filter((item) => item.list.length > 0);
-
-  return (
-    <div className="mt-3">
-      {lines.length > 0 && (
-        <ul aria-label="Réactions" className="space-y-1.5 pb-2.5">
-          {lines.map(({ kind, list }) => (
-            <li key={kind} className="flex items-center gap-2">
-              <AvatarStack
-                size={20}
-                people={list.map((reactor, index) => ({
-                  key: reactor.mine ? 'me' : reactor.friendCode || index,
-                  name: reactor.mine ? userName : reactor.displayName,
-                  url: reactor.mine ? userAvatar : reactor.avatarUrl,
-                }))}
-              />
-              <p className="min-w-0 text-left font-outfit text-[12px] leading-snug text-[var(--theme-text-secondary)]">
-                {reactionSentence(kind, list)}
-              </p>
-            </li>
-          ))}
-        </ul>
       )}
+    </div>
+  );
+}
 
-      {canReact ? (
-        <div className="border-t border-[var(--theme-border)] pt-0.5">
-          <div role="group" aria-label="Réagir" className="-ml-3 flex">
-            {items.map(({ kind, Icon, fillable, label, short, list }) => {
+function ScoreBadge({ score, heart }) {
+  if (!score && !heart) return null;
+  return (
+    <span className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-lg bg-black/75 px-2 py-1 font-outfit text-[13px] font-bold tabular-nums text-white">
+      {score?.value}
+      {heart && <Heart size={12} fill="#F07A64" color="#F07A64" aria-hidden="true" />}
+    </span>
+  );
+}
+
+/* Bouton transparent qui couvre tout le post */
+const OpenButton = ({ label, onClick }) => (
+  <button
+    type="button"
+    aria-label={label}
+    aria-haspopup="dialog"
+    onClick={onClick}
+    className="absolute inset-0 z-20 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-accent)]"
+  />
+);
+
+function ReactionCounts({ group }) {
+  const lines = reactionLines(group);
+  if (!lines.length) return null;
+  return (
+    <span className="mt-1 flex flex-wrap items-center gap-x-3 font-outfit text-[12px] text-[var(--theme-text-secondary)]">
+      {lines.map(({ kind, list }) => {
+        const { Icon } = REACTIONS.find((reaction) => reaction.kind === kind);
+        return (
+          <span key={kind} className="inline-flex items-center gap-1">
+            <Icon size={13} aria-hidden="true" /> {list.length}
+          </span>
+        );
+      })}
+    </span>
+  );
+}
+
+/* ─── Posts du mur ────────────────────────────────────────────────── */
+function Card({ group, userName, userAvatar, ratingScale, onOpen }) {
+  const { entries, film } = group;
+  const mineOnly = entries.every((entry) => entry.who === 'me');
+  const quoted = [...entries].reverse().find((entry) => entry.who !== 'me' && entry.comment);
+  const who = whoLabel(entries);
+  const score = groupScore(entries, ratingScale);
+  const heart = entries.some((entry) => entry.heart);
+  const received = mineOnly ? reactionLines(group) : [];
+
+  return (
+    <article className="relative text-left">
+      <div className="relative">
+        <Poster key={group.posters.join('|')} posters={group.posters} tmdbId={film.tmdbId} title={film.title} />
+        <span className="absolute left-2 top-3"><Avatars entries={entries} userName={userName} userAvatar={userAvatar} size={28} /></span>
+        <ScoreBadge score={score} heart={heart} />
+      </div>
+      <p className="mt-2 line-clamp-2 break-words font-outfit text-[13px] font-bold leading-snug text-[var(--theme-text)]">{film.title}</p>
+      <p className="font-outfit text-[11px] text-[var(--theme-text-secondary)]">
+        {who}{group.latest && ` · ${formatWatched(group.latest)}`}
+      </p>
+      {quoted ? (
+        <p className="mt-1.5 line-clamp-3 break-words font-galinoy text-[16px] italic leading-tight text-[var(--theme-text)]">
+          « {quoted.comment} »
+        </p>
+      ) : (
+        film.genre && <p className="font-outfit text-[11px] text-[var(--theme-text-secondary)]">{film.genre}</p>
+      )}
+      {mineOnly
+        ? received.map(({ kind, list }) => (
+          <p key={kind} className="mt-1 font-outfit text-[12px] leading-snug text-[var(--theme-accent)]">{reactionSentence(kind, list)}</p>
+        ))
+        : <ReactionCounts group={group} />}
+      <OpenButton label={`Voir les avis sur ${film.title}, ${who}${score ? `, note ${score.value}` : ''}`} onClick={onOpen} />
+    </article>
+  );
+}
+
+function HeroCard({ group, userName, userAvatar, ratingScale, onOpen }) {
+  const { entries, film } = group;
+  const quoted = [...entries].reverse().find((entry) => entry.who !== 'me' && entry.comment);
+  const score = groupScore(entries, ratingScale);
+
+  return (
+    <article className="relative flex gap-3 text-left">
+      <div className="w-[50%] max-w-[240px] shrink-0">
+        <Poster key={group.posters.join('|')} posters={group.posters} tmdbId={film.tmdbId} title={film.title} />
+      </div>
+      <div className="min-w-0 flex-1 self-center">
+        <Avatars entries={entries} userName={userName} userAvatar={userAvatar} size={34} />
+        <p className="mt-2 break-words font-outfit text-[15px] font-bold leading-snug text-[var(--theme-text)]">{film.title}</p>
+        <p className="font-outfit text-[12px] text-[var(--theme-text-secondary)]">
+          {whoLabel(entries)}{group.latest && ` · ${formatWatched(group.latest)}`}
+        </p>
+        {score && (
+          <p className="mt-3 font-outfit text-[11px] text-[var(--theme-text-secondary)]">
+            <span className="mr-1 font-galinoy text-[40px] italic leading-none text-[var(--theme-accent)]">{score.value}</span>
+            /{ratingScale}{score.isAverage && ' en moyenne'}
+          </p>
+        )}
+        {quoted && (
+          <p className="mt-2 line-clamp-3 break-words font-galinoy text-[17px] italic leading-tight text-[var(--theme-text)]">
+            « {quoted.comment} »
+          </p>
+        )}
+        <ReactionCounts group={group} />
+      </div>
+      <OpenButton label={`Voir les avis sur ${film.title}, ${whoLabel(entries)}`} onClick={onOpen} />
+    </article>
+  );
+}
+
+/* Répartit les posts : amis plutôt à gauche (large), moi plutôt à droite, hauteurs équilibrées */
+function splitColumns(groups) {
+  const columns = [[], []];
+  const heights = [0, 0];
+  const widths = [WIDE, NARROW];
+  groups.forEach((group) => {
+    const mineOnly = group.entries.every((entry) => entry.who === 'me');
+    const preferred = mineOnly ? 1 : 0;
+    const other = 1 - preferred;
+    const target = heights[preferred] <= heights[other] + 40 ? preferred : other;
+    columns[target].push(group);
+    const quoted = group.entries.some((entry) => entry.who !== 'me' && entry.comment);
+    heights[target] += widths[target] * 1.5 + (quoted ? 36 : 22);
+  });
+  return columns;
+}
+
+/* ─── Feuille « avis détaillés » ──────────────────────────────────── */
+function DetailSheet({ group, userName, userAvatar, ratingScale, onReact, onClose }) {
+  const closeRef = useRef(null);
+  const { film, entries } = group;
+  const score = groupScore(entries, ratingScale);
+  const seenByMe = entries.some((entry) => entry.who === 'me');
+  const canReact = entries.some((entry) => entry.who !== 'me');
+
+  useEffect(() => {
+    const opener = document.activeElement;
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    closeRef.current?.focus();
+    return () => {
+      document.body.style.overflow = overflow;
+      opener?.focus?.();
+    };
+  }, []);
+
+  useEffect(() => {
+    const onKeyDown = (event) => { if (event.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onClose]);
+
+  return createPortal(
+    <>
+      <div className="app-modal-backdrop fixed inset-0" style={{ zIndex: UI_LAYERS.filterBackdrop }} onClick={onClose} aria-hidden="true" />
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={`Avis sur ${film.title}`}
+        className="app-modal-panel fixed bottom-0 left-0 right-0 mx-auto flex max-h-[88dvh] max-w-[560px] flex-col rounded-t-[24px] border border-[var(--theme-border)] bg-[var(--theme-surface)] text-left"
+        style={{ zIndex: UI_LAYERS.filterSheet, paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
+      >
+        <div className="flex shrink-0 justify-end px-2 pt-2">
+          <button ref={closeRef} type="button" onClick={onClose} aria-label="Fermer" className="flex h-11 w-11 items-center justify-center rounded-full text-[var(--theme-text-secondary)]">
+            <X size={20} />
+          </button>
+        </div>
+
+        <div className="min-h-0 overflow-y-auto overscroll-contain px-5 pb-4">
+          <div className="flex items-end gap-4">
+            <div className="w-28 shrink-0">
+              <Poster key={group.posters.join('|')} posters={group.posters} tmdbId={film.tmdbId} title={film.title} />
+            </div>
+            <div className="min-w-0">
+              <h2 className="break-words font-galinoy text-[26px] italic leading-tight text-[var(--theme-text)]">{film.title}</h2>
+              {film.genre && <p className="mt-1 font-outfit text-[12px] text-[var(--theme-text-secondary)]">{film.genre}</p>}
+              {!seenByMe && <p className="font-outfit text-[12px] text-[var(--theme-text-secondary)]">Tu ne l’as pas encore vu</p>}
+              {score && (
+                <p className="mt-2 font-outfit text-[12px] text-[var(--theme-text-secondary)]">
+                  <span className="mr-1 font-galinoy text-[36px] italic leading-none text-[var(--theme-accent)]">{score.value}</span>
+                  /{ratingScale}{score.isAverage && ' en moyenne'}
+                </p>
+              )}
+            </div>
+          </div>
+
+          <ul className="mt-5 space-y-4">
+            {entries.map((entry) => {
+              const { name, url } = person(entry, userName, userAvatar);
+              return (
+                <li key={entry.id} className="flex gap-3">
+                  <FriendAvatar name={name} url={url} size={34} />
+                  <div className="min-w-0 flex-1">
+                    <p className="flex flex-wrap items-center gap-x-2 font-outfit text-[14px] text-[var(--theme-text)]">
+                      <strong>{entry.who === 'me' ? 'Toi' : entry.name}</strong>
+                      <span className="font-semibold text-[var(--theme-accent)]">
+                        {hasRating(entry) ? `${String(entry.rating).replace('.', ',')}/${entry.scale}` : 'vu, sans note'}
+                      </span>
+                      {entry.heart && <Heart size={13} fill="currentColor" className="text-[var(--theme-accent)]" aria-label="Coup de cœur" />}
+                    </p>
+                    <p className="font-outfit text-[11px] text-[var(--theme-text-secondary)]">{formatWatched(entry.watchedOn)}</p>
+                    {entry.comment && (
+                      <p className="mt-1 whitespace-pre-line break-words font-outfit text-[14px] leading-relaxed text-[var(--theme-text)]">{entry.comment}</p>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+
+          {reactionLines(group).map(({ kind, list }) => (
+            <p key={kind} className="mt-3 font-outfit text-[12px] text-[var(--theme-text-secondary)]">{reactionSentence(kind, list)}</p>
+          ))}
+        </div>
+
+        {canReact && (
+          <div role="group" aria-label="Réagir" className="flex shrink-0 gap-2 border-t border-[var(--theme-border)] px-5 py-3">
+            {REACTIONS.map(({ kind, Icon, fillable, label, short }) => {
+              const list = group.reactions?.[kind] || [];
               const mine = list.some((reactor) => reactor.mine);
-              const names = list.map(reactorName).join(', ');
               return (
                 <button
                   key={kind}
                   type="button"
                   aria-pressed={mine}
-                  aria-label={names ? `${label} (${names})` : label}
-                  title={names || label}
+                  aria-label={list.length ? `${label} (${list.map(reactorName).join(', ')})` : label}
                   onClick={() => onReact(group, kind, !mine)}
-                  className="flex min-h-10 items-center justify-center gap-1.5 rounded-md px-3 font-outfit text-[13px] font-semibold transition-colors hover:bg-[var(--theme-bg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-accent)]"
-                  style={{ color: mine ? 'var(--theme-accent)' : 'var(--theme-text-secondary)' }}
+                  className="flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-full border font-outfit text-[13px] font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-accent)]"
+                  style={{
+                    color: mine ? 'var(--theme-accent)' : 'var(--theme-text-secondary)',
+                    borderColor: mine ? 'var(--theme-accent)' : 'var(--theme-border)',
+                  }}
                 >
-                  <Icon
-                    size={18}
-                    strokeWidth={mine ? 2.5 : 2}
-                    fill={mine && fillable ? 'currentColor' : 'none'}
-                    aria-hidden="true"
-                  />
-                  {list.length > 0 && <span>{list.length}</span>}
+                  <Icon size={18} fill={mine && fillable ? 'currentColor' : 'none'} aria-hidden="true" />
                   {short && <span>{short}</span>}
+                  {list.length > 0 && <span>{list.length}</span>}
                 </button>
               );
             })}
           </div>
-        </div>
-      ) : (
-        lines.length === 0 && <div className="h-2" />
-      )}
+        )}
+      </div>
+    </>,
+    document.body,
+  );
+}
+
+/* ─── Mur ─────────────────────────────────────────────────────────── */
+export function FeedWall({ groups, userName, userAvatar, ratingScale, onReact }) {
+  const [openKey, setOpenKey] = useState(null);
+  const openGroup = groups.find((group) => group.key === openKey);
+  const shared = { userName, userAvatar, ratingScale };
+
+  // `groups` arrive déjà trié du plus récent au plus ancien
+  const sections = new Map();
+  groups.forEach((group) => {
+    const title = sectionOf(group);
+    if (!sections.has(title)) sections.set(title, []);
+    sections.get(title).push(group);
+  });
+
+  return (
+    <div className="space-y-6">
+      {[...sections].map(([title, list], sectionIndex) => {
+        // Vedette : uniquement dans la période la plus récente, pour garder la chronologie
+        const hero = sectionIndex === 0 ? list.find((group) => group.entries.length >= 2) : null;
+        const columns = splitColumns(list.filter((group) => group !== hero));
+        return (
+          <section key={title} aria-label={title}>
+            <h2 className="mb-3 font-outfit text-[12px] font-semibold text-[var(--theme-text-secondary)]">{title}</h2>
+            {hero && (
+              <div className="mb-5">
+                <HeroCard group={hero} {...shared} onOpen={() => setOpenKey(hero.key)} />
+              </div>
+            )}
+            <div className="flex items-start gap-2.5">
+              {columns.map((column, index) => (
+                <div key={index} className="min-w-0 space-y-5" style={{ flex: `${index ? NARROW : WIDE} 1 0%` }}>
+                  {column.map((group) => (
+                    <Card key={group.key} group={group} {...shared} onOpen={() => setOpenKey(group.key)} />
+                  ))}
+                </div>
+              ))}
+            </div>
+          </section>
+        );
+      })}
+      {openGroup && <DetailSheet group={openGroup} {...shared} onReact={onReact} onClose={() => setOpenKey(null)} />}
     </div>
   );
 }
 
-/* ─── Post : un seul spectateur ───────────────────────────────────── */
-function SinglePost({ group, userName, userAvatar, onReact }) {
-  const entry = group.entries[0];
-  const isMe = entry.who === 'me';
-  const when = formatWatched(entry.watchedOn);
-
+/* ─── Skeleton ────────────────────────────────────────────────────── */
+export function FeedSkeleton() {
   return (
-    <li className={POST}>
-      <div className="flex items-center gap-3">
-        <FriendAvatar
-          name={isMe ? userName : entry.name}
-          url={isMe ? userAvatar : entry.avatarUrl}
-          size={36}
-        />
-        <div className="min-w-0 flex-1 text-left">
-          <p className="truncate font-outfit text-[14px] font-bold leading-snug text-[var(--theme-text)]">
-            {isMe ? 'Toi' : entry.name}
-          </p>
-          <p className="font-outfit text-[12px] text-[var(--theme-text-secondary)]">
-            {isMe ? '' : 'a vu un film'}
-            {when && (isMe ? when : ` · ${when}`)}
-          </p>
-        </div>
-      </div>
-
-      <FilmRow film={group.film} posters={group.posters} className="mt-2.5">
-        {!isMe && (
-          <p className="font-outfit text-[11px] text-[var(--theme-text-secondary)]">Tu ne l'as pas encore vu</p>
-        )}
-      </FilmRow>
-
-      <ul className="mt-2.5">
-        <Comment entry={entry} userName={userName} userAvatar={userAvatar} showWhen={false} />
-      </ul>
-
-      <ReactionSection
-        group={group}
-        userName={userName}
-        userAvatar={userAvatar}
-        onReact={onReact}
-        canReact={!isMe}
-      />
-    </li>
-  );
-}
-
-/* ─── Post : film vu par plusieurs personnes ──────────────────────── */
-function SharedPost({ group, userName, userAvatar, ratingScale, onReact }) {
-  const { entries } = group;
-  const hasMe = entries.some((entry) => entry.who === 'me');
-  const when = formatWatched(group.latest);
-
-  // « Léa, Tom et toi » · « ont vu ce film »
-  const friends = entries.filter((entry) => entry.who !== 'me').map((entry) => entry.name);
-  const shown = friends.slice(0, 2);
-  const rest = friends.length - shown.length;
-  const parts = [...shown];
-  if (rest > 0) parts.push(`${rest} autre${rest > 1 ? 's' : ''}`);
-  if (hasMe) parts.push('toi');
-  const label = joinNames(parts);
-
-  // Moyenne du groupe, ramenée à l'échelle de l'utilisateur
-  const rated = entries.filter((entry) => entry.rating !== null && entry.rating !== undefined && entry.scale > 0);
-  const average = rated.length >= 2
-    ? rated.reduce((sum, entry) => sum + entry.rating / entry.scale, 0) / rated.length
-    : null;
-
-  return (
-    <li className={POST}>
-      <div className="flex items-center gap-3">
-        <AvatarStack
-          size={36}
-          people={entries.map((entry) => ({
-            key: entry.id,
-            name: entry.who === 'me' ? userName : entry.name,
-            url: entry.who === 'me' ? userAvatar : entry.avatarUrl,
-          }))}
-        />
-        <div className="min-w-0 flex-1 text-left">
-          <p className="truncate font-outfit text-[14px] font-bold leading-snug text-[var(--theme-text)]">
-            {label}
-          </p>
-          <p className="font-outfit text-[12px] text-[var(--theme-text-secondary)]">
-            {hasMe ? 'avez vu ce film' : 'ont vu ce film'}
-            {when && ` · ${when}`}
-          </p>
-        </div>
-      </div>
-
-      <FilmRow film={group.film} posters={group.posters} className="mt-2.5">
-        {average !== null && (
-          <div className="flex items-baseline gap-2">
-            <span
-              className="font-galinoy text-[28px] italic leading-none"
-              style={{ color: 'var(--theme-accent)' }}
-            >
-              {formatScore(average, ratingScale)}
-            </span>
-            <span className="font-outfit text-[11px] text-[var(--theme-text-secondary)]">
-              /{ratingScale} · moyenne du groupe
-            </span>
+    <div role="status" aria-live="polite">
+      <span className="sr-only">Chargement du fil d’actualité…</span>
+      <div aria-hidden="true" className="flex items-start gap-2.5">
+        {[WIDE, NARROW].map((width) => (
+          <div key={width} className="space-y-5" style={{ flex: `${width} 1 0%` }}>
+            {[0, 1].map((i) => <Skeleton key={i} className="aspect-[2/3] w-full rounded-xl" />)}
           </div>
-        )}
-      </FilmRow>
-
-      <ul className="mt-2.5">
-        {entries.map((entry) => (
-          <Comment key={entry.id} entry={entry} userName={userName} userAvatar={userAvatar} />
         ))}
-      </ul>
-
-      <ReactionSection
-        group={group}
-        userName={userName}
-        userAvatar={userAvatar}
-        onReact={onReact}
-        canReact
-      />
-    </li>
+      </div>
+    </div>
   );
-}
-
-export function FeedGroup({ group, userName, userAvatar, ratingScale, onReact }) {
-  return group.kind === 'shared'
-    ? <SharedPost group={group} userName={userName} userAvatar={userAvatar} ratingScale={ratingScale} onReact={onReact} />
-    : <SinglePost group={group} userName={userName} userAvatar={userAvatar} onReact={onReact} />;
 }
