@@ -3,17 +3,16 @@ import { ChevronDown, Sparkles, Users } from 'lucide-react';
 import { compareWithFriend, syncActivity } from '../communityApi';
 import { buildComparison, computeStats, formatScore, normalizeTitle } from '../communityStats';
 import { EmptyState, FriendAvatar, Skeleton } from './communityUi';
-import { SmartPoster } from './SmartPoster';
+import { BandView } from './BandView';
+import { affinity, MIN_COMMON, Poster, Seat, Section, TITLE } from './compareShared';
 
 const PREVIEW = 8;
-const MIN_COMMON = 3;
 const LOVED = 0.8; // 4/5
 const CLASH = 0.199; // 1 point sur 5
 const ME = 'var(--theme-accent)';
 const THEM = 'var(--theme-text)';
 const RULE = 'border-[var(--theme-border)]';
 const MUTED = 'font-outfit text-[12px] leading-relaxed text-[var(--theme-text-secondary)]';
-const TITLE = 'font-galinoy text-[28px] italic leading-none';
 const ACTION = { background: ME, color: 'var(--theme-action-ink)' };
 const BUTTON = 'min-h-11 rounded-lg px-5 font-outfit text-[12px] font-semibold active:scale-[0.98] transition-transform';
 const RHYTHM_IDS = ['durationCount', 'hours'];
@@ -24,36 +23,7 @@ const VERDICTS = [
   [0, 'Pôles opposés'],
 ];
 
-/* Affinité : chaque note est comparée à la moyenne de son auteur.
-   Un écart moyen de 2 points sur 5 (0,4) vaut 0 %. */
-function affinity(common, myAvg, theirAvg) {
-  if (common.length < MIN_COMMON || myAvg == null || theirAvg == null) return null;
-  const drift = common.reduce(
-    (sum, f) => sum + Math.abs(f.mine - myAvg - (f.theirs - theirAvg)), 0
-  ) / common.length;
-  return Math.max(0, 1 - drift / 0.4);
-}
-
 /* ─── La salle ────────────────────────────────────────────────────── */
-function Seat({ name, label, url, color, back }) {
-  return (
-    <div className={`flex w-[76px] shrink-0 flex-col items-center ${back ? '-translate-y-6 opacity-60' : ''}`}>
-      <div className="relative h-[68px] w-[68px]">
-        <svg viewBox="0 0 68 68" className="absolute inset-0" fill={color} aria-hidden="true">
-          <rect x="2" y="18" width="9" height="40" rx="4.5" opacity=".45" />
-          <rect x="57" y="18" width="9" height="40" rx="4.5" opacity=".45" />
-          <rect x="12" y="14" width="44" height="40" rx="10" opacity=".18" />
-          <rect x="8" y="52" width="52" height="14" rx="7" />
-        </svg>
-        <div className="absolute left-1/2 top-[34px] -translate-x-1/2 -translate-y-1/2">
-          <FriendAvatar name={name} url={url} size={36} />
-        </div>
-      </div>
-      <span className="mt-1 w-full truncate text-center font-outfit text-[12px] font-semibold">{label}</span>
-    </div>
-  );
-}
-
 function Room({ score, friend, friendName, userName, userAvatar }) {
   const [gap, setGap] = useState(55);
   useEffect(() => {
@@ -76,25 +46,6 @@ function Room({ score, friend, friendName, userName, userAvatar }) {
 }
 
 /* ─── Briques ─────────────────────────────────────────────────────── */
-function Section({ title, children }) {
-  return (
-    <section className={`border-t pt-6 ${RULE}`}>
-      <h2 className={`mb-5 ${TITLE}`}>{title}</h2>
-      {children}
-    </section>
-  );
-}
-
-function Poster({ film, className }) {
-  return (
-    <div className={className}>
-      <div className="aspect-[2/3] w-full">
-        <SmartPoster afficheInitiale={film.poster} titre={film.title} className="h-full w-full" />
-      </div>
-    </div>
-  );
-}
-
 function Versus({ title, rows }) {
   if (!rows.length) return null;
   return (
@@ -253,8 +204,10 @@ export function CompareView({ friends, userName, userAvatar, historyData, rating
   const requestedRef = useRef(new Set());
 
   useEffect(() => {
+    const band = friends.length >= 2;
+    const valid = selected === 'band' ? band : friends.some((f) => f.friendCode === selected);
     if (friends.length === 0) setSelected(null);
-    else if (!friends.some((f) => f.friendCode === selected)) setSelected(friends[0].friendCode);
+    else if (!valid) setSelected(band ? 'band' : friends[0].friendCode);
   }, [friends, selected]);
 
   const load = useCallback(async (code) => {
@@ -275,7 +228,7 @@ export function CompareView({ friends, userName, userAvatar, historyData, rating
   }, [historyData, ratingScale]);
 
   useEffect(() => {
-    if (selected && !requestedRef.current.has(selected)) {
+    if (selected && selected !== 'band' && !requestedRef.current.has(selected)) {
       requestedRef.current.add(selected);
       void load(selected);
     }
@@ -303,6 +256,18 @@ export function CompareView({ friends, userName, userAvatar, historyData, rating
   }
 
   const renderBody = () => {
+    if (selected === 'band') {
+      return (
+        <BandView
+          friends={friends}
+          userName={userName}
+          userAvatar={userAvatar}
+          historyData={historyData}
+          ratingScale={ratingScale}
+          onSelect={setSelected}
+        />
+      );
+    }
     if (!result || result.status === 'loading') {
       return (
         <div role="status" className="space-y-4">
@@ -344,6 +309,19 @@ export function CompareView({ friends, userName, userAvatar, historyData, rating
   return (
     <div className="ticket-posters space-y-5 text-[var(--theme-text)]">
       <div data-no-swipe role="radiogroup" aria-label="Comparer avec" className="scrollbar-hide -mx-4 flex gap-4 overflow-x-auto px-4 pb-1">
+        {friends.length >= 2 && (
+          <button
+            type="button"
+            role="radio"
+            aria-checked={selected === 'band'}
+            onClick={() => setSelected('band')}
+            className="flex min-h-11 shrink-0 items-center gap-2 border-b-2 px-1 font-outfit text-[12px] font-bold"
+            style={{ borderColor: selected === 'band' ? ME : 'transparent', opacity: selected === 'band' ? 1 : 0.55 }}
+          >
+            <Users size={20} aria-hidden="true" />
+            La bande
+          </button>
+        )}
         {friends.map((f) => {
           const active = f.friendCode === selected;
           return (

@@ -1,0 +1,51 @@
+import { FriendAvatar } from './communityUi';
+import { SmartPoster } from './SmartPoster';
+
+export const MIN_COMMON = 3;
+export const TITLE = 'font-galinoy text-[28px] italic leading-none';
+
+/* Affinité : chaque note est comparée à la moyenne de son auteur.
+   Un écart moyen de 2 points sur 5 (0,4) vaut 0 %. */
+export function affinity(common, myAvg, theirAvg) {
+  if (common.length < MIN_COMMON || myAvg == null || theirAvg == null) return null;
+  const drift = common.reduce((sum, f) => sum + Math.abs(f.mine - myAvg - (f.theirs - theirAvg)), 0) / common.length;
+  return Math.max(0, 1 - drift / 0.4);
+}
+
+export function Seat({ name, label, url, color, back }) {
+  return (
+    <div className={`flex w-[76px] shrink-0 flex-col items-center ${back ? '-translate-y-6 opacity-60' : ''}`}>
+      <div className="relative h-[68px] w-[68px]">
+        <svg viewBox="0 0 68 68" className="absolute inset-0" fill={color} aria-hidden="true">
+          <rect x="2" y="18" width="9" height="40" rx="4.5" opacity=".45" />
+          <rect x="57" y="18" width="9" height="40" rx="4.5" opacity=".45" />
+          <rect x="12" y="14" width="44" height="40" rx="10" opacity=".18" />
+          <rect x="8" y="52" width="52" height="14" rx="7" />
+        </svg>
+        <div className="absolute left-1/2 top-[34px] -translate-x-1/2 -translate-y-1/2">
+          <FriendAvatar name={name} url={url} size={36} />
+        </div>
+      </div>
+      <span className="mt-1 w-full truncate text-center font-outfit text-[12px] font-semibold">{label}</span>
+    </div>
+  );
+}
+
+export function Section({ title, children }) {
+  return (
+    <section className="border-t border-[var(--theme-border)] pt-6">
+      <h2 className={`mb-5 ${TITLE}`}>{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+export function Poster({ film, className }) {
+  return (
+    <div className={className}>
+      <div className="aspect-[2/3] w-full">
+        <SmartPoster afficheInitiale={film.poster} titre={film.title} className="h-full w-full" />
+      </div>
+    </div>
+  );
+}
