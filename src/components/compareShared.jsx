@@ -41,17 +41,30 @@ export function Section({ title, children }) {
   );
 }
 
-export function Poster({ film, className }) {
+export function Poster({ film, className, onSelect }) {
   const candidates = film.posters?.length ? film.posters : [film.poster].filter(Boolean);
   const [attempt, setAttempt] = useState(0);
   const src = candidates[attempt] || null;
+  const clickable = typeof onSelect === 'function';
+
+  const content = (
+    <div className="aspect-[2/3] w-full" onErrorCapture={() => setAttempt((n) => n + 1)}>
+      <SmartPoster key={src || 'tmdb'} afficheInitiale={src} titre={film.title} className="h-full w-full" />
+    </div>
+  );
+
+  if (!clickable) {
+    return <div className={className}>{content}</div>;
+  }
 
   return (
-    <div className={className}>
-      {/* Lien cassé : on passe à l'affiche suivante, puis à TMDB */}
-      <div className="aspect-[2/3] w-full" onErrorCapture={() => setAttempt((n) => n + 1)}>
-        <SmartPoster key={src || 'tmdb'} afficheInitiale={src} titre={film.title} className="h-full w-full" />
-      </div>
-    </div>
+    <button
+      type="button"
+      onClick={() => onSelect(film)}
+      aria-label={`Ouvrir la fiche de ${film.title}`}
+      className={`block cursor-pointer overflow-hidden text-left transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 ${className || ''}`}
+    >
+      {content}
+    </button>
   );
 }

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { compareWithFriend, syncActivity } from '../communityApi';
 import { computeStats, formatScore, normalizeTitle } from '../communityStats';
 import { Skeleton } from './communityUi';
+import { FilmDetailModal } from './FilmDetailModal';
 import { affinity, Poster, Seat, Section } from './compareShared';
 
 const ME = 'var(--theme-accent)';
@@ -9,6 +10,24 @@ const THEM = 'var(--theme-text)';
 const MUTED = 'font-outfit text-[12px] leading-relaxed text-[var(--theme-text-secondary)]';
 const nameOf = (friend) => friend.displayName || 'Cinéphile';
 const gapOf = (f) => Math.abs(f.mine - f.theirs);
+
+function toModalFilm(film, { ratingScale, ratio, heart, isMine }) {
+  const posters = film?.posters?.length ? film.posters : [film?.poster].filter(Boolean);
+  const numericNote = typeof ratio === 'number' ? Math.round(ratio * ratingScale * 10) / 10 : '';
+
+  return {
+    titre: film?.title || 'Film sans titre',
+    affiche: posters[0] || null,
+    tmdbId: film?.tmdbId || null,
+    note: numericNote !== '' ? String(numericNote) : '',
+    coupDeCoeur: Boolean(heart),
+    commentaire: film?.comment || '',
+    date: film?.watchedOn || '',
+    genre: film?.genre || '',
+    _fromComparison: true,
+    _isMine: isMine,
+  };
+}
 
 /* ─── La salle : les deux plus proches à tes côtés, les autres derrière ─── */
 function Room({ members, userName, userAvatar, onSelect }) {
@@ -108,6 +127,7 @@ function buildFacts(members, watch, scale) {
 
 export function BandView({ friends, userName, userAvatar, historyData, ratingScale, onSelect }) {
   const [state, setState] = useState({ status: 'loading', members: [] });
+  const [modalFilm, setModalFilm] = useState(null);
   const [attempt, setAttempt] = useState(0);
   const [seed] = useState(Math.random);
   const myAvg = computeStats(historyData, ratingScale).stats.avgRatio;
@@ -157,6 +177,19 @@ export function BandView({ friends, userName, userAvatar, historyData, ratingSca
   const fact = facts[Math.floor(seed * facts.length)];
   const titles = buildTitles(members, myAvg, ratingScale);
 
+  const openFactFilm = (currentFact) => {
+    const film = currentFact.film;
+    const isDisagreement = typeof film.mine === 'number';
+    setModalFilm(
+      toModalFilm(film, {
+        ratingScale,
+        ratio: isDisagreement ? film.mine : film.ratio,
+        heart: Boolean(film.mineHeart || film.theirsHeart),
+        isMine: isDisagreement,
+      })
+    );
+  };
+
   return (
     <div className="space-y-9">
       <Room members={members} userName={userName} userAvatar={userAvatar} onSelect={onSelect} />
@@ -164,7 +197,11 @@ export function BandView({ friends, userName, userAvatar, historyData, ratingSca
       {fact && (
         <Section title={fact.title}>
           <div className="flex items-center gap-4">
-            <Poster film={fact.film} className="w-[40%] max-w-[170px] shrink-0" />
+            <Poster
+              film={fact.film}
+              className="w-[40%] max-w-[170px] shrink-0"
+              onSelect={() => openFactFilm(fact)}
+            />
             <div className="min-w-0 flex-1">
               <p className="font-outfit text-[16px] font-semibold leading-snug">{fact.film.title}</p>
               <p className="mt-2 font-outfit text-[13px] leading-relaxed">{fact.text}</p>
@@ -178,7 +215,19 @@ export function BandView({ friends, userName, userAvatar, historyData, ratingSca
           <div className="grid grid-cols-3 gap-3">
             {watch.map((film) => (
               <div key={normalizeTitle(film.title)} className="min-w-0">
-                <Poster film={film} />
+                <Poster
+                  film={film}
+                  onSelect={(f) =>
+                    setModalFilm(
+                      toModalFilm(f, {
+                        ratingScale,
+                        ratio: f.ratio,
+                        heart: false,
+                        isMine: false,
+                      })
+                    )
+                  }
+                />
                 <p className="mt-2 line-clamp-2 font-outfit text-[11px] font-semibold leading-tight">{film.title}</p>
                 <p className={`truncate ${MUTED}`}>{film.fans.map((f) => f.name).join(', ')}</p>
               </div>
@@ -201,6 +250,14 @@ export function BandView({ friends, userName, userAvatar, historyData, ratingSca
             ))}
           </ul>
         </Section>
+      )}
+
+      {modalFilm && (
+        <FilmDetailModal
+          film={modalFilm}
+          ratingScale={ratingScale}
+          onClose={() => setModalFilm(null)}
+        />
       )}
     </div>
   );

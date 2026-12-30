@@ -4,6 +4,7 @@ import { compareWithFriend, syncActivity } from '../communityApi';
 import { buildComparison, computeStats, formatScore, normalizeTitle } from '../communityStats';
 import { EmptyState, FriendAvatar, Skeleton } from './communityUi';
 import { BandView } from './BandView';
+import { FilmDetailModal } from './FilmDetailModal';
 import { affinity, MIN_COMMON, Poster, Seat, Section, TITLE } from './compareShared';
 
 const PREVIEW = 8;
@@ -22,6 +23,24 @@ const VERDICTS = [
   [0.35, 'Chacun son regard'],
   [0, 'Pôles opposés'],
 ];
+
+function toModalFilm(film, { ratingScale, ratio, heart, isMine }) {
+  const posters = film?.posters?.length ? film.posters : [film?.poster].filter(Boolean);
+  const numericNote = typeof ratio === 'number' ? Math.round(ratio * ratingScale * 10) / 10 : '';
+
+  return {
+    titre: film?.title || 'Film sans titre',
+    affiche: posters[0] || null,
+    tmdbId: film?.tmdbId || null,
+    note: numericNote !== '' ? String(numericNote) : '',
+    coupDeCoeur: Boolean(heart),
+    commentaire: film?.comment || '',
+    date: film?.watchedOn || '',
+    genre: film?.genre || '',
+    _fromComparison: true,
+    _isMine: isMine,
+  };
+}
 
 /* ─── La salle ────────────────────────────────────────────────────── */
 function Room({ score, friend, friendName, userName, userAvatar }) {
@@ -64,7 +83,7 @@ function Versus({ title, rows }) {
   );
 }
 
-function Shelf({ title, films, ratingScale }) {
+function Shelf({ title, films, ratingScale, onSelectFilm }) {
   if (!films?.length) return null;
   return (
     <div>
@@ -72,7 +91,10 @@ function Shelf({ title, films, ratingScale }) {
       <div data-no-swipe className="scrollbar-hide flex items-start gap-3 overflow-x-auto">
         {films.map((film, i) => (
           <div key={`${film.title}-${i}`} className="w-[28%] max-w-[130px] shrink-0">
-            <Poster film={film} />
+            <Poster
+              film={film}
+              onSelect={(f) => onSelectFilm?.(toModalFilm(f, { ratingScale, ratio: f.ratio, heart: false, isMine: false }))}
+            />
             <p className="mt-2 line-clamp-2 font-outfit text-[11px] leading-tight">{film.title}</p>
             <p className="font-outfit text-[11px] font-bold">{formatScore(film.ratio, ratingScale)}/{ratingScale}</p>
           </div>
@@ -83,7 +105,7 @@ function Shelf({ title, films, ratingScale }) {
 }
 
 /* ─── Le duo ──────────────────────────────────────────────────────── */
-function Duo({ comparison, lend, score, friend, friendName, userName, userAvatar, ratingScale }) {
+function Duo({ comparison, lend, score, friend, friendName, userName, userAvatar, ratingScale, onSelectFilm }) {
   const [showStats, setShowStats] = useState(false);
   const [showAll, setShowAll] = useState(false);
   const { commonSorted, rows, genreRows } = comparison;
@@ -97,6 +119,16 @@ function Duo({ comparison, lend, score, friend, friendName, userName, userAvatar
   const verdict = score === null ? 'On apprend à se connaître' : VERDICTS.find(([min]) => score >= min)[1];
   const listed = showAll ? commonSorted : commonSorted.slice(0, PREVIEW);
   const note = (ratio) => formatScore(ratio, ratingScale);
+
+  const openCommonFilm = (film) =>
+    onSelectFilm?.(
+      toModalFilm(film, {
+        ratingScale,
+        ratio: film.mine,
+        heart: Boolean(film.mineHeart || film.theirsHeart),
+        isMine: true,
+      })
+    );
 
   return (
     <div className="space-y-9">
@@ -120,7 +152,7 @@ function Duo({ comparison, lend, score, friend, friendName, userName, userAvatar
           <div className="grid grid-cols-3 gap-3">
             {loved.map((film, i) => (
               <div key={`${film.title}-${i}`} className="min-w-0">
-                <Poster film={film} />
+                <Poster film={film} onSelect={openCommonFilm} />
                 <p className="mt-2 line-clamp-2 font-outfit text-[11px] leading-tight">{film.title}</p>
               </div>
             ))}
@@ -131,7 +163,7 @@ function Duo({ comparison, lend, score, friend, friendName, userName, userAvatar
       {clash && (
         <Section title="La scène de ménage">
           <div className="flex items-center gap-4">
-            <Poster film={clash} className="w-[40%] max-w-[170px] shrink-0" />
+            <Poster film={clash} className="w-[40%] max-w-[170px] shrink-0" onSelect={openCommonFilm} />
             <div className="min-w-0 flex-1">
               <p className="font-outfit text-[15px] font-semibold leading-snug">{clash.title}</p>
               {[['Toi', clash.mine, ME], [friendName, clash.theirs, THEM]].map(([who, ratio, color]) => (
@@ -146,10 +178,10 @@ function Duo({ comparison, lend, score, friend, friendName, userName, userAvatar
       )}
 
       {(lend?.forMe?.length > 0 || lend?.forThem?.length > 0) && (
-        <Section title="À se prêter">
+        <Section title="Les recommendations">
           <div className="space-y-6">
-            <Shelf title={`${friendName} te prête`} films={lend.forMe} ratingScale={ratingScale} />
-            <Shelf title={`Tu peux prêter à ${friendName}`} films={lend.forThem} ratingScale={ratingScale} />
+            <Shelf title={`${friendName} te conseille`} films={lend.forMe} ratingScale={ratingScale} onSelectFilm={onSelectFilm} />
+            <Shelf title={`Tes recommendations pour ${friendName}`} films={lend.forThem} ratingScale={ratingScale} onSelectFilm={onSelectFilm} />
           </div>
         </Section>
       )}
@@ -177,7 +209,7 @@ function Duo({ comparison, lend, score, friend, friendName, userName, userAvatar
               <ul>
                 {listed.map((film, i) => (
                   <li key={`${film.title}-${i}`} className={`flex items-center gap-3 border-t py-3 ${RULE}`}>
-                    <Poster film={film} className="w-12 shrink-0" />
+                    <Poster film={film} className="w-12 shrink-0" onSelect={openCommonFilm} />
                     <p className="min-w-0 flex-1 font-outfit text-[13px] leading-snug">{film.title}</p>
                     <span className="font-outfit text-[14px] font-bold" style={{ color: ME }} aria-label="Ta note">{note(film.mine)}</span>
                     <span className="font-outfit text-[14px] font-bold" aria-label={`Note de ${friendName}`}>{note(film.theirs)}</span>
@@ -201,6 +233,7 @@ function Duo({ comparison, lend, score, friend, friendName, userName, userAvatar
 export function CompareView({ friends, userName, userAvatar, historyData, ratingScale, onOpenShare }) {
   const [selected, setSelected] = useState(null);
   const [results, setResults] = useState({});
+  const [modalFilm, setModalFilm] = useState(null);
   const requestedRef = useRef(new Set());
 
   useEffect(() => {
@@ -302,6 +335,7 @@ export function CompareView({ friends, userName, userAvatar, historyData, rating
         userName={userName}
         userAvatar={userAvatar}
         ratingScale={ratingScale}
+        onSelectFilm={setModalFilm}
       />
     );
   };
@@ -341,6 +375,14 @@ export function CompareView({ friends, userName, userAvatar, historyData, rating
         })}
       </div>
       {renderBody()}
+
+      {modalFilm && (
+        <FilmDetailModal
+          film={modalFilm}
+          ratingScale={ratingScale}
+          onClose={() => setModalFilm(null)}
+        />
+      )}
     </div>
   );
 }
