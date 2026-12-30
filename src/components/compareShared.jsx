@@ -1,6 +1,6 @@
 import { FriendAvatar } from './communityUi';
 import { SmartPoster } from './SmartPoster';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 
 export const MIN_COMMON = 3;
 export const TITLE = 'font-galinoy text-[28px] italic leading-none';
@@ -12,6 +12,9 @@ export function affinity(common, myAvg, theirAvg) {
   const drift = common.reduce((sum, f) => sum + Math.abs(f.mine - myAvg - (f.theirs - theirAvg)), 0) / common.length;
   return Math.max(0, 1 - drift / 0.4);
 }
+
+const hasWidth = (cls) =>
+  typeof cls === 'string' && /(?:^|\s)(?:w-|max-w-|basis-|flex-1|grow)/.test(cls);
 
 export function Seat({ name, label, url, color, back }) {
   return (
