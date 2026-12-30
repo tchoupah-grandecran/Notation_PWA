@@ -1,6 +1,6 @@
 import { FriendAvatar } from './communityUi';
 import { SmartPoster } from './SmartPoster';
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 export const MIN_COMMON = 3;
 export const TITLE = 'font-galinoy text-[28px] italic leading-none';
@@ -42,29 +42,49 @@ export function Section({ title, children }) {
 }
 
 export function Poster({ film, className, onSelect }) {
-  const candidates = film.posters?.length ? film.posters : [film.poster].filter(Boolean);
+  const candidates = useMemo(() => {
+    const raw = film?.posters?.length ? film.posters : [film?.poster];
+    return [...new Set(raw.map((u) => (typeof u === 'string' ? u.trim() : '')).filter(Boolean))];
+  }, [film?.posters, film?.poster]);
+
+  const filmKey = `${film?.title || ''}|${candidates.join('|')}`;
   const [attempt, setAttempt] = useState(0);
-  const src = candidates[attempt] || null;
+
+  useEffect(() => {
+    setAttempt(0);
+  }, [filmKey]);
+
+  const src = candidates[attempt] ?? null;
   const clickable = typeof onSelect === 'function';
 
-  const content = (
-    <div className="aspect-[2/3] w-full" onErrorCapture={() => setAttempt((n) => n + 1)}>
-      <SmartPoster key={src || 'tmdb'} afficheInitiale={src} titre={film.title} className="h-full w-full" />
+  const handleErrorCapture = (event) => {
+    if (event.target?.tagName !== 'IMG') return;
+    setAttempt((n) => (n < candidates.length ? n + 1 : n));
+  };
+
+  const frame = (
+    <div className="aspect-[2/3] w-full" onErrorCapture={handleErrorCapture}>
+      <SmartPoster
+        key={`${film?.title || 'film'}-${attempt}-${src || 'tmdb'}`}
+        afficheInitiale={src}
+        titre={film?.title}
+        className="h-full w-full"
+      />
     </div>
   );
 
   if (!clickable) {
-    return <div className={className}>{content}</div>;
+    return <div className={className}>{frame}</div>;
   }
 
   return (
     <button
       type="button"
       onClick={() => onSelect(film)}
-      aria-label={`Ouvrir la fiche de ${film.title}`}
+      aria-label={`Ouvrir la fiche de ${film?.title || 'ce film'}`}
       className={`block cursor-pointer overflow-hidden text-left transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 ${className || ''}`}
     >
-      {content}
+      {frame}
     </button>
   );
 }
