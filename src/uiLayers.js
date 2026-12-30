@@ -3,8 +3,8 @@ export const UI_LAYERS = Object.freeze({
   pendingRatingToast: 110,
   modal: 120,
   manualSessionModal: 120,
-  filmDetailModal: 150,
+  filmDetailModal: 301,
   uploadNotice: 180,
   filterBackdrop: 300,
-  filterSheet: 301,
+  filterSheet: 302,
 });
