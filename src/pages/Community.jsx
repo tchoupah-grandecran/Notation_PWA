@@ -749,7 +749,7 @@ export function Community({ userName, userAvatar, historyData, ratingScale, invi
 
 useEffect(() => {
   const frame = requestAnimationFrame(() => {
-    onHeaderTitle?.(activeSubTab === 'compare' ? 'Comparaison' : 'Activité');
+    onHeaderTitle?.(activeSubTab === 'compare' ? 'Comparaison' : 'Fil d\'actu');
   });
   return () => cancelAnimationFrame(frame);
 }, [activeSubTab, onHeaderTitle]);
