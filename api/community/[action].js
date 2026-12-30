@@ -441,12 +441,38 @@ async function stats(account, body, res) {
   return res.status(200).json({ saved: true });
 }
 
-/* À placer dans api/community/[action].js, à la place de la fonction `compare`. */
 const LEND_LIMIT = 10;
 const LEND_MIN_RATIO = 0.8; // 4/5
 
+const normalizeKey = (value) =>
+  String(value || '')
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+
+const buildActivityLookup = (rows) => {
+  const byKey = new Map();
+  const byTitle = new Map();
+  for (const row of rows) {
+    const tmdbKey = row.tmdb_id ? `t${String(row.tmdb_id).trim()}` : null;
+    const titleKey = normalizeKey(row.movie_title);
+    const meta = {
+      tmdbId: row.tmdb_id || null,
+      genre: row.genre || null,
+      watchedOn: row.watched_on || null,
+      comment: row.comment || null,
+      heart: Boolean(row.coup_de_coeur),
+    };
+    if (tmdbKey && !byKey.has(tmdbKey)) byKey.set(tmdbKey, meta);
+    if (titleKey && !byTitle.has(titleKey)) byTitle.set(titleKey, meta);
+  }
+  return { byKey, byTitle };
+};
+
 // Films bien notés par l'un et non vus par l'autre (liste source déjà triée du plus récent au plus ancien)
-const lendable = (from, to, seen = new Set()) => {
+const lendable = (from, to, seen = new Set(), lookup = null) => {
   const keys = new Set(to.map((film) => film.k).filter(Boolean));
   const names = new Set(to.map((film) => film.n));
   return from
@@ -455,7 +481,21 @@ const lendable = (from, to, seen = new Set()) => {
       && !names.has(film.n)
       && !seen.has(film.n))
     .slice(0, LEND_LIMIT)
-    .map((film) => ({ title: film.t, poster: film.p || null, ratio: film.r }));
+    .map((film) => {
+      const meta = lookup
+        ? (film.k && lookup.byKey.get(film.k)) || lookup.byTitle.get(normalizeKey(film.t)) || null
+        : null;
+      return {
+        title: film.t,
+        poster: film.p || null,
+        ratio: film.r,
+        tmdbId: film.k?.startsWith('t') ? film.k.slice(1) : meta?.tmdbId || null,
+        genre: meta?.genre || null,
+        watchedOn: meta?.watchedOn || null,
+        comment: meta?.comment || null,
+        heart: Boolean(film.h || meta?.heart),
+      };
+    });
 };
 
 /* POST /api/community/compare   Body : { friendCode, seen? }
@@ -484,6 +524,15 @@ async function compare(account, body, res) {
   const myFilms = mine?.films || [];
   const theirFilms = theirs?.films || [];
 
+  const activityRows = await sql`
+    SELECT google_sub, movie_title, genre, tmdb_id, coup_de_coeur, comment,
+           to_char(watched_on, 'YYYY-MM-DD') AS watched_on
+    FROM community_activity
+    WHERE google_sub = ${account.google_sub} OR google_sub = ${friend.google_sub}
+    ORDER BY COALESCE(watched_on, created_at::date) DESC, created_at DESC`;
+  const myLookup = buildActivityLookup(activityRows.filter((row) => row.google_sub === account.google_sub));
+  const theirLookup = buildActivityLookup(activityRows.filter((row) => row.google_sub === friend.google_sub));
+
   // Intersection : identifiant TMDB, à défaut titre normalisé
   const theirByKey = new Map();
   const theirByName = new Map();
@@ -494,7 +543,7 @@ async function compare(account, body, res) {
   const common = [];
   for (const film of myFilms) {
     const match = (film.k && theirByKey.get(film.k)) || theirByName.get(film.n);
-        if (match) {
+    if (match) {
       // Toutes les affiches connues, les manuelles d'abord
       const isCustom = (url) => url.includes('.public.blob.vercel-storage.com/');
       const posters = [film.p, match.p].filter(Boolean)
@@ -515,7 +564,10 @@ async function compare(account, body, res) {
   const seen = new Set((Array.isArray(body.seen) ? body.seen : []).slice(0, MAX_FILMS).map((name) => text(name, 120)));
   // Sans instantané des deux côtés, impossible de savoir ce qui n'a pas été vu
   const lend = mine && theirs
-    ? { forMe: lendable(theirFilms, myFilms, seen), forThem: lendable(myFilms, theirFilms) }
+    ? {
+        forMe: lendable(theirFilms, myFilms, seen, theirLookup),
+        forThem: lendable(myFilms, theirFilms, new Set(), myLookup),
+      }
     : { forMe: [], forThem: [] };
 
   return res.status(200).json({

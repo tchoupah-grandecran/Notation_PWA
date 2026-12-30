@@ -12,6 +12,15 @@ const isMarked = (value) =>
 
 const getYear = (value) => String(value || '').match(/\b(?:19|20)\d{2}\b/)?.[0] || '';
 
+const formatTicketDate = (value) => {
+  if (!value) return '';
+  const raw = String(value).trim();
+  if (/^\d{2}\/\d{2}\/\d{4}$/.test(raw)) return raw;
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(raw);
+  if (!match) return raw;
+  return `${match[3]}/${match[2]}/${match[1]}`;
+};
+
 const formatDate = (value) => {
   if (!value) return '';
   const raw = String(value).trim();
@@ -178,7 +187,7 @@ export function FilmDetailModal({ film, onClose, ratingScale = 5, token, spreads
                   <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-6 pt-4 scrollbar-hide">
                     <div className="flex justify-between gap-3 border-b-[3px] border-dashed border-[#8a6f64] pb-3 text-[13px] font-semibold">
                       <span>{film.numero ? `Séance n° ${film.numero}` : 'Séance'}</span>
-                      <span className="tabular-nums">{film.date}</span>
+                      <span className="tabular-nums">{formatTicketDate(film.date)}</span>
                     </div>
 
                     <dl>
