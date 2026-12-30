@@ -125,7 +125,7 @@ function pack(items, boardWidth) {
         sum += skyline[i];
       }
       const waste = top - sum / Math.max(1, to - from); // vide laissé sous le billet
-      const cost = top + waste * 0.6 + (index % 2 ? max - x : x) * 0.01;
+      const cost = top + waste * 0.6 + Math.min(x, max - x) * 0.25 + (index % 2 ? max - x : x) * 0.01; // attire vers les bords
       if (!best || cost < best.cost) best = { x, top, from, to, cost };
     }
     const y = best.top ? best.top + GAP : 0;
@@ -241,10 +241,18 @@ function Ticket({ group, userName, userAvatar, ratingScale, onReact }) {
 
   return (
     <>
-      <Poster key={group.posters.join('|')} posters={group.posters} tmdbId={film.tmdbId} title={film.title} />
+      {/* Le bandeau, à la couleur de la page, bouche l’ombre visible à travers le crénelage */}
+      <div className="relative">
+        <span
+          aria-hidden="true"
+          className="absolute bottom-0 h-[5px] bg-[var(--theme-bg)]"
+          style={{ left: NOTCH, right: NOTCH }}
+        />
+        <Poster key={group.posters.join('|')} posters={group.posters} tmdbId={film.tmdbId} title={film.title} />
+      </div>
 
       <div
-        className="rounded-b-xl bg-[var(--theme-surface)] px-3 pb-3 pt-3.5 text-left"
+        className="relative -mt-px rounded-b-xl bg-[var(--theme-surface)] px-3 pb-3 pt-3.5 text-left"
         style={STUB_STYLE}
       >
         <div className="flex items-center justify-between gap-2">
@@ -350,23 +358,29 @@ export function FeedWall({ groups, userName, userAvatar, ratingScale, onReact })
   const visible = filtering ? wishes : groups; // déjà triés du plus récent au plus ancien
   const { boardRef, register, positions, height } = useFreeBoard(visible.map((group) => group.key));
 
+  // -mx-4 annule la marge de la page ; px-1.5 laisse la place aux coins inclinés
   return (
-    <div>
+    <div className="-mx-4 overflow-x-clip px-1.5">
+      {/* Hauteur nulle : le bouton flotte sans repousser les billets */}
       {wishes.length > 0 && (
-        <div className="mb-3 flex justify-end">
+        <div
+          className="sticky z-30 flex h-0 justify-center"
+          style={{ top: 'calc(var(--header-page-offset, calc(var(--header-total-height, 96px) - 44px)) + 0.5rem)' }}
+        >
           <button
             type="button"
             aria-pressed={filtering}
+            aria-label={filtering ? 'Afficher tout le fil' : `Mes envies (${wishes.length})`}
             onClick={() => setOnlyWishes(!filtering)}
-            className="flex min-h-11 items-center gap-2 rounded-full border border-[var(--theme-border)] bg-[var(--theme-surface)] px-4 font-outfit text-[12px] font-semibold text-[var(--theme-text)]"
+            className="flex h-11 shrink-0 items-center gap-2 rounded-full border border-[var(--theme-border)] bg-[var(--theme-surface)] px-4 font-outfit text-[12px] font-semibold text-[var(--theme-text)] shadow-lg"
           >
             <PopcornIcon size={16} className="text-[var(--theme-accent)]" aria-hidden="true" />
-            {filtering ? 'Tout le fil' : `Mes envies (${wishes.length})`}
+            {filtering ? 'Tout le fil' : wishes.length}
           </button>
         </div>
       )}
 
-      <div ref={boardRef} className="relative mt-2" style={{ height }}>
+      <div ref={boardRef} className="relative" style={{ height }}>
         {visible.map((group) => {
           const seed = hash(group.key);
           const position = positions[group.key];
