@@ -50,27 +50,30 @@ export function Poster({ film, className, onSelect }) {
   const [attempt, setAttempt] = useState(0);
   const src = candidates[attempt] ?? null;
   const clickable = typeof onSelect === 'function';
+  const widthCls = hasWidth(className) ? '' : 'w-full';
 
   const frame = (
-    <div
-      className="aspect-[2/3] w-full overflow-hidden"
-      onErrorCapture={(e) => {
-        if (e.target?.tagName === 'IMG') {
-          setAttempt((n) => (n < candidates.length - 1 ? n + 1 : n));
-        }
-      }}
-    >
-      <SmartPoster
-        key={`${film?.title || 'film'}-${src || 'tmdb'}`}
-        afficheInitiale={src}
-        titre={film?.title}
-        className="h-full w-full"
-      />
+    <div className="relative aspect-[2/3] w-full rounded-lg shadow-md">
+      <div
+        className="h-full w-full overflow-hidden rounded-lg"
+        onErrorCapture={(e) => {
+          if (e.target?.tagName === 'IMG') {
+            setAttempt((n) => (n < candidates.length - 1 ? n + 1 : n));
+          }
+        }}
+      >
+        <SmartPoster
+          key={`${film?.title || 'film'}-${src || 'tmdb'}`}
+          afficheInitiale={src}
+          titre={film?.title}
+          className="h-full w-full"
+        />
+      </div>
     </div>
   );
 
   if (!clickable) {
-    return <div className={`w-full ${className || ''}`}>{frame}</div>;
+    return <div className={`${widthCls} ${className || ''}`.trim()}>{frame}</div>;
   }
 
   return (
@@ -78,7 +81,7 @@ export function Poster({ film, className, onSelect }) {
       type="button"
       onClick={() => onSelect(film)}
       aria-label={`Ouvrir la fiche de ${film?.title || 'ce film'}`}
-      className={`block w-full cursor-pointer overflow-hidden text-left transition-opacity hover:opacity-90 ${className || ''}`}
+      className={`block cursor-pointer text-left transition-opacity hover:opacity-90 ${widthCls} ${className || ''}`.trim()}
     >
       {frame}
     </button>

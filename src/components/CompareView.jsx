@@ -101,7 +101,7 @@ function Shelf({ title, films, ratingScale, historyData, onSelectFilm }) {
   return (
     <div>
       <h3 className="mb-3 font-outfit text-[14px] font-semibold">{title}</h3>
-      <div data-no-swipe className="scrollbar-hide flex items-start gap-3 overflow-x-auto">
+      <div data-no-swipe className="scrollbar-hide -my-2 flex items-start gap-3 overflow-x-auto py-2">
         {films.map((film, i) => (
           <div key={`${normalizeTitle(film.title)}-${i}`} className="w-[28%] max-w-[130px] shrink-0">
             <Poster
@@ -249,7 +249,7 @@ function Duo({ comparison, lend, score, friend, friendName, userName, userAvatar
                       {note(film.mine)}
                     </span>
                     <div className="flex min-w-0 flex-col items-center text-center">
-                      <div className="h-[72px] w-12 shrink-0 overflow-hidden" style={{ width: 48, height: 72 }}>
+                      <div className="h-[72px] w-12 shrink-0" style={{ width: 48, height: 72 }}>
                         <Poster film={film} className="h-full w-full" onSelect={openCommonFilm} />
                       </div>
                       <p className="mt-1.5 line-clamp-2 w-full font-outfit text-[12px] leading-snug">{film.title}</p>
