@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { compareWithFriend, syncActivity } from '../communityApi';
 import { computeStats, formatScore, normalizeTitle } from '../communityStats';
 import { Skeleton } from './communityUi';
 import { FilmDetailModal } from './FilmDetailModal';
 import { affinity, Poster, Seat, Section } from './compareShared';
-import { createPortal } from 'react-dom';
 
 const ME = 'var(--theme-accent)';
 const THEM = 'var(--theme-text)';
@@ -16,7 +16,6 @@ function toModalFilm(film, { ratingScale, ratio, heart, isMine, historyData }) {
   const posters = film?.posters?.length ? film.posters : [film?.poster].filter(Boolean);
   const norm = normalizeTitle(film?.title);
 
-  // Si l'utilisateur a déjà vu le film, on renvoie sa vraie fiche complète du journal
   const myEntry = Array.isArray(historyData)
     ? historyData.find((h) => normalizeTitle(h?.titre) === norm)
     : null;
@@ -28,7 +27,6 @@ function toModalFilm(film, { ratingScale, ratio, heart, isMine, historyData }) {
     };
   }
 
-  // Sinon (film d'un ami / pas encore vu), fiche légère
   const numericNote = typeof ratio === 'number' ? Math.round(ratio * ratingScale * 10) / 10 : '';
   return {
     titre: film?.title || 'Film sans titre',
@@ -88,7 +86,6 @@ function toWatch(members) {
     entry.fans.push({ name: nameOf(friend), ratio: film.ratio });
     films.set(key, entry);
   }));
-  // Le tri est stable : à nombre égal, les plus récents de chacun restent devant
   return [...films.values()].sort((a, b) => b.fans.length - a.fans.length).slice(0, 10);
 }
 
@@ -229,8 +226,8 @@ export function BandView({ friends, userName, userAvatar, historyData, ratingSca
       {watch.length > 0 && (
         <Section title="À voir">
           <div className="grid grid-cols-3 gap-3">
-            {watch.map((film) => (
-              <div key={normalizeTitle(film.title)} className="min-w-0">
+            {watch.map((film, i) => (
+              <div key={`${normalizeTitle(film.title)}-${i}`} className="min-w-0">
                 <Poster
                   film={film}
                   onSelect={(f) =>
@@ -270,13 +267,13 @@ export function BandView({ friends, userName, userAvatar, historyData, ratingSca
       )}
 
       {modalFilm && createPortal(
-  <FilmDetailModal
-    film={modalFilm}
-    ratingScale={ratingScale}
-    onClose={() => setModalFilm(null)}
-  />,
-  document.body
-)}
+        <FilmDetailModal
+          film={modalFilm}
+          ratingScale={ratingScale}
+          onClose={() => setModalFilm(null)}
+        />,
+        document.body
+      )}
     </div>
   );
 }
