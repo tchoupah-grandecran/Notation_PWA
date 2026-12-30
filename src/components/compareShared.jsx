@@ -1,5 +1,6 @@
 import { FriendAvatar } from './communityUi';
 import { SmartPoster } from './SmartPoster';
+import { useState } from 'react';
 
 export const MIN_COMMON = 3;
 export const TITLE = 'font-galinoy text-[28px] italic leading-none';
@@ -41,10 +42,15 @@ export function Section({ title, children }) {
 }
 
 export function Poster({ film, className }) {
+  const candidates = film.posters?.length ? film.posters : [film.poster].filter(Boolean);
+  const [attempt, setAttempt] = useState(0);
+  const src = candidates[attempt] || null;
+
   return (
     <div className={className}>
-      <div className="aspect-[2/3] w-full">
-        <SmartPoster afficheInitiale={film.poster} titre={film.title} className="h-full w-full" />
+      {/* Lien cassé : on passe à l'affiche suivante, puis à TMDB */}
+      <div className="aspect-[2/3] w-full" onErrorCapture={() => setAttempt((n) => n + 1)}>
+        <SmartPoster key={src || 'tmdb'} afficheInitiale={src} titre={film.title} className="h-full w-full" />
       </div>
     </div>
   );

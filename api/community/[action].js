@@ -494,10 +494,15 @@ async function compare(account, body, res) {
   const common = [];
   for (const film of myFilms) {
     const match = (film.k && theirByKey.get(film.k)) || theirByName.get(film.n);
-    if (match) {
+        if (match) {
+      // Toutes les affiches connues, les manuelles d'abord
+      const isCustom = (url) => url.includes('.public.blob.vercel-storage.com/');
+      const posters = [film.p, match.p].filter(Boolean)
+        .sort((a, b) => Number(isCustom(b)) - Number(isCustom(a)));
       common.push({
         title: film.t,
-        poster: film.p || match.p || null,
+        poster: posters[0] || null,
+        posters,
         mine: film.r,
         theirs: match.r,
         mineHeart: film.h === true,
