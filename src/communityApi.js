@@ -195,18 +195,6 @@ async function pushActivity(historyData, ratingScale) {
   return result;
 }
 
-async function pushStats(historyData, ratingScale) {
-  const { stats, films } = computeStats(historyData, ratingScale);
-  if (stats.totalFilms === 0) return { skipped: true };
-
-  const signature = hashString(JSON.stringify({ stats, films, ratingScale }));
-  if (readStorage(STATS_SIGNATURE_KEY) === signature) return { unchanged: true };
-
-  const result = await call('stats', { stats, films });
-  if (!result.skipped) writeStorage(STATS_SIGNATURE_KEY, signature);
-  return result;
-}
-
 /**
  * Envoie mes 10 dernières séances notées ET mon instantané de statistiques (idempotent côté serveur).
  * Des empreintes locales évitent tout appel réseau tant que rien n'a changé.
