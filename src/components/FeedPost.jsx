@@ -387,7 +387,7 @@ function FloatingWishes({ count, active, onToggle }) {
         aria-hidden="true"
         className="pointer-events-none invisible absolute border"
         style={{
-          height: 'calc(var(--header-page-offset, calc(var(--header-total-height, 96px) - 44px)) + 0.75rem)',
+          height: 'calc(var(--header-page-offset, calc(var(--header-total-height, 96px) - 44px)) + 1.5rem)',
           color: 'var(--theme-text)',
           backgroundColor: 'var(--theme-surface)',
           borderColor: 'var(--theme-border)',
