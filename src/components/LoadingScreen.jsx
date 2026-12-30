@@ -3,7 +3,10 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { readSplashPool } from '../utils/splashFilm';
 
 const BG = '#070505';
-export const EXIT_MS = 500; // fondu de sortie vers l'application
+const EXIT_DELAY_SEC = 0.15; // laisse l'application s'afficher dessous
+const EXIT_FADE_SEC = 0.6; // dissolution vers l'application
+const EXIT_TEXT_SEC = 0.25; // le cartel part en premier
+export const EXIT_MS = 800; // délai + fondu + petite marge
 
 const STEP_MS = 3000; // durée entre deux affiches
 const FIRST_FADE_SEC = 0.3; // apparition de la 1re affiche
@@ -11,7 +14,6 @@ const CROSS_SEC = 0.9; // fondu enchaîné
 const TEXT_OUT_SEC = 0.3;
 const TEXT_IN_SEC = 0.45;
 const REDUCED_SEC = 0.15;
-const EASE_SOFT = [0.22, 1, 0.36, 1];
 const EASE_CROSS = [0.4, 0, 0.2, 1];
 
 const fadeMask = (stops) => {
@@ -155,16 +157,26 @@ export function LoadingScreen({ isLeaving = false, hasPending = false }) {
       aria-label="Chargement de ton journal"
       initial={{ opacity: 1 }}
       animate={{ opacity: isLeaving ? 0 : 1 }}
-      transition={{ duration: reduce ? REDUCED_SEC : EXIT_MS / 1000, ease: EASE_SOFT }}
+      transition={
+        reduce
+          ? { duration: REDUCED_SEC }
+          : {
+              duration: isLeaving ? EXIT_FADE_SEC : 0,
+              delay: isLeaving ? EXIT_DELAY_SEC : 0,
+              ease: EASE_CROSS,
+            }
+      }
     >
       {layers.map(({ key, film }) => (
         <PosterLayer key={key} film={film} duration={layerSec} />
       ))}
 
       {/* Cartel bas : l'ancien texte s'efface avant l'arrivée du nouveau */}
-      <div
+      <motion.div
         className="absolute inset-x-0 bottom-0 px-6"
         style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 32px)' }}
+        animate={{ opacity: isLeaving ? 0 : 1 }}
+        transition={{ duration: reduce ? REDUCED_SEC : EXIT_TEXT_SEC, ease: EASE_CROSS }}
       >
         <AnimatePresence mode="wait">
           {current && (
@@ -189,7 +201,7 @@ export function LoadingScreen({ isLeaving = false, hasPending = false }) {
             </motion.div>
           )}
         </AnimatePresence>
-      </div>
+      </motion.div>
     </motion.div>
   );
 }
