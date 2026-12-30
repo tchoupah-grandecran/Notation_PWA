@@ -1,5 +1,20 @@
 const TMDB_API_KEY = import.meta.env.VITE_TMDB_API_KEY;
 
+import { normalizeMovieTitle } from './statsEngine';
+
+export const isCustomPoster = (url) => String(url || '').includes('.public.blob.vercel-storage.com/');
+const posterKeys = (f) => [f.tmdbId && `id:${f.tmdbId}`, `t:${normalizeMovieTitle(f.titre)}`].filter(Boolean);
+
+export const applyCustomPosters = (history) => {
+  const custom = new Map();
+  history.filter((f) => isCustomPoster(f.affiche)).forEach((f) =>
+    posterKeys(f).forEach((k) => custom.has(k) || custom.set(k, f.affiche)));
+  return history.map((f) => {
+    const url = posterKeys(f).map((k) => custom.get(k)).find(Boolean);
+    return url && !isCustomPoster(f.affiche) ? { ...f, affiche: url } : f;
+  });
+};
+
 const FILMS_RANGE = "DB!A:P";
 const FILMS_APPEND_RANGE = "DB!A:P";
 
@@ -841,6 +856,8 @@ export const getFullHistory = async (token, spreadsheetId) => {
 
     // On retourne la liste inversée (du plus récent au plus ancien)
     return historique.reverse();
+
+    return applyCustomPosters(historique.reverse());
 
   } catch (error) {
     console.error("Erreur lors de la récupération de l'historique :", error);

@@ -317,7 +317,12 @@ useEffect(() => {
   const consumeFriendInvite = useCallback(() => setFriendInviteCode(''), []);
   const handleTmdbResolved = useCallback((film, match) => {
     setHistoryData((current) => current.map((item) => item.sheetRow === film.sheetRow
-      ? { ...item, affiche: match.affiche || item.affiche, tmdbId: match.tmdbId || item.tmdbId }
+      ? {
+          ...item,
+          // Une affiche ajoutée à la main reste prioritaire sur celle de TMDB
+          affiche: api.isCustomPoster(item.affiche) ? item.affiche : match.affiche || item.affiche,
+          tmdbId: match.tmdbId || item.tmdbId,
+        }
       : item));
   }, []);
 
@@ -424,7 +429,7 @@ const renderPage = () => {
             ratingScale={prefs.ratingScale}
             token={userToken}
             spreadsheetId={spreadsheetId}
-            onPosterSaved={(film, affiche) => setHistoryData((current) => current.map((item) => item.sheetRow === film.sheetRow ? { ...item, affiche } : item))}
+            onPosterSaved={(film, affiche) => setHistoryData((current) => api.applyCustomPosters(current.map((item) => item.sheetRow === film.sheetRow ? { ...item, affiche } : item)))}
             onTmdbResolved={handleTmdbResolved}
             historyStatus={historyStatus}
             historyError={historyError}
