@@ -9,8 +9,50 @@ const HEADERS = {
 // Le partage de notes n'est actif qu'après une première visite de l'onglet Amis (consentement implicite).
 const ENABLED_KEY = 'grandecran_community_on';
 const SIGNATURE_KEY = 'grandecran_activity_sig';
-const STATS_SIGNATURE_KEY = 'grandecran_stats_sig';
+const STATS_SIGNATURE_KEY = 'grandecran_stats_sig_v2';
 const SYNC_LIMIT = 50;
+const POSTER_HYDRATE_CONCURRENCY = 4;
+const POSTER_HYDRATE_LIMIT = 150; // garde-fou pour éviter un burst trop long au premier sync
+
+async function hydrateFilmPosters(films) {
+  const targets = films
+    .filter((film) => !film.p && typeof film.k === 'string' && /^t\d+$/.test(film.k))
+    .slice(0, POSTER_HYDRATE_LIMIT);
+
+  if (targets.length === 0) return films;
+
+  let cursor = 0;
+  const workers = Array.from(
+    { length: Math.min(POSTER_HYDRATE_CONCURRENCY, targets.length) },
+    async () => {
+      while (cursor < targets.length) {
+        const film = targets[cursor];
+        cursor += 1;
+        const tmdbId = film.k.slice(1);
+        const poster = await fetchTmdbPoster(tmdbId);
+        if (poster) film.p = poster;
+      }
+    }
+  );
+
+  await Promise.all(workers);
+  return films;
+}
+
+async function pushStats(historyData, ratingScale) {
+  const { stats, films } = computeStats(historyData, ratingScale);
+  if (stats.totalFilms === 0) return { skipped: true };
+
+  // Remédiation à la source (alignée sur pushActivity) : complète `p` via TMDB quand `k` est présent.
+  await hydrateFilmPosters(films);
+
+  const signature = hashString(JSON.stringify({ stats, films, ratingScale }));
+  if (readStorage(STATS_SIGNATURE_KEY) === signature) return { unchanged: true };
+
+  const result = await call('stats', { stats, films });
+  if (!result.skipped) writeStorage(STATS_SIGNATURE_KEY, signature);
+  return result;
+}
 
 async function call(action, body = {}) {
   const response = await fetch(`/api/community/${action}`, {

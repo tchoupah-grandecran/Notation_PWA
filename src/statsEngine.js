@@ -187,16 +187,28 @@ function countBy(rows, getValue) {
     .sort((a, b) => b.count - a.count || String(a.name).localeCompare(String(b.name), 'fr'));
 }
 
+const isCustomPoster = (url) => typeof url === 'string' && url.includes('.public.blob.vercel-storage.com/');
+
+const pickPoster = (a, b) => {
+  const first = typeof a === 'string' && a.trim() ? a.trim() : null;
+  const second = typeof b === 'string' && b.trim() ? b.trim() : null;
+  if (!first) return second;
+  if (!second) return first;
+  if (!isCustomPoster(first) && isCustomPoster(second)) return second;
+  return first;
+};
+
 export function buildUniqueFilms(sessions, ratingScale = 5) {
   const grouped = new Map();
   (Array.isArray(sessions) ? sessions : []).forEach((raw, index) => {
     const session = normalizeSession(raw, index, ratingScale);
     if (!session.movieKey) return;
+
     const current = grouped.get(session.movieKey) || {
       key: session.movieKey,
       title: session.title,
-      poster: session.affiche || session.poster || null,
-      tmdbId: session.tmdbId ? String(session.tmdbId) : null,
+      poster: null,
+      tmdbId: null,
       sessionCount: 0,
       favoriteSessionCount: 0,
       latestSession: null,
@@ -204,15 +216,29 @@ export function buildUniqueFilms(sessions, ratingScale = 5) {
       highestRating: null,
       anyFavorite: false,
     };
+
+    const sessionPoster = session.affiche || session.poster || null;
     current.sessionCount += 1;
     if (session.isFavorite) current.favoriteSessionCount += 1;
     current.anyFavorite ||= session.isFavorite;
-    current.poster ||= session.affiche || session.poster || null;
-    if (session.rating !== null) current.highestRating = Math.max(current.highestRating ?? -Infinity, session.rating);
-    if (!current.latestSession || (session.date?.iso || '') >= (current.latestSession.date?.iso || '')) current.latestSession = session;
-    if (session.rating !== null && (!current.latestRatedSession || (session.date?.iso || '') >= (current.latestRatedSession.date?.iso || ''))) {
-      current.latestRatedSession = session;
+    current.tmdbId ||= session.tmdbId ? String(session.tmdbId) : null;
+
+    if (session.rating !== null) {
+      current.highestRating = Math.max(current.highestRating ?? -Infinity, session.rating);
     }
+    if (!current.latestSession || (session.date?.iso || '') >= (current.latestSession.date?.iso || '')) {
+      current.latestSession = session;
+    }
+    if (
+      session.rating !== null &&
+      (!current.latestRatedSession || (session.date?.iso || '') >= (current.latestRatedSession.date?.iso || ''))
+    ) {
+      current.latestRatedSession = session;
+      current.poster = pickPoster(sessionPoster, current.poster);
+    } else {
+      current.poster = pickPoster(current.poster, sessionPoster);
+    }
+
     grouped.set(session.movieKey, current);
   });
   return [...grouped.values()];
