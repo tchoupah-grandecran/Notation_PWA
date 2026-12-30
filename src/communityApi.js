@@ -102,7 +102,7 @@ export const reactToActivity = (activityId, kind, active) => call('react', { act
 /** Réaction sur un post entier : une seule requête pour toutes les séances d'ami qu'il contient. */
 export const reactToActivities = (activityIds, kind, active) => call('react', { activityIds, kind, active });
 
-/** Stats d'un ami + films en commun. → { friend, stats | null, updatedAt, common: [...] } */
+/** Stats d'un ami + films en commun. → { friend, stats | null, updatedAt, common: [...], lend: { forMe, forThem } } */
 export const compareWithFriend = (friendCode, seen) => call('compare', { friendCode, seen });
 
 // ─── Affiche d'un film à partir de son TMDB ID (repli quand aucun lien direct ne fonctionne) ───
@@ -132,6 +132,7 @@ const toActivityItem = (film, ratingScale) => {
   const rating = parseNote(film?.note, ratingScale);
   const watchedOn = toIsoDate(film?.date);
   if (!film?.titre || rating === null || rating > ratingScale || !watchedOn) return null;
+  const comment = String(film.commentaire || '').trim() || null;
   return {
     sessionKey: getSessionKey(film),
     title: film.titre,
@@ -142,7 +143,7 @@ const toActivityItem = (film, ratingScale) => {
     tmdbId: film.tmdbId ? String(film.tmdbId) : null,
     coupDeCoeur: isFavoriteSession(film, ratingScale),
     watchedOn,
-    comment: String(film.commentaire || '').trim() || null,
+    comment,
   };
 };
 
@@ -196,7 +197,7 @@ async function pushActivity(historyData, ratingScale) {
 }
 
 /**
- * Envoie mes 10 dernières séances notées ET mon instantané de statistiques (idempotent côté serveur).
+ * Envoie mes dernières séances notées (jusqu'à SYNC_LIMIT) ET mon instantané de statistiques (idempotent côté serveur).
  * Des empreintes locales évitent tout appel réseau tant que rien n'a changé.
  * (Le nom est conservé pour ne pas toucher aux appels existants dans App.jsx et Community.jsx.)
  */
