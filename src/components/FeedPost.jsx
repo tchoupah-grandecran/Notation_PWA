@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Heart, PopcornIcon, ThumbsDown, ThumbsUp } from 'lucide-react';
 import { fetchTmdbPoster } from '../communityApi';
 import { formatScore } from '../communityStats';
@@ -350,6 +351,68 @@ const widthOf = (group) => {
   return FRIEND_WIDTHS[length > 120 ? 'long' : length > 30 ? 'medium' : 'short'];
 };
 
+/* ─── Pastille « Mes envies » ─────────────────────────────────────── */
+/* Rendue dans <body> en position fixe : reste en place quel que soit le conteneur qui défile.
+   Le repère invisible, resté dans le fil, fournit la hauteur de l’en-tête et les couleurs du thème. */
+function FloatingWishes({ count, active, onToggle }) {
+  const probeRef = useRef(null);
+  const [look, setLook] = useState(null); // null = masquée
+
+  useEffect(() => {
+    const probe = probeRef.current;
+    const feed = probe.parentElement;
+    // Masquée dès que le fil n’est plus à l’écran (autre onglet gardé en mémoire, par exemple)
+    const observer = new IntersectionObserver(([record]) => {
+      if (!record.isIntersecting) {
+        setLook(null);
+        return;
+      }
+      const css = getComputedStyle(probe);
+      setLook({
+        top: probe.offsetHeight,
+        color: css.color,
+        backgroundColor: css.backgroundColor,
+        borderColor: css.borderTopColor,
+        accent: css.outlineColor,
+      });
+    });
+    observer.observe(feed);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <>
+      <span
+        ref={probeRef}
+        aria-hidden="true"
+        className="pointer-events-none invisible absolute border"
+        style={{
+          height: 'calc(var(--header-page-offset, calc(var(--header-total-height, 96px) - 44px)) + 0.5rem)',
+          color: 'var(--theme-text)',
+          backgroundColor: 'var(--theme-surface)',
+          borderColor: 'var(--theme-border)',
+          outlineColor: 'var(--theme-accent)',
+          boxSizing: 'border-box',
+        }}
+      />
+      {look && createPortal(
+        <button
+          type="button"
+          data-no-swipe
+          aria-pressed={active}
+          onClick={onToggle}
+          className="fixed right-3 z-30 flex h-11 items-center gap-2 rounded-full border px-4 font-outfit text-[12px] font-semibold shadow-lg"
+          style={{ top: look.top, color: look.color, backgroundColor: look.backgroundColor, borderColor: look.borderColor }}
+        >
+          <PopcornIcon size={16} style={{ color: look.accent }} aria-hidden="true" />
+          {active ? 'Tout le fil' : `Mes envies (${count})`}
+        </button>,
+        document.body,
+      )}
+    </>
+  );
+}
+
 /* ─── Panneau ─────────────────────────────────────────────────────── */
 export function FeedWall({ groups, userName, userAvatar, ratingScale, onReact }) {
   const [onlyWishes, setOnlyWishes] = useState(false);
@@ -361,23 +424,8 @@ export function FeedWall({ groups, userName, userAvatar, ratingScale, onReact })
   // -mx-4 annule la marge de la page ; px-1.5 laisse la place aux coins inclinés
   return (
     <div className="-mx-4 overflow-x-clip px-1.5">
-      {/* Hauteur nulle : le bouton flotte sans repousser les billets */}
       {wishes.length > 0 && (
-        <div
-          className="sticky z-30 flex h-0 justify-center"
-          style={{ top: 'calc(var(--header-page-offset, calc(var(--header-total-height, 96px) - 44px)) + 0.5rem)' }}
-        >
-          <button
-            type="button"
-            aria-pressed={filtering}
-            aria-label={filtering ? 'Afficher tout le fil' : `Mes envies (${wishes.length})`}
-            onClick={() => setOnlyWishes(!filtering)}
-            className="flex h-11 shrink-0 items-center gap-2 rounded-full border border-[var(--theme-border)] bg-[var(--theme-surface)] px-4 font-outfit text-[12px] font-semibold text-[var(--theme-text)] shadow-lg"
-          >
-            <PopcornIcon size={16} className="text-[var(--theme-accent)]" aria-hidden="true" />
-            {filtering ? 'Tout le fil' : wishes.length}
-          </button>
-        </div>
+        <FloatingWishes count={wishes.length} active={filtering} onToggle={() => setOnlyWishes(!filtering)} />
       )}
 
       <div ref={boardRef} className="relative" style={{ height }}>
