@@ -41,14 +41,28 @@ function toModalFilm(film, { ratingScale, ratio, heart, isMine, historyData }) {
   }
 
   const numericNote = typeof ratio === 'number' ? Math.round(ratio * ratingScale * 10) / 10 : '';
+  const comment =
+    film?.comment ??
+    film?.commentaire ??
+    film?.review ??
+    film?.noteText ??
+    '';
+  const watchedDate =
+    film?.watchedOn ??
+    film?.date ??
+    film?.watchedAt ??
+    film?.lastWatched ??
+    film?.seenOn ??
+    '';
+
   return {
     titre: film?.title || 'Film sans titre',
     affiche: posters[0] || null,
     tmdbId: film?.tmdbId || null,
     note: numericNote !== '' ? String(numericNote) : '',
     coupDeCoeur: Boolean(heart),
-    commentaire: film?.comment || '',
-    date: film?.watchedOn || '',
+    commentaire: comment,
+    date: watchedDate,
     genre: film?.genre || '',
     _fromComparison: true,
     _isMine: isMine,
