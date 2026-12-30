@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeftRight, Check, Copy, Film, Newspaper, Share2, UserPlus, Users, X } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { CompareView } from '../components/CompareView';
-import { FeedWall, FeedSkeleton } from './FeedPost';
+import { FeedWall, FeedSkeleton } from '../FeedPost';
 import { ModalShell } from '../components/ModalShell';
 import { buildFeedGroups, withReaction } from '../communityStats';
 import { EmptyState, FriendAvatar, Skeleton } from '../components/communityUi';
