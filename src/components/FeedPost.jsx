@@ -101,6 +101,9 @@ const NOTCH = 12;   // même rayon que .ticket-top (History)
 
 const hash = (value) => [...String(value)].reduce((sum, char) => (sum * 31 + char.charCodeAt(0)) >>> 0, 7);
 
+/* Fond des trous : couleur de la page + ombre portée par l’affiche (régler les deux opacités) */
+const HOLE_DEPTH = 'linear-gradient(to bottom, rgba(0,0,0,.24) 20%, rgba(0,0,0,.04) 80%), var(--theme-bg)';
+
 /* Haut du talon : quarts de cercle qui complètent ceux de .ticket-top */
 const STUB_MASK = ['0', '100%']
   .map((x) => `radial-gradient(circle at ${x} 0, transparent ${NOTCH}px, #000 ${NOTCH + 0.5}px) ${x === '0' ? 'left' : 'right'} / 51% 100% no-repeat`)
@@ -242,12 +245,12 @@ function Ticket({ group, userName, userAvatar, ratingScale, onReact }) {
 
   return (
     <>
-      {/* Le bandeau, à la couleur de la page, bouche l’ombre visible à travers le crénelage */}
+      {/* Le bandeau remplace l’ombre grise du crénelage par une profondeur maîtrisée */}
       <div className="relative">
         <span
           aria-hidden="true"
-          className="absolute bottom-0 h-[5px] bg-[var(--theme-bg)]"
-          style={{ left: NOTCH, right: NOTCH }}
+          className="absolute bottom-0 h-[5px]"
+          style={{ left: NOTCH, right: NOTCH, background: HOLE_DEPTH }}
         />
         <Poster key={group.posters.join('|')} posters={group.posters} tmdbId={film.tmdbId} title={film.title} />
       </div>
