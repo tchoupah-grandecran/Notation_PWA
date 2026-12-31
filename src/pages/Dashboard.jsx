@@ -11,6 +11,7 @@ import {
   summarizeSessions,
 } from '../statsEngine';
 import { ProfilCine } from '../components/ProfilCine';
+import { RawStatsView } from '../components/RawStatsView';
 
 // ─────────────────────────────────────────────
 // TMDB POSTER FETCH (fallback by title)
@@ -661,44 +662,6 @@ function computeDistribution(films, field, splitComma = false) {
   return rows.map(({ name, count }) => ({ name, count, pct: total ? Math.round((count / total) * 100) : 0 }));
 }
 
-// ─────────────────────────────────────────────
-// SIMPLE HORIZONTAL BAR ROW (table + barre)
-// ─────────────────────────────────────────────
-function DistributionRow({ name, count, pct, color }) {
-  const [width, setWidth] = useState(0);
-
-  useEffect(() => {
-    const t = setTimeout(() => setWidth(pct), 60);
-    return () => clearTimeout(t);
-  }, [pct]);
-
-  return (
-    <div className="mb-4">
-      <div className="flex justify-between items-baseline mb-1.5">
-        <span className="font-outfit text-[13px] font-medium">{name}</span>
-        <span className="font-outfit text-[12px]" style={{ opacity: .5 }}>
-          {count} · {pct}%
-        </span>
-      </div>
-
-      <div
-        className="h-[8px] rounded-full overflow-hidden"
-        style={{ backgroundColor: 'color-mix(in srgb, var(--theme-text) 10%, transparent)' }}
-      >
-        <div
-          style={{
-            height: '100%',
-            width: `${width}%`,
-            backgroundColor: color || 'var(--theme-accent)',
-            transition: 'width 500ms ease-out',
-            borderRadius: 'inherit',
-          }}
-        />
-      </div>
-    </div>
-  );
-}
-
 function PosterExamples({ label, films = [], onSelectFilm }) {
   if (!films.length) return null;
   return (
@@ -732,291 +695,6 @@ function seededFilmHash(value) {
   }
   return hash >>> 0;
 }
-
-// ─────────────────────────────────────────────
-// ─────────────────────────────────────────────
-// DETAILED STATS VIEW (données brutes)
-// ─────────────────────────────────────────────
-function DetailedStatsView({ historyData, pricing, ratingScale = 5, onClose }) {
-  const [showAllFilms, setShowAllFilms] = useState(false);
-  const [showAllRooms, setShowAllRooms] = useState(false);
-  const [showAllSeats, setShowAllSeats] = useState(false);
-  const [showAllGenres, setShowAllGenres] = useState(false);
-  const metric = computeMetrics('all', '', historyData, pricing, ratingScale);
-  const films = metric.timeline || [];
-
-  const roomDist = computeDistribution(films, 'salle');
-  const seatDist = computeDistribution(films, 'siege');
-  const genreDist = computeDistribution(films, 'genre', true);
-
-  const now = new Date();
-  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-  const priceEvents = [
-    ...getPricingEvents(pricing, 'ticket').filter((event) => !event.baseline).map((event) => ({ ...event, type: 'ticket' })),
-    ...getPricingEvents(pricing, 'subscription').filter((event) => !event.baseline).map((event) => ({ ...event, type: 'subscription' })),
-  ];
-  [
-    { type: 'ticket', amount: pricing?.ticketPrice ?? pricing?.default?.ticket },
-    { type: 'subscription', amount: pricing?.monthlySub ?? pricing?.default?.sub },
-  ].forEach(({ type, amount }) => {
-    const value = Number(String(amount ?? '').replace(',', '.'));
-    const datedRates = priceEvents.filter((event) => event.type === type).sort((a, b) => a.effectiveFrom.localeCompare(b.effectiveFrom));
-    const latestRate = datedRates[datedRates.length - 1];
-    if (Number.isFinite(value) && value > 0 && (!latestRate || latestRate.amount !== value)) {
-      priceEvents.push({ type, amount: value, effectiveFrom: today, current: true });
-    }
-  });
-  priceEvents.sort((a, b) => a.effectiveFrom.localeCompare(b.effectiveFrom) || Number(b.approximate) - Number(a.approximate));
-  const priceTimeline = [...new Set(priceEvents.map((event) => event.effectiveFrom))];
-  const chartTimeline = [...new Set([...priceTimeline, today])].sort((a, b) => a.localeCompare(b));
-  const formatPrice = (value) => value === null ? '—' : `${value.toFixed(2).replace('.', ',')} €`;
-  const getRateAtDate = (type, date) => {
-    const available = priceEvents.filter((event) => event.type === type && event.effectiveFrom <= date);
-    return available.length ? available[available.length - 1].amount : null;
-  };
-  const priceMax = Math.max(...priceEvents.map((event) => event.amount), 1);
-  const chartPoints = (type) => chartTimeline.map((date, index) => {
-    const time = new Date(`${date}T12:00:00`).getTime();
-    const startTime = new Date(`${chartTimeline[0]}T12:00:00`).getTime();
-    const endTime = new Date(`${chartTimeline[chartTimeline.length - 1]}T12:00:00`).getTime();
-    const x = endTime === startTime ? 320 : 48 + ((time - startTime) / (endTime - startTime)) * 544;
-    const value = getRateAtDate(type, date);
-    return { date, x, y: value === null ? null : 150 - (value / priceMax) * 116, value, index };
-  });
-  const ticketPoints = chartPoints('ticket');
-  const subscriptionPoints = chartPoints('subscription');
-  const makeStepPath = (points) => {
-    const validPoints = points.filter((point) => point.value !== null);
-    if (validPoints.length < 2) return '';
-    return validPoints.slice(1).reduce((path, point, index) => {
-      const previous = validPoints[index];
-      return `${path} H ${point.x} V ${point.y}`;
-    }, `M ${validPoints[0].x} ${validPoints[0].y}`);
-  };
-  const labelIndexes = new Set(chartTimeline.length <= 7
-    ? chartTimeline.map((_, index) => index)
-    : [0, ...Array.from({ length: 5 }, (_, index) => Math.round((index + 1) * (chartTimeline.length - 1) / 6)), chartTimeline.length - 1]);
-
-  const maxMonthCount = Math.max(...metric.filmsByMonth.map((m) => m.count), 1);
-  const recentFilms = films.slice().reverse();
-  const expandableButtonClass = 'mt-3 font-outfit text-[11px] font-semibold uppercase tracking-wider';
-
-  return (
-    <div
-      className="fixed inset-0 z-[300] flex flex-col"
-      style={{ backgroundColor: 'var(--theme-bg)', color: 'var(--theme-text)' }}
-    >
-      {/* HEADER */}
-      <header
-        className="flex-shrink-0 px-5 sm:px-8 pt-[calc(env(safe-area-inset-top)+1rem)] pb-4 flex items-center justify-between border-b"
-        style={{ borderColor: 'color-mix(in srgb, var(--theme-border) 30%, transparent)' }}
-      >
-        <div className="flex items-center gap-3">
-          <button
-            onClick={onClose}
-            className="w-10 h-10 rounded-full flex items-center justify-center"
-            style={{ backgroundColor: 'color-mix(in srgb, var(--theme-text) 6%, transparent)' }}
-          >
-            <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
-              <path d="M11 4L6 9l5 5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-            </svg>
-          </button>
-
-          <div>
-            <p className="font-outfit text-[9px] uppercase tracking-[.18em]" style={{ opacity: .4 }}>
-              Données brutes
-            </p>
-            <h2 className="font-galinoy italic text-[22px] leading-none">
-              Toutes les périodes
-            </h2>
-          </div>
-        </div>
-
-        <div className="font-outfit text-[10px] uppercase tracking-wider text-right" style={{ opacity: .45 }}>
-          {metric.totalFilms} séances
-        </div>
-      </header>
-
-      {/* CONTENU */}
-      <main className="flex-1 overflow-y-auto scrollbar-hide px-6 py-8 space-y-14">
-
-        {/* Films par mois/année */}
-        <section>
-          <h3 className="font-galinoy italic text-[24px] mb-5">Films par période</h3>
-
-          <div className="flex items-end gap-1.5 h-[140px] mb-6">
-            {metric.filmsByMonth.map((m) => (
-              <div key={m.key} className="flex-1 flex flex-col items-center justify-end gap-1.5 min-w-0">
-                <span className="font-outfit text-[9px]" style={{ opacity: .55 }}>{m.count}</span>
-                <div
-                  style={{
-                    height: `${Math.max(3, (m.count / maxMonthCount) * 105)}px`,
-                    width: '100%',
-                    backgroundColor: 'var(--theme-accent)',
-                    borderRadius: 3,
-                  }}
-                />
-                <span className="font-outfit text-[9px] truncate w-full text-center" style={{ opacity: .4 }}>
-                  {m.label}
-                </span>
-              </div>
-            ))}
-          </div>
-
-          <div className="-mx-1">
-            <table className="w-full table-fixed font-outfit text-[11px] sm:text-[12px]">
-              <colgroup><col className="w-[48%]" /><col className="w-[24%]" /><col className="w-[28%]" /></colgroup>
-              <thead>
-                <tr style={{ opacity: .45 }}>
-                  <th className="text-left py-2 pr-1 font-medium">Période</th>
-                  <th className="text-right py-2 px-1 font-medium">Films</th>
-                  <th className="text-right py-2 pl-1 font-medium">Note moy.</th>
-                </tr>
-              </thead>
-              <tbody>
-                {metric.filmsByMonth.map((m) => (
-                  <tr key={m.key} className="border-t" style={{ borderColor: 'color-mix(in srgb, var(--theme-border) 20%, transparent)' }}>
-                    <td className="py-2 pr-1 truncate">{m.label}</td>
-                    <td className="py-2 px-1 text-right">{m.count}</td>
-                    <td className="py-2 pl-1 text-right">
-                      {m.avgNote > 0 ? m.avgNote.toFixed(1).replace('.', ',') : '—'}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
-
-        {/* Évolution des tarifs enregistrés dans Config!E2 */}
-        <section>
-          <h3 className="font-galinoy italic text-[24px] mb-2">Évolution des tarifs</h3>
-          <p className="font-outfit text-[11px] leading-relaxed mb-5" style={{ opacity: .5 }}>
-            Chaque point marque la date d’effet enregistrée dans le profil. Les tarifs restent constants jusqu’au changement suivant.
-          </p>
-          {priceEvents.length > 0 ? (
-            <div className="rounded-2xl border p-4 sm:p-5" style={{ borderColor: 'color-mix(in srgb, var(--theme-border) 45%, transparent)', background: 'color-mix(in srgb, var(--theme-surface) 65%, transparent)' }}>
-              <div className="flex flex-wrap gap-x-5 gap-y-2 mb-4 font-outfit text-[10px]">
-                <span className="inline-flex items-center gap-2"><i className="h-0.5 w-5 rounded-full" style={{ background: 'var(--theme-accent)' }} /> Prix d’une place</span>
-                <span className="inline-flex items-center gap-2"><i className="h-0.5 w-5 rounded-full" style={{ background: 'color-mix(in srgb, var(--theme-accent) 35%, var(--theme-text))' }} /> Abonnement mensuel</span>
-              </div>
-              {priceTimeline.length > 0 && (
-                <svg viewBox="0 0 640 200" role="img" aria-label="Évolution datée du prix d’une place et de l’abonnement" className="block w-full overflow-visible">
-                  {[38, 75, 112, 150].map((y) => <line key={y} x1="40" x2="600" y1={y} y2={y} stroke="var(--theme-border)" strokeOpacity=".45" strokeDasharray="3 5" />)}
-                  {[
-                    { type: 'ticket', points: ticketPoints, color: 'var(--theme-accent)' },
-                    { type: 'subscription', points: subscriptionPoints, color: 'color-mix(in srgb, var(--theme-accent) 35%, var(--theme-text))' },
-                  ].map((series, seriesIndex) => (
-                    <g key={seriesIndex}>
-                      {makeStepPath(series.points) && <path d={makeStepPath(series.points)} fill="none" stroke={series.color} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />}
-                      {series.points.filter((point) => point.value !== null && priceEvents.some((event) => event.type === series.type && event.effectiveFrom === point.date)).map((point) => (
-                        <circle key={point.date} cx={point.x} cy={point.y} r="4" fill="var(--theme-bg)" stroke={series.color} strokeWidth="2.5">
-                          <title>{point.date.split('-').reverse().join('/')} : {formatPrice(point.value)}{priceEvents.some((event) => event.type === series.type && event.effectiveFrom === point.date && event.approximate) ? ' (date estimée)' : ''}</title>
-                        </circle>
-                      ))}
-                    </g>
-                  ))}
-                  {[...new Set([...labelIndexes, chartTimeline.length - 1])].map((index) => {
-                    const point = ticketPoints[index] || subscriptionPoints[index];
-                    if (!point) return null;
-                    const [year, month, day] = point.date.split('-');
-                    const label = point.date === today ? 'Aujourd’hui' : `${day}/${month}/${year.slice(2)}`;
-                    return <text key={point.date} x={point.x} y="181" textAnchor="middle" fill="var(--theme-text)" fillOpacity=".55" fontSize="9" fontFamily="inherit">{label}</text>;
-                  })}
-                </svg>
-              )}
-              <div className="mt-3 divide-y" style={{ borderColor: 'color-mix(in srgb, var(--theme-border) 35%, transparent)' }}>
-                {priceTimeline.map((date) => {
-                  const ticketEvent = priceEvents.filter((event) => event.type === 'ticket' && event.effectiveFrom === date).at(-1);
-                  const subscriptionEvent = priceEvents.filter((event) => event.type === 'subscription' && event.effectiveFrom === date).at(-1);
-                  return (
-                  <div key={date} className="grid grid-cols-[72px_1fr_1fr] items-center gap-2 py-2.5 font-outfit text-[10px]">
-                    <span className="font-semibold">{date.split('-').reverse().join('/')}</span>
-                    <span><span className="block text-[9px] opacity-45">Place</span>{ticketEvent ? `${ticketEvent.approximate ? '≈ ' : ''}${formatPrice(ticketEvent.amount)}` : formatPrice(getRateAtDate('ticket', date))}</span>
-                    <span><span className="block text-[9px] opacity-45">Abonnement / mois</span>{subscriptionEvent ? `${subscriptionEvent.approximate ? '≈ ' : ''}${formatPrice(subscriptionEvent.amount)}` : formatPrice(getRateAtDate('subscription', date))}</span>
-                  </div>
-                  );
-                })}
-              </div>
-              <p className="mt-3 font-outfit text-[9px] leading-relaxed opacity-40">Les anciens tarifs annuels ou mensuels sont placés au début de leur période (≈). Les nouveaux changements utilisent la date choisie. Pour l’abonnement, le calcul suit la date de prélèvement récurrente déduite du premier changement daté (le 1er du mois par défaut).</p>
-            </div>
-          ) : (
-            <div className="rounded-2xl border p-4 font-outfit text-xs leading-relaxed opacity-60" style={{ borderColor: 'var(--theme-border)' }}>
-              Aucun tarif n’est encore disponible dans la configuration. Les tarifs actuels et les prochaines modifications apparaîtront ici avec leur date d’effet.
-            </div>
-          )}
-        </section>
-
-        {/* Historique exhaustif, consultable par défilement horizontal sur mobile */}
-        <section>
-          <h3 className="font-galinoy italic text-[24px] mb-2">Toutes les séances</h3>
-          <p className="font-outfit text-[11px] mb-4" style={{ opacity: .45 }}>Les {Math.min(showAllFilms ? recentFilms.length : 10, recentFilms.length)} dernières sur {films.length} séances</p>
-          <div className="overflow-x-auto scrollbar-hide -mx-6 px-6">
-            <table className="w-full min-w-[620px] font-outfit text-[12px]">
-              <thead><tr style={{ opacity: .45 }}>
-                <th className="text-left py-2 pr-4">Date</th><th className="text-left py-2 pr-4">Film</th>
-                <th className="text-right py-2 px-3">Note</th><th className="text-left py-2 px-3">Salle</th>
-                <th className="text-left py-2 px-3">Siège</th><th className="text-right py-2 pl-3">Durée</th>
-              </tr></thead>
-              <tbody>{(showAllFilms ? recentFilms : recentFilms.slice(0, 10)).map((film, index) => (
-                <tr key={`${film.date}-${film.titre}-${index}`} className="border-t" style={{ borderColor: 'color-mix(in srgb, var(--theme-border) 20%, transparent)' }}>
-                  <td className="py-2 pr-4 whitespace-nowrap">{film.date || '—'}</td>
-                  <td className="py-2 pr-4">{film.titre || 'Film sans titre'}</td>
-                  <td className="py-2 px-3 text-right">{film.note || '—'}</td>
-                  <td className="py-2 px-3">{film.salle || '—'}</td>
-                  <td className="py-2 px-3">{film.siege || '—'}</td>
-                  <td className="py-2 pl-3 text-right whitespace-nowrap">{film.duree || '—'}</td>
-                </tr>
-              ))}</tbody>
-            </table>
-          </div>
-          {recentFilms.length > 10 && <button type="button" onClick={() => setShowAllFilms((value) => !value)} className={expandableButtonClass} style={{ color: 'var(--theme-accent)' }}>{showAllFilms ? 'Réduire' : `Voir les ${recentFilms.length - 10} autres séances`}</button>}
-        </section>
-
-        {/* Salles */}
-        {roomDist.length > 0 && (
-          <section>
-            <h3 className="font-galinoy italic text-[24px] mb-2">Répartition des salles</h3>
-            <p className="font-outfit text-[11px] opacity-45 mb-5">{metric.roomCount} / {metric.sessionCount} séances renseignées ({Math.round(metric.roomCoverage * 100)}%). Les parts ci-dessous portent sur les salles connues.</p>
-            {(showAllRooms ? roomDist : roomDist.slice(0, 5)).map((r) => (
-              <DistributionRow key={r.name} {...r} />
-            ))}
-            {roomDist.length > 5 && <button type="button" onClick={() => setShowAllRooms((value) => !value)} className={expandableButtonClass} style={{ color: 'var(--theme-accent)' }}>{showAllRooms ? 'Réduire' : `Voir les ${roomDist.length - 5} autres salles`}</button>}
-          </section>
-        )}
-
-        {/* Sièges */}
-        {seatDist.length > 0 && (
-          <section>
-            <h3 className="font-galinoy italic text-[24px] mb-2">Répartition des placements</h3>
-            <p className="font-outfit text-[11px] opacity-45 mb-5">{metric.seatCount} / {metric.sessionCount} séances renseignées ({Math.round(metric.seatCoverage * 100)}%). Les parts portent sur les placements connus, dont « Libre ».</p>
-            {(showAllSeats ? seatDist : seatDist.slice(0, 5)).map((s) => (
-              <DistributionRow key={s.name} {...s} color="#6E8CFF" />
-            ))}
-            {seatDist.length > 5 && <button type="button" onClick={() => setShowAllSeats((value) => !value)} className={expandableButtonClass} style={{ color: '#6E8CFF' }}>{showAllSeats ? 'Réduire' : `Voir les ${seatDist.length - 5} autres sièges`}</button>}
-          </section>
-        )}
-
-        {/* Genres */}
-        {genreDist.length > 0 && (
-          <section>
-            <h3 className="font-galinoy italic text-[24px] mb-5">Répartition des genres</h3>
-            {(showAllGenres ? genreDist : genreDist.slice(0, 5)).map((g) => (
-              <DistributionRow key={g.name} {...g} color="#F4C95D" />
-            ))}
-            {genreDist.length > 5 && <button type="button" onClick={() => setShowAllGenres((value) => !value)} className={expandableButtonClass} style={{ color: '#F4C95D' }}>{showAllGenres ? 'Réduire' : `Voir les ${genreDist.length - 5} autres genres`}</button>}
-          </section>
-        )}
-
-        <p className="font-outfit text-[11px] text-center pb-4" style={{ opacity: .35 }}>
-          Données calculées sur {metric.totalFilms} séance{metric.totalFilms > 1 ? 's' : ''} · toutes les périodes
-        </p>
-
-      </main>
-    </div>
-  );
-}
-
 
 export function Dashboard({
   historyData,
@@ -1262,7 +940,44 @@ const pluralizeGenre = (name = '') => {
     );
   }, [dashView, periodLabel, onHeaderRight]);
 
-  if (!historyData.length) {
+const timelineCurrentYear = String(new Date().getFullYear());
+  const activeYearFromMonth = dashView === 'month' && dashValue ? dashValue.slice(0, 4) : '';
+  const selectedYear =
+    dashView === 'year' ? dashValue : activeYearFromMonth || '';
+
+  const [expandedYears, setExpandedYears] = useState(() => {
+    const initial = new Set();
+    if (availableYears.includes(timelineCurrentYear)) initial.add(timelineCurrentYear);
+    else if (availableYears[0]) initial.add(availableYears[0]);
+    if (selectedYear) initial.add(selectedYear);
+    return initial;
+  });
+
+  // On ne ré-ouvre automatiquement que si l'utilisateur change de période sélectionnée,
+  // jamais sur un simple clic de repli manuel.
+  const prevSelectedYearRef = useRef(selectedYear);
+  useEffect(() => {
+    if (selectedYear && selectedYear !== prevSelectedYearRef.current) {
+      setExpandedYears((prev) => (prev.has(selectedYear) ? prev : new Set([...prev, selectedYear])));
+    }
+    prevSelectedYearRef.current = selectedYear;
+  }, [selectedYear]);
+
+  const { yearCounts, monthCounts } = useMemo(() => {
+    const yCounts = {};
+    const mCounts = {};
+    for (const item of historyData || []) {
+      const date = parseCinemaDate(item?.date);
+      if (!date) continue;
+      const y = String(date.year);
+      const ym = `${y}-${String(date.month).padStart(2, '0')}`;
+      mCounts[ym] = (mCounts[ym] || 0) + 1;
+      yCounts[y] = (yCounts[y] || 0) + 1;
+    }
+    return { yearCounts: yCounts, monthCounts: mCounts };
+  }, [historyData]);
+
+    if (!historyData.length) {
     const historyKind = isLoadingHistory || historyStatus === 'loading'
       ? 'loading'
       : historyStatus === 'error'
@@ -1305,44 +1020,6 @@ const pluralizeGenre = (name = '') => {
       </main>
     );
   }
-
-const timelineCurrentYear = String(new Date().getFullYear());
-  const activeYearFromMonth = dashView === 'month' && dashValue ? dashValue.slice(0, 4) : '';
-  const selectedYear =
-    dashView === 'year' ? dashValue : activeYearFromMonth || '';
-
-  const [expandedYears, setExpandedYears] = useState(() => {
-    const initial = new Set();
-    if (availableYears.includes(timelineCurrentYear)) initial.add(timelineCurrentYear);
-    else if (availableYears[0]) initial.add(availableYears[0]);
-    if (selectedYear) initial.add(selectedYear);
-    return initial;
-  });
-
-  // On ne ré-ouvre automatiquement que si l'utilisateur change de période sélectionnée,
-  // jamais sur un simple clic de repli manuel.
-  const prevSelectedYearRef = useRef(selectedYear);
-  useEffect(() => {
-    if (selectedYear && selectedYear !== prevSelectedYearRef.current) {
-      setExpandedYears((prev) => (prev.has(selectedYear) ? prev : new Set([...prev, selectedYear])));
-    }
-    prevSelectedYearRef.current = selectedYear;
-  }, [selectedYear]);
-
-  const { yearCounts, monthCounts } = useMemo(() => {
-    const yCounts = {};
-    const mCounts = {};
-    for (const item of historyData || []) {
-      const rawDate = item?.date || item?.seanceDate || item?.watchedAt || '';
-      const ym = typeof rawDate === 'string' ? rawDate.slice(0, 7) : '';
-      if (/^\d{4}-\d{2}$/.test(ym)) {
-        mCounts[ym] = (mCounts[ym] || 0) + 1;
-        const y = ym.slice(0, 4);
-        yCounts[y] = (yCounts[y] || 0) + 1;
-      }
-    }
-    return { yearCounts: yCounts, monthCounts: mCounts };
-  }, [historyData]);
 
 return (
   <>
@@ -1801,15 +1478,16 @@ return (
       />
     )}
 
-      {showDetails && (
-    <DetailedStatsView
-      historyData={historyData}
-      pricing={pricing}
-      ratingScale={ratingScale}
-      dashView={dashView}
-      onClose={() => setShowDetails(false)}
-    />
-  )}
+{showDetails && (
+  <RawStatsView
+    historyData={historyData}
+    pricing={pricing}
+    ratingScale={ratingScale}
+    computeMetrics={computeMetrics}
+    getPricingEvents={getPricingEvents}
+    onClose={() => setShowDetails(false)}
+  />
+)}
   </>
 );
 }
