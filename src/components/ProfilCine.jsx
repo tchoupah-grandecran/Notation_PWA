@@ -268,7 +268,7 @@ export function ProfilCine({ summary, userName, onSelectFilm }) {
   };
 
   return (
-    <section className="max-w-[560px] mx-auto mt-14 pt-8 border-t" style={{ borderColor: 'color-mix(in srgb, var(--theme-border) 55%, transparent)' }}>
+    <section className="max-w-[560px] mx-auto mt-14 pt-8 pb-8 border-t" style={{ borderColor: 'color-mix(in srgb, var(--theme-border) 55%, transparent)' }}>
       <style>{`
         @keyframes sheet-unfold { from { transform: perspective(1200px) rotateX(-85deg); opacity: 0; } to { transform: none; opacity: 1; } }
         .sheet-unfold { transform-origin: top; animation: sheet-unfold 600ms cubic-bezier(.2,.72,.18,1); }
