@@ -91,7 +91,14 @@ export function BilanStory({
 
   /* Entracte */
   const longest = timeline.reduce((best, s) => ((s.normalized.durationMinutes || 0) > (best?.normalized.durationMinutes || 0) ? s : best), null);
-  const longestFilm = byKey.get(longest?.normalized.movieKey);
+  const shortest = timeline.reduce((best, s) => {
+    const minutes = s.normalized.durationMinutes;
+    return minutes > 0 && (!best || minutes < best.normalized.durationMinutes) ? s : best;
+  }, null);
+  const extremes = [['Le plus long voyage', longest], ['La parenthèse la plus courte', shortest]]
+    .filter(([, session], i) => session?.normalized.durationMinutes > 0 && (i === 0 || session.normalized.movieKey !== longest.normalized.movieKey))
+    .map(([label, session]) => ({ label, film: byKey.get(session.normalized.movieKey), minutes: session.normalized.durationMinutes }))
+    .filter((item) => item.film);
 
   /* Générique */
   const lastSession = [...timeline].reverse().find((s) => s.normalized.date);
@@ -103,9 +110,9 @@ export function BilanStory({
   return (
     <main className="max-w-[640px] mx-auto px-5 pb-20 pt-[calc(var(--header-page-offset,calc(var(--header-total-height,96px)-44px))+1.25rem)]">
       {/* Ouverture */}
-      <div className="-mx-10 flex items-end justify-center">
+      <div className="-mx-5 flex items-end justify-center">
         {introFilms.map((film, i) => (
-          <Poster key={film.key} film={film} onSelect={onSelectFilm} width={i === 1 ? '58%' : '40%'} style={{ rotate: `${[-6, 0, 6][i]}deg`, zIndex: i === 1 ? 1 : 0, maxWidth: i === 1 ? 340 : 240, margin: i === 1 ? '0 -9%' : '0 0 18px' }} />
+          <Poster key={film.key} film={film} onSelect={onSelectFilm} width={i === 1 ? '54%' : '37%'} style={{ rotate: `${[-6, 0, 6][i]}deg`, zIndex: i === 1 ? 1 : 0, maxWidth: i === 1 ? 340 : 240, margin: i === 1 ? '0 -9%' : '0 0 18px' }} />
         ))}
       </div>
       <header className="pt-8 pb-7">
@@ -118,8 +125,8 @@ export function BilanStory({
 
       {featuredFilms.length > 0 && (
         <Chapter kicker="Les films qui restent" title={hasFavorites ? 'Ils ont laissé une trace' : 'Ceux que tu retiens'} intro={metric.avgNote == null ? null : `Ta note moyenne : ${metric.avgNote.toFixed(1).replace('.', ',')} sur ${scale}.`}>
-          <div className="-mx-7 flex items-center justify-center gap-4">
-            <Poster film={featuredFilms[0]} onSelect={onSelectFilm} width="62%" />
+          <div className="-mx-5 flex items-center justify-center gap-4">
+            <Poster film={featuredFilms[0]} onSelect={onSelectFilm} width="60%" />
             <div className="w-[34%] space-y-4">
               {featuredFilms.slice(1, 3).map((film) => <Poster key={film.key} film={film} onSelect={onSelectFilm} width="100%" />)}
             </div>
@@ -130,7 +137,7 @@ export function BilanStory({
       {topFilm && (
         <Chapter kicker="Les retrouvailles" title="Celui que tu n’arrivais pas à quitter">
           <div className="flex items-center gap-4">
-            <Poster film={topFilm} onSelect={onSelectFilm} width="46%" style={{ marginLeft: -28 }} />
+            <Poster film={topFilm} onSelect={onSelectFilm} width="46%" style={{ marginLeft: -20 }} />
             <Say>{topFilm.title}, vu {topDates.length} fois. La salle s’éteint, tu connais la suite, tu reviens quand même.</Say>
           </div>
           <ol className="grid grid-cols-5 gap-1.5">
@@ -141,8 +148,8 @@ export function BilanStory({
             ))}
           </ol>
           <p className="font-outfit text-[12px] opacity-60">{rewatched.length > 1 ? `${rewatched.length} films ont eu droit à au moins une seconde séance.` : 'Un seul film a eu droit à une seconde séance.'}</p>
-          <div className="-mx-7 flex justify-center gap-3">
-            {rewatched.slice(1, 5).map(([key]) => <Poster key={key} film={byKey.get(key)} onSelect={onSelectFilm} width="23%" />)}
+          <div className="-mx-5 flex justify-center gap-3">
+            {rewatched.slice(1, 5).map(([key]) => <Poster key={key} film={byKey.get(key)} onSelect={onSelectFilm} width="22%" />)}
           </div>
         </Chapter>
       )}
@@ -150,10 +157,10 @@ export function BilanStory({
       {genres.length > 0 && (
         <Chapter kicker="Ton décor" title={`${genreWithArticle.charAt(0).toUpperCase()}${genreWithArticle.slice(1)}, ta maison`}>
           <div className="flex items-center gap-4">
-            <Poster film={genrePosters[0]} onSelect={onSelectFilm} width="50%" style={{ marginLeft: -28 }} />
+            <Poster film={genrePosters[0]} onSelect={onSelectFilm} width="50%" style={{ marginLeft: -20 }} />
             <Say>{plural(genres[0].count, 'séance')}. Quand la lumière baisse, c’est souvent là que tu t’installes.</Say>
           </div>
-          <div className="-mx-7 flex justify-center gap-5">
+          <div className="-mx-5 flex justify-center gap-5">
             {genres.slice(1).map((genre, i) => (
               <div key={genre.name} className="w-[44%]">
                 <Poster film={genrePosters[i + 1]} onSelect={onSelectFilm} width="100%" />
@@ -168,7 +175,7 @@ export function BilanStory({
                 <Figure>{metric.voPct} %</Figure>
                 <Say>des séances en VO : {metric.voCount} sur {metric.languageCount}.{voFilm ? ` ${voFilm.title} en fait partie.` : ''}</Say>
               </div>
-              <Poster film={voFilm} onSelect={onSelectFilm} width="46%" style={{ marginRight: -28 }} />
+              <Poster film={voFilm} onSelect={onSelectFilm} width="46%" style={{ marginRight: -20 }} />
             </div>
           )}
         </Chapter>
@@ -176,9 +183,9 @@ export function BilanStory({
 
       {showMoment && (
         <Chapter kicker="Le grand moment" title={`${MONTHS[Number(bestMonth.slice(5)) - 1]} ${bestMonth.slice(0, 4)}`} intro={`${bestCount} séances en un mois, ton record${dashView === 'year' ? ' de l’année' : ''}.${bestCount >= 8 ? ' Tu as presque pris un abonnement au fauteuil.' : ''}`}>
-          <div className="-mx-10 flex items-end justify-center pb-6">
+          <div className="flex items-end justify-center pb-6">
             {momentFilms.map((film, i) => (
-              <Poster key={film.key} film={film} onSelect={onSelectFilm} width="31%" style={{ rotate: `${fan[i][0]}deg`, translate: `0 ${fan[i][1]}px`, margin: '0 -4.5%' }} />
+              <Poster key={film.key} film={film} onSelect={onSelectFilm} width="27%" style={{ rotate: `${fan[i][0]}deg`, translate: `0 ${fan[i][1]}px`, margin: '0 -4.5%' }} />
             ))}
           </div>
         </Chapter>
@@ -189,21 +196,23 @@ export function BilanStory({
           {rendezVous && `Ton rendez-vous : ${rendezVous}. `}
           {metric.avgDuration != null && `Tes films durent en moyenne ${duration(metric.avgDuration)}.`}
         </Say>
-        {longestFilm && (
-          <div className="flex items-center gap-5">
-            <Poster film={longestFilm} onSelect={onSelectFilm} width="46%" style={{ marginLeft: -28 }} />
-            <div className="min-w-0">
-              <p className="font-outfit text-[12px] opacity-60">Le plus long voyage</p>
-              <p className="font-outfit text-[15px] font-semibold leading-snug mt-1.5">{longestFilm.title}</p>
-              <p className="font-galinoy italic text-[44px] leading-none mt-2" style={{ color: ACCENT }}>{duration(longest.normalized.durationMinutes)}</p>
-            </div>
+        {extremes.length > 0 && (
+          <div className="-mx-5 flex items-start justify-center gap-3">
+            {extremes.map(({ label, film, minutes }, i) => (
+              <div key={label} className="w-[48%]">
+                <Poster film={film} onSelect={onSelectFilm} width="100%" />
+                <div className={i === 0 ? 'pl-5 pr-1' : 'pl-1 pr-5'}>
+                  <p className="font-outfit text-[12px] opacity-60 mt-3">{label}</p>
+                  <p className="font-galinoy italic text-[34px] leading-none mt-1.5" style={{ color: ACCENT }}>{duration(minutes)}</p>
+                  <p className="font-outfit text-[13px] font-semibold leading-snug mt-1.5">{film.title}</p>
+                </div>
+              </div>
+            ))}
           </div>
         )}
       </Chapter>
 
-      <div className="border-t" style={{ borderColor: RULE }}>
-        <ProfilCine key={periodLabel} summary={summary} userName={userName} onSelectFilm={onSelectFilm} />
-      </div>
+      <ProfilCine key={periodLabel} summary={summary} userName={userName} onSelectFilm={onSelectFilm} />
 
       <Chapter kicker="Générique" title="La dernière image">
         {lastFilm && (
