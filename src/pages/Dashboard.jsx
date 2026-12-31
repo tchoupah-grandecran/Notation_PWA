@@ -10,7 +10,6 @@ import {
   selectSessionsForPeriod,
   summarizeSessions,
 } from '../statsEngine';
-import { ProfilCine } from '../components/ProfilCine';
 import { RawStatsView } from '../components/RawStatsView';
 import { BilanStory } from '../components/BilanStory';
 
@@ -663,44 +662,6 @@ function CompareView({ allMetrics, onClose, setSelectedFilm, ratingScale = 5 }) 
 // ─────────────────────────────────────────────
 // HELPER — distribution générique (salle / siège / genre…)
 // ─────────────────────────────────────────────
-function computeDistribution(films, field, splitComma = false) {
-  const summary = summarizeSessions(films);
-  const rows = field === 'salle'
-    ? summary.roomCounts
-    : field === 'siege'
-      ? summary.seatCounts
-      : splitComma
-        ? summary.genreCounts
-        : [];
-  const total = rows.reduce((sum, row) => sum + row.count, 0);
-  return rows.map(({ name, count }) => ({ name, count, pct: total ? Math.round((count / total) * 100) : 0 }));
-}
-
-function PosterExamples({ label, films = [], onSelectFilm }) {
-  if (!films.length) return null;
-  return (
-    <div className="min-w-0">
-      <p className="font-outfit text-[12px] font-medium mb-3">{label}</p>
-      <div className="flex items-start gap-2 overflow-x-auto scrollbar-hide pb-1">
-        {films.map((film) => (
-          <button
-            key={film.key}
-            type="button"
-            onClick={() => onSelectFilm?.(film.latestRatedSession || film.latestSession)}
-            className="w-[30%] min-w-[100px] max-w-[150px] flex-shrink-0 self-start text-left"
-            aria-label={'Ouvrir la fiche de ' + film.title}
-          >
-            <div className="aspect-[2/3] overflow-hidden rounded-md bg-[var(--theme-surface)]">
-              <SmartPoster afficheInitiale={film.poster} titre={film.title} objectFit="contain" className="w-full h-full object-contain" />
-            </div>
-            <span className="block font-outfit text-[11px] leading-tight mt-2 line-clamp-2">{film.title}</span>
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-}
-
 function seededFilmHash(value) {
   let hash = 2166136261;
   for (let index = 0; index < value.length; index += 1) {
@@ -1253,7 +1214,6 @@ return (
   totalTime={formatTotalTime(metric.totalMinutes)}
   userName={userName}
   onSelectFilm={setSelectedFilm}
-  onFilter={() => setShowFilter(true)}
   onCompare={handleCompareClick}
   onDetails={() => setShowDetails(true)}
 />

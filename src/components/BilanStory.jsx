@@ -38,6 +38,57 @@ function Chapter({ kicker, title, intro, children }) {
 const Say = ({ children }) => <p className="font-outfit text-[15px] leading-relaxed">{children}</p>;
 const Figure = ({ children }) => <p className="font-galinoy italic text-[52px] leading-none" style={{ color: ACCENT }}>{children}</p>;
 
+const Sprockets = () => (
+  <div aria-hidden="true" className="h-2" style={{ background: 'repeating-linear-gradient(90deg, transparent 0 6px, var(--theme-bg) 6px 13px, transparent 13px 19px)' }} />
+);
+
+function FilmStrip({ film, dates }) {
+  return (
+    <div className="-mx-5 overflow-x-auto scrollbar-hide">
+      <div className="min-w-full w-max py-2" style={{ background: 'var(--theme-text)', color: 'var(--theme-bg)' }}>
+        <Sprockets />
+        <ol className="flex gap-1.5 px-1.5 py-2">
+          {dates.map((iso, i) => (
+            <li key={`${iso}-${i}`} className="w-[84px] flex-shrink-0 font-outfit text-center">
+              <div className="overflow-hidden rounded-sm" style={{ aspectRatio: '3 / 4' }} aria-hidden="true">
+                <SmartPoster afficheInitiale={film.poster} titre={film.title} objectFit="cover" className="w-full h-full object-cover" />
+              </div>
+              <p className="text-[10px] font-semibold mt-1.5">{shortDate(iso)}</p>
+              <p className="text-[9px] opacity-60">{i === 0 ? '1re fois' : `${i + 1}e fois`}</p>
+            </li>
+          ))}
+        </ol>
+        <Sprockets />
+      </div>
+    </div>
+  );
+}
+
+/* Portefeuille : le montant dépasse comme un billet de la poche */
+function Wallet({ gain, ticket }) {
+  const saved = gain >= 0;
+  const count = saved ? Math.floor(gain / ticket) : Math.ceil(-gain / ticket);
+  return (
+    <div className="mx-auto max-w-[340px]">
+      <div className="mx-5 rounded-t-xl border px-4 pt-5 pb-10 text-center -rotate-2" style={{ borderColor: ACCENT, background: 'color-mix(in srgb, var(--theme-accent) 14%, var(--theme-bg))' }}>
+        <p className="font-galinoy italic text-[56px] leading-none">{Math.round(Math.abs(gain)).toLocaleString('fr-FR')} €</p>
+        <p className="font-outfit text-[13px] mt-1">{saved ? 'économisés' : 'restent à amortir'}</p>
+      </div>
+      <div className="relative -mt-6 rounded-2xl rounded-tl-md px-5 pt-6 pb-7 shadow-lg" style={{ background: 'var(--theme-text)', color: 'var(--theme-bg)' }}>
+        <div aria-hidden="true" className="absolute right-0 top-1/2 -translate-y-1/2 h-12 w-14 rounded-l-full flex items-center pl-3" style={{ background: ACCENT }}>
+          <span className="block h-4 w-4 rounded-full" style={{ background: 'var(--theme-bg)' }} />
+        </div>
+        <p className="font-outfit text-[11px] opacity-60">Grâce à ton abonnement</p>
+        <p className="font-outfit text-[15px] font-semibold leading-snug mt-2 pr-12">
+          {saved
+            ? `Comme si ${plural(count, 'séance')} t’avai${count > 1 ? 'ent été offertes' : 't été offerte'}.`
+            : `Encore ${plural(count, 'séance')} pour le rentabiliser.`}
+        </p>
+      </div>
+    </div>
+  );
+}
+
 export function BilanStory({
   metric, allSessions, dashView, periodLabel, scale,
   introFilms, featuredFilms, hasFavorites,
@@ -140,13 +191,7 @@ export function BilanStory({
             <Poster film={topFilm} onSelect={onSelectFilm} width="46%" style={{ marginLeft: -20 }} />
             <Say>{topFilm.title}, vu {topDates.length} fois. La salle s’éteint, tu connais la suite, tu reviens quand même.</Say>
           </div>
-          <ol className="grid grid-cols-5 gap-1.5">
-            {topDates.map((iso, i) => (
-              <li key={`${iso}-${i}`} className="border border-dashed rounded-md py-2 text-center font-outfit text-[10px]" style={{ borderColor: ACCENT }}>
-                <b className="block font-galinoy italic text-[22px] leading-none">{i + 1}</b>{shortDate(iso)}
-              </li>
-            ))}
-          </ol>
+          <FilmStrip film={topFilm} dates={topDates} />
           <p className="font-outfit text-[12px] opacity-60">{rewatched.length > 1 ? `${rewatched.length} films ont eu droit à au moins une seconde séance.` : 'Un seul film a eu droit à une seconde séance.'}</p>
           <div className="-mx-5 flex justify-center gap-3">
             {rewatched.slice(1, 5).map(([key]) => <Poster key={key} film={byKey.get(key)} onSelect={onSelectFilm} width="22%" />)}
@@ -221,18 +266,7 @@ export function BilanStory({
             <p className="font-outfit text-[13px] opacity-60">Dernière séance, le {longDate(lastSession.normalized.date.iso)}.</p>
           </div>
         )}
-        {ticket > 0 && (
-          <div className="film-ticket-cut px-5 py-7 text-center" style={{ background: 'var(--theme-text)', color: 'var(--theme-bg)' }}>
-            <p className="font-outfit text-[12px]">Et pour finir, ton abonnement</p>
-            <p className="font-galinoy italic text-[56px] leading-none mt-3">{Math.round(Math.abs(gain)).toLocaleString('fr-FR')} €</p>
-            <p className="font-outfit text-[13px] mt-1">{gain >= 0 ? 'économisés' : 'restent à amortir'}</p>
-            <p className="font-outfit text-[14px] leading-relaxed mt-4">
-              {gain >= 0
-                ? `Comme si ${plural(Math.floor(gain / ticket), 'séance')} t’avai${Math.floor(gain / ticket) > 1 ? 'ent été offertes' : 't été offerte'}.`
-                : `Encore ${plural(Math.ceil(-gain / ticket), 'séance')} pour le rentabiliser.`}
-            </p>
-          </div>
-        )}
+        {ticket > 0 && <Wallet gain={gain} ticket={ticket} />}
         <button type="button" onClick={onDetails} className={linkClass} style={{ color: ACCENT }}>Ouvrir les données brutes</button>
       </Chapter>
     </main>

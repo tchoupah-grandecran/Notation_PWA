@@ -310,10 +310,15 @@ useEffect(() => {
   const handleSetHeaderRight = useCallback((el) => setHeaderRight(el), []);
   const handleSetHeaderTitle = useCallback((t)  => setHeaderTitle(t),  []);
 
-  const handleTabChange = useCallback((id) => {
+    const handleTabChange = useCallback((id) => {
+    if (id === activeTab) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
     setActiveTab(id);
     setHeaderRight(null);
-  }, []);
+  }, [activeTab]);
+
   const consumeFriendInvite = useCallback(() => setFriendInviteCode(''), []);
   const handleTmdbResolved = useCallback((film, match) => {
     setHistoryData((current) => current.map((item) => item.sheetRow === film.sheetRow
