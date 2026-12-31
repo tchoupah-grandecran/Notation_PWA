@@ -199,17 +199,30 @@ const computeMetrics = (periodView, periodValue, historyData, pricing, ratingSca
     0
   );
 
-  const getMonthsToCharge = (year) => String(year) === currentYear ? currentMonthIndex + 1 : 12;
+  // L'abonnement commence au mois de la plus ancienne séance
+  const firstDate = sourceRows
+    .map((film) => parseCinemaDate(film?.date))
+    .filter(Boolean)
+    .reduce((oldest, date) => (!oldest || date.iso < oldest.iso ? date : oldest), null);
+
+  const getMonthsToCharge = (year) => {
+    const y = Number(year);
+    if (!firstDate || y < Number(firstDate.year) || y > now.getFullYear()) return [];
+    const start = y === Number(firstDate.year) ? Number(firstDate.month) : 1;
+    const end = y === now.getFullYear() ? currentMonthIndex + 1 : 12;
+    return Array.from({ length: Math.max(0, end - start + 1) }, (_, index) => start + index);
+  };
+
   let totalSubCost = 0;
   if (periodView === 'month') {
     const [year, month] = String(periodValue).split('-').map(Number);
     totalSubCost = getSubscriptionCostForMonths(pricing, String(year), [month]);
   } else if (periodView === 'year') {
-    totalSubCost = getSubscriptionCostForMonths(pricing, String(periodValue), Array.from({ length: getMonthsToCharge(periodValue) }, (_, index) => index + 1));
-  } else {
-    availableYears.forEach((year) => {
-      totalSubCost += getSubscriptionCostForMonths(pricing, year, Array.from({ length: getMonthsToCharge(year) }, (_, index) => index + 1));
-    });
+    totalSubCost = getSubscriptionCostForMonths(pricing, String(periodValue), getMonthsToCharge(periodValue));
+  } else if (firstDate) {
+    for (let year = Number(firstDate.year); year <= now.getFullYear(); year += 1) {
+      totalSubCost += getSubscriptionCostForMonths(pricing, String(year), getMonthsToCharge(year));
+    }
   }
 
   const savings = totalStandardValue - totalSubCost;

@@ -109,7 +109,7 @@ function Lines({ series, labels, label }) {
   );
 }
 
-function Columns({ data }) {
+function Columns({ data, gaps }) {
   const max = Math.max(...data.map(([, v]) => v), 1);
   return (
     <div className="flex gap-1 items-end">
@@ -118,22 +118,29 @@ function Columns({ data }) {
           <span className="opacity-55">{v}</span>
           <div className="w-full rounded-t" style={{ height: (v / max) * 72, background: ACCENT }} />
           <span className="opacity-55 whitespace-nowrap">{key}</span>
+          {gaps && (
+            <b className="whitespace-nowrap" style={{ color: gaps[i] > 0 ? ABOVE : gaps[i] < 0 ? BELOW : undefined }}>
+              {gaps[i] == null ? '—' : signed(gaps[i], Number.isInteger(gaps[i]) ? 0 : 1)}
+            </b>
+          )}
         </div>
       ))}
     </div>
   );
 }
 
-function Ranking({ rows, color }) {
+function Ranking({ rows, color, total }) {
   const [open, setOpen] = useState(false);
   if (!rows.length) return <p className="text-[12px] opacity-55">Aucune donnée renseignée.</p>;
   return (
     <>
       {(open ? rows : rows.slice(0, 5)).map(({ name, count }) => (
-        <div key={name} className="grid grid-cols-[96px_1fr_30px] gap-2 items-center text-[12px] py-1">
+        <div key={name} className="grid grid-cols-[92px_1fr_72px] gap-2 items-center text-[12px] py-1">
           <span className="truncate">{name}</span>
           <div className="h-[9px] rounded-full" style={{ width: `${(count / rows[0].count) * 100}%`, background: color }} />
-          <span className="text-right opacity-55">{count}</span>
+          <span className="text-right whitespace-nowrap">
+            {total ? Math.round((count / total) * 100) : 0} % <span className="opacity-55">({count})</span>
+          </span>
         </div>
       ))}
       {rows.length > 5 && (
@@ -145,19 +152,44 @@ function Ranking({ rows, color }) {
   );
 }
 
-function Split({ rows, names }) {
+/* VO à gauche, VF à droite, volumes dans la barre et % VO à côté */
+function Languages({ rows }) {
   return (
     <>
-      {rows.map(([year, a, b]) => (
-        <div key={year} className="grid grid-cols-[36px_1fr_62px] gap-2 items-center text-[11px] py-1">
+      {rows.map(([year, vo, vf]) => (
+        <div key={year} className="grid grid-cols-[36px_1fr_40px] gap-2 items-center text-[11px] py-1">
           <b>{year}</b>
-          <div className="flex h-3" style={{ background: a + b ? SOFT : 'transparent' }}>
-            <div style={{ width: `${a + b ? (a / (a + b)) * 100 : 0}%`, background: ACCENT }} />
+          <div className="flex h-5 rounded overflow-hidden font-semibold">
+            {vo > 0 && <div className="flex items-center justify-start px-1.5 min-w-[28px]" style={{ flex: `${vo} 1 0`, background: ACCENT, color: 'var(--theme-bg)' }}>{vo}</div>}
+            {vf > 0 && <div className="flex items-center justify-end px-1.5 min-w-[28px]" style={{ flex: `${vf} 1 0`, background: SOFT }}>{vf}</div>}
           </div>
-          <span className="text-right opacity-55">{a} · {b}</span>
+          <b className="text-right" style={{ color: ACCENT }}>{vo + vf ? `${Math.round((vo / (vo + vf)) * 100)} %` : '—'}</b>
         </div>
       ))}
-      <p className="text-[11px] mt-1"><span style={{ color: ACCENT }}>■ {names[0]}</span><span className="opacity-55 ml-3">■ {names[1]}</span></p>
+      <p className="text-[11px] mt-1"><span style={{ color: ACCENT }}>■ VO</span><span className="opacity-55 ml-3">■ VF</span><span className="opacity-55 float-right">% VO</span></p>
+    </>
+  );
+}
+
+/* Deux barres séparées : un film peut être nouveau et revu la même année */
+function Discoveries({ rows }) {
+  const max = Math.max(...rows.flatMap(([, a, b]) => [a, b]), 1);
+  return (
+    <>
+      {rows.map(([year, ...values]) => (
+        <div key={year} className="grid grid-cols-[36px_1fr] gap-2 items-center text-[11px] py-1.5">
+          <b>{year}</b>
+          <div className="space-y-1">
+            {values.map((v, i) => (
+              <div key={i} className="flex items-center gap-2">
+                <div className="h-2 rounded-full" style={{ width: `${(v / max) * 85}%`, background: i ? ABOVE : ACCENT }} />
+                <span className="opacity-55">{v}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      ))}
+      <p className="text-[11px] mt-1"><span style={{ color: ACCENT }}>■ Nouveaux</span><span className="ml-3" style={{ color: ABOVE }}>■ Revus</span></p>
     </>
   );
 }
@@ -178,7 +210,12 @@ export function RawStatsView({ historyData, pricing, ratingScale = 5, onClose, c
   const all = computeMetrics('all', '', historyData, pricing, ratingScale);
   const sessions = all.timeline;
   const dated = sessions.filter((s) => s.normalized.date);
-  const years = [...new Set(dated.map((s) => String(s.normalized.date.year)))].sort();
+  const sessionYears = dated.map((s) => Number(s.normalized.date.year));
+  const firstYear = Math.min(...sessionYears);
+  const lastYear = Math.max(new Date().getFullYear(), ...sessionYears);
+  const years = dated.length
+    ? Array.from({ length: lastYear - firstYear + 1 }, (_, i) => String(firstYear + i))
+    : [];
   const byYear = years.map((year) => computeMetrics('year', year, historyData, pricing, ratingScale));
 
   /* Mois couverts : une année incomplète est comparée sur son rythme, pas sur son total */
@@ -192,24 +229,44 @@ export function RawStatsView({ historyData, pricing, ratingScale = 5, onClose, c
   const rates = byYear.map((m, i) => m.sessionCount / covered[i]);
   const rate = dated.length / (covered.reduce((a, b) => a + b, 0) || 1);
 
-  let total = 0;
-  const cumulative = byYear.flatMap((m, i) => {
-    const offset = 12 - covered[i];
-    const start = i === 0 ? offset : 0;
-    return m.filmsByMonth.slice(start, start + covered[i]).map((month) => (total += month.count));
-  });
-
   const seen = new Set();
-  const discoveries = Object.fromEntries(years.map((y) => [y, [0, 0]]));
+  const rewatched = new Set();
+  const perYear = Object.fromEntries(years.map((y) => [y, { fresh: new Set(), again: new Set() }]));
   const heat = {};
-  dated.forEach((s) => {
-    const { date, movieKey } = s.normalized;
-    discoveries[String(date.year)][seen.has(movieKey) ? 1 : 0] += 1;
-    seen.add(movieKey);
-    const slot = slotOf(s.heure);
-    if (slot) heat[`${slot}-${date.weekday}`] = (heat[`${slot}-${date.weekday}`] || 0) + 1;
-  });
+  [...dated]
+    .sort((a, b) => a.normalized.date.iso.localeCompare(b.normalized.date.iso))
+    .forEach((s) => {
+      const { date, movieKey } = s.normalized;
+      const year = perYear[String(date.year)];
+      if (seen.has(movieKey)) {
+        year.again.add(movieKey);
+        rewatched.add(movieKey);
+      } else {
+        year.fresh.add(movieKey);
+        seen.add(movieKey);
+      }
+      const slot = slotOf(s.heure);
+      if (slot) heat[`${slot}-${date.weekday}`] = (heat[`${slot}-${date.weekday}`] || 0) + 1;
+    });
   const heatMax = Math.max(...Object.values(heat), 1);
+  const withGenre = sessions.filter((s) => s.normalized.genres.length).length;
+  const sumCounts = (rows) => rows.reduce((sum, row) => sum + row.count, 0);
+
+  /* Écart de chaque mois de l'année en cours à la moyenne du même mois */
+  const currentIndex = years.indexOf(String(now.getFullYear()));
+  const monthGaps = MONTHS.map((_, m) => {
+    if (currentIndex < 0 || m > now.getMonth()) return null;
+    const counts = byYear
+      .filter((_, i) => {
+        const afterStart = i > 0 || m + 1 >= Number(first.month);
+        const beforeNow = Number(years[i]) < now.getFullYear() || m <= now.getMonth();
+        return afterStart && beforeNow;
+      })
+      .map((metric) => metric.filmsByMonth[m].count);
+    if (counts.length < 2) return null;
+    const average = counts.reduce((a, b) => a + b, 0) / counts.length;
+    return Math.round((byYear[currentIndex].filmsByMonth[m].count - average) * 10) / 10;
+  });
 
   const durations = sessions.map((s) => s.normalized.durationMinutes).filter(Number.isFinite);
   const durationBins = [['<1h30', 0, 90], ['1h30-2h', 90, 120], ['2h-2h30', 120, 150], ['≥2h30', 150, Infinity]]
@@ -273,13 +330,14 @@ export function RawStatsView({ historyData, pricing, ratingScale = 5, onClose, c
                 [num(rate, 1), 'par mois', rates],
                 [all.avgDuration == null ? '—' : hours(all.avgDuration), 'durée moyenne', byYear.map((m) => m.avgDuration)],
               ]} />
-              <Section title="Séances cumulées" note={`${num(total)} au total`}>
-                <Lines label="Cumul des séances" labels={years} series={[{ name: 'Cumul', values: cumulative, color: ACCENT }]} />
+              <Section title="Séances par année" note={`${num(dated.length)} au total`}>
+                <Columns data={years.map((y, i) => [y, byYear[i].sessionCount])} />
                 <Deviations reference={`${num(rate, 1)} séances par mois`} rows={years.map((y, i) => [y, rate ? (rates[i] / rate - 1) * 100 : null])} format={(v) => signed(v, 0, ' %')} />
               </Section>
-              {last && (
-                <Section title={`${years[years.length - 1]} mois par mois`} note={`${last.sessionCount} séances`}>
-                  <Columns data={last.filmsByMonth.map((m, i) => [MONTHS[i], m.count])} />
+              {currentIndex >= 0 && (
+                <Section title={`${years[currentIndex]} mois par mois`} note={`${byYear[currentIndex].sessionCount} séances`}>
+                  <Columns data={byYear[currentIndex].filmsByMonth.map((m, i) => [MONTHS[i], m.count])} gaps={monthGaps} />
+                  <p className="text-[11px] opacity-55 mt-2">Sous chaque mois : écart en séances à la moyenne du même mois, toutes années.</p>
                 </Section>
               )}
               <Section title="Quand vas-tu au cinéma ?" note="Plus foncé = plus souvent">
@@ -299,8 +357,8 @@ export function RawStatsView({ historyData, pricing, ratingScale = 5, onClose, c
                 <Columns data={durationBins} />
                 {all.avgDuration != null && <Deviations reference={hours(all.avgDuration)} rows={years.map((y, i) => [y, byYear[i].avgDuration == null ? null : byYear[i].avgDuration - all.avgDuration])} format={(v) => signed(v, 0, ' min')} />}
               </Section>
-              <Section title="Découvertes et retours" note="Nouveaux · revus">
-                <Split rows={years.map((y) => [y, ...discoveries[y]])} names={['Nouveaux', 'Revus']} />
+              <Section title="Découvertes et retours" note={`${rewatched.size} films revus au total`}>
+                <Discoveries rows={years.map((y) => [y, perYear[y].fresh.size, perYear[y].again.size])} />
               </Section>
               <Fold title="Toutes les séances" count={sessions.length}>
                 <div className="overflow-x-auto">
@@ -338,12 +396,12 @@ export function RawStatsView({ historyData, pricing, ratingScale = 5, onClose, c
                   <Deviations reference={num(all.avgNote, 1)} rows={years.map((y, i) => [y, byYear[i].avgNote == null ? null : byYear[i].avgNote - all.avgNote])} format={(v) => signed(v, 1)} />
                 </Section>
               )}
-              <Section title="VO et VF" note="VO · VF">
-                <Split rows={years.map((y, i) => [y, byYear[i].voCount, byYear[i].vfCount])} names={['VO', 'VF']} />
+              <Section title="VO et VF" note="En séances">
+                <Languages rows={years.map((y, i) => [y, byYear[i].voCount, byYear[i].vfCount])} />
               </Section>
-              <Section title="Genres" note="Un film peut en avoir plusieurs"><Ranking rows={all.genreCounts} color="#F4C95D" /></Section>
-              <Section title="Salles" note={`${all.roomCount} / ${all.sessionCount} renseignées`}><Ranking rows={all.summary.roomCounts} color={ACCENT} /></Section>
-              <Section title="Sièges" note={`${all.seatCount} / ${all.sessionCount} renseignés`}><Ranking rows={all.summary.seatCounts} color="#6E8CFF" /></Section>
+              <Section title="Genres" note="% des séances, plusieurs genres possibles"><Ranking total={withGenre} rows={all.genreCounts} color="#F4C95D" /></Section>
+              <Section title="Salles" note={`${all.roomCount} / ${all.sessionCount} renseignées`}><Ranking total={sumCounts(all.summary.roomCounts)} rows={all.summary.roomCounts} color={ACCENT} /></Section>
+              <Section title="Sièges" note={`${all.seatCount} / ${all.sessionCount} renseignés`}><Ranking total={sumCounts(all.summary.seatCounts)} rows={all.summary.seatCounts} color="#6E8CFF" /></Section>
             </>
           )}
 
