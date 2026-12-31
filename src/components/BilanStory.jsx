@@ -35,13 +35,14 @@ function Chapter({ kicker, title, intro, children }) {
   );
 }
 
-const Say = ({ children }) => <p className="font-galinoy italic text-[25px] leading-[1.12]">{children}</p>;
+const Say = ({ children }) => <p className="font-outfit text-[15px] leading-relaxed">{children}</p>;
+const Figure = ({ children }) => <p className="font-galinoy italic text-[52px] leading-none" style={{ color: ACCENT }}>{children}</p>;
 
 export function BilanStory({
   metric, allSessions, dashView, periodLabel, scale,
   introFilms, featuredFilms, hasFavorites,
   genreWithArticle, rendezVous, totalTime,
-  userName, onSelectFilm, onFilter, onCompare, onDetails,
+  userName, onSelectFilm, onCompare, onDetails,
 }) {
   const { summary, timeline } = metric;
   const byKey = new Map(summary.uniqueFilms.map((film) => [film.key, film]));
@@ -102,17 +103,14 @@ export function BilanStory({
   return (
     <main className="max-w-[640px] mx-auto px-5 pb-20 pt-[calc(var(--header-page-offset,calc(var(--header-total-height,96px)-44px))+1.25rem)]">
       {/* Ouverture */}
-      <div className="flex justify-end mb-5">
-        <button type="button" onClick={onFilter} className="min-h-11 px-4 rounded-full border font-outfit text-[13px] font-medium" style={{ borderColor: 'var(--theme-border)' }}>{title} ▾</button>
-      </div>
-      <div className="flex items-end justify-center">
+      <div className="-mx-10 flex items-end justify-center">
         {introFilms.map((film, i) => (
-          <Poster key={film.key} film={film} onSelect={onSelectFilm} width={i === 1 ? '44%' : '30%'} style={{ rotate: `${[-6, 0, 6][i]}deg`, zIndex: i === 1 ? 1 : 0, margin: i === 1 ? '0 -12px' : '0 0 12px' }} />
+          <Poster key={film.key} film={film} onSelect={onSelectFilm} width={i === 1 ? '58%' : '40%'} style={{ rotate: `${[-6, 0, 6][i]}deg`, zIndex: i === 1 ? 1 : 0, maxWidth: i === 1 ? 340 : 240, margin: i === 1 ? '0 -9%' : '0 0 18px' }} />
         ))}
       </div>
-      <header className="pt-6 pb-7">
+      <header className="pt-8 pb-7">
         <h1 className="font-galinoy italic text-[clamp(44px,12vw,68px)] leading-[.9]">{title}</h1>
-        <p className="font-galinoy italic text-[23px] leading-[1.1] mt-3">
+        <p className="font-outfit text-[15px] leading-relaxed mt-4">
           {plural(metric.sessionCount, 'séance')}, {plural(metric.uniqueFilmCount, 'film')}{rewatched.length ? ', et quelques-uns que tu n’as pas voulu quitter.' : '.'}
         </p>
         <button type="button" onClick={onCompare} className={`${linkClass} mt-2`} style={{ color: ACCENT }}>Comparer deux périodes</button>
@@ -120,9 +118,9 @@ export function BilanStory({
 
       {featuredFilms.length > 0 && (
         <Chapter kicker="Les films qui restent" title={hasFavorites ? 'Ils ont laissé une trace' : 'Ceux que tu retiens'} intro={metric.avgNote == null ? null : `Ta note moyenne : ${metric.avgNote.toFixed(1).replace('.', ',')} sur ${scale}.`}>
-          <div className="flex items-center justify-center gap-4">
-            <Poster film={featuredFilms[0]} onSelect={onSelectFilm} width="56%" />
-            <div className="w-[30%] space-y-4">
+          <div className="-mx-7 flex items-center justify-center gap-4">
+            <Poster film={featuredFilms[0]} onSelect={onSelectFilm} width="62%" />
+            <div className="w-[34%] space-y-4">
               {featuredFilms.slice(1, 3).map((film) => <Poster key={film.key} film={film} onSelect={onSelectFilm} width="100%" />)}
             </div>
           </div>
@@ -132,7 +130,7 @@ export function BilanStory({
       {topFilm && (
         <Chapter kicker="Les retrouvailles" title="Celui que tu n’arrivais pas à quitter">
           <div className="flex items-center gap-4">
-            <Poster film={topFilm} onSelect={onSelectFilm} width="38%" />
+            <Poster film={topFilm} onSelect={onSelectFilm} width="46%" style={{ marginLeft: -28 }} />
             <Say>{topFilm.title}, vu {topDates.length} fois. La salle s’éteint, tu connais la suite, tu reviens quand même.</Say>
           </div>
           <ol className="grid grid-cols-5 gap-1.5">
@@ -143,8 +141,8 @@ export function BilanStory({
             ))}
           </ol>
           <p className="font-outfit text-[12px] opacity-60">{rewatched.length > 1 ? `${rewatched.length} films ont eu droit à au moins une seconde séance.` : 'Un seul film a eu droit à une seconde séance.'}</p>
-          <div className="flex justify-center gap-2.5">
-            {rewatched.slice(1, 5).map(([key]) => <Poster key={key} film={byKey.get(key)} onSelect={onSelectFilm} width="21%" />)}
+          <div className="-mx-7 flex justify-center gap-3">
+            {rewatched.slice(1, 5).map(([key]) => <Poster key={key} film={byKey.get(key)} onSelect={onSelectFilm} width="23%" />)}
           </div>
         </Chapter>
       )}
@@ -152,12 +150,12 @@ export function BilanStory({
       {genres.length > 0 && (
         <Chapter kicker="Ton décor" title={`${genreWithArticle.charAt(0).toUpperCase()}${genreWithArticle.slice(1)}, ta maison`}>
           <div className="flex items-center gap-4">
-            <Poster film={genrePosters[0]} onSelect={onSelectFilm} width="44%" />
+            <Poster film={genrePosters[0]} onSelect={onSelectFilm} width="50%" style={{ marginLeft: -28 }} />
             <Say>{plural(genres[0].count, 'séance')}. Quand la lumière baisse, c’est souvent là que tu t’installes.</Say>
           </div>
-          <div className="flex justify-center gap-7">
+          <div className="-mx-7 flex justify-center gap-5">
             {genres.slice(1).map((genre, i) => (
-              <div key={genre.name} className="w-[35%]">
+              <div key={genre.name} className="w-[44%]">
                 <Poster film={genrePosters[i + 1]} onSelect={onSelectFilm} width="100%" />
                 <p className="font-galinoy italic text-[22px] leading-none mt-3">{genre.name}</p>
                 <p className="font-outfit text-[12px] opacity-60 mt-1">{plural(genre.count, 'séance')}</p>
@@ -165,19 +163,22 @@ export function BilanStory({
             ))}
           </div>
           {metric.voCount > 0 && (
-            <>
-              <Say>{metric.voCount} fois sur {metric.languageCount}, tu as entendu le film dans sa propre voix{voFilm ? `, comme ${voFilm.title}` : ''}.</Say>
-              <p className="font-outfit text-[12px] opacity-60">{metric.voPct} % des séances en VO.</p>
-            </>
+            <div className="flex items-center gap-5 pt-3">
+              <div className="flex-1 min-w-0 space-y-2">
+                <Figure>{metric.voPct} %</Figure>
+                <Say>des séances en VO : {metric.voCount} sur {metric.languageCount}.{voFilm ? ` ${voFilm.title} en fait partie.` : ''}</Say>
+              </div>
+              <Poster film={voFilm} onSelect={onSelectFilm} width="46%" style={{ marginRight: -28 }} />
+            </div>
           )}
         </Chapter>
       )}
 
       {showMoment && (
         <Chapter kicker="Le grand moment" title={`${MONTHS[Number(bestMonth.slice(5)) - 1]} ${bestMonth.slice(0, 4)}`} intro={`${bestCount} séances en un mois, ton record${dashView === 'year' ? ' de l’année' : ''}.${bestCount >= 8 ? ' Tu as presque pris un abonnement au fauteuil.' : ''}`}>
-          <div className="flex items-end justify-center pb-6">
+          <div className="-mx-10 flex items-end justify-center pb-6">
             {momentFilms.map((film, i) => (
-              <Poster key={film.key} film={film} onSelect={onSelectFilm} width="29%" style={{ rotate: `${fan[i][0]}deg`, translate: `0 ${fan[i][1]}px`, margin: '0 -4.5%' }} />
+              <Poster key={film.key} film={film} onSelect={onSelectFilm} width="31%" style={{ rotate: `${fan[i][0]}deg`, translate: `0 ${fan[i][1]}px`, margin: '0 -4.5%' }} />
             ))}
           </div>
         </Chapter>
@@ -189,11 +190,11 @@ export function BilanStory({
           {metric.avgDuration != null && `Tes films durent en moyenne ${duration(metric.avgDuration)}.`}
         </Say>
         {longestFilm && (
-          <div className="flex items-center justify-center gap-5">
-            <Poster film={longestFilm} onSelect={onSelectFilm} width="38%" />
+          <div className="flex items-center gap-5">
+            <Poster film={longestFilm} onSelect={onSelectFilm} width="46%" style={{ marginLeft: -28 }} />
             <div className="min-w-0">
               <p className="font-outfit text-[12px] opacity-60">Le plus long voyage</p>
-              <p className="font-galinoy italic text-[27px] leading-none mt-1.5">{longestFilm.title}</p>
+              <p className="font-outfit text-[15px] font-semibold leading-snug mt-1.5">{longestFilm.title}</p>
               <p className="font-galinoy italic text-[44px] leading-none mt-2" style={{ color: ACCENT }}>{duration(longest.normalized.durationMinutes)}</p>
             </div>
           </div>
@@ -207,7 +208,7 @@ export function BilanStory({
       <Chapter kicker="Générique" title="La dernière image">
         {lastFilm && (
           <div className="flex flex-col items-center gap-4">
-            <Poster film={lastFilm} onSelect={onSelectFilm} width="44%" />
+            <Poster film={lastFilm} onSelect={onSelectFilm} width="62%" />
             <p className="font-outfit text-[13px] opacity-60">Dernière séance, le {longDate(lastSession.normalized.date.iso)}.</p>
           </div>
         )}
@@ -216,7 +217,7 @@ export function BilanStory({
             <p className="font-outfit text-[12px]">Et pour finir, ton abonnement</p>
             <p className="font-galinoy italic text-[56px] leading-none mt-3">{Math.round(Math.abs(gain)).toLocaleString('fr-FR')} €</p>
             <p className="font-outfit text-[13px] mt-1">{gain >= 0 ? 'économisés' : 'restent à amortir'}</p>
-            <p className="font-galinoy italic text-[23px] leading-tight mt-4">
+            <p className="font-outfit text-[14px] leading-relaxed mt-4">
               {gain >= 0
                 ? `Comme si ${plural(Math.floor(gain / ticket), 'séance')} t’avai${Math.floor(gain / ticket) > 1 ? 'ent été offertes' : 't été offerte'}.`
                 : `Encore ${plural(Math.ceil(-gain / ticket), 'séance')} pour le rentabiliser.`}
