@@ -12,6 +12,7 @@ import {
 } from '../statsEngine';
 import { ProfilCine } from '../components/ProfilCine';
 import { RawStatsView } from '../components/RawStatsView';
+import { BilanStory } from '../components/BilanStory';
 
 // ─────────────────────────────────────────────
 // TMDB POSTER FETCH (fallback by title)
@@ -1238,234 +1239,24 @@ return (
           </div>
         </ModalShell>
       )}
-
-      <main className="px-5 sm:px-8 pb-18">
-        <section className="relative isolate -mx-5 flex min-h-[670px] flex-col justify-end overflow-visible px-5 pb-8 pt-[calc(var(--header-page-offset,calc(var(--header-total-height,96px)-44px))+1.25rem)] text-[var(--theme-text)] sm:-mx-8 sm:min-h-[800px] sm:px-8 sm:pb-10">
-          <div className="absolute inset-0 -z-10 bg-[var(--theme-bg)]" />
-          <div className="absolute inset-x-0 -z-10 mx-auto flex max-w-[670px] items-end justify-center overflow-visible px-3" style={{ top: 'calc(var(--header-page-offset, calc(var(--header-total-height, 96px) - 44px)) - 2.5rem + 24px)', height: '39%', paddingBottom: '4px' }}>
-            {introFilmEntries.map((film, index) => (
-  <button
-    key={film.key}
-    type="button"
-    onClick={() => setSelectedFilm(film.latestRatedSession || film.latestSession)}
-    aria-label={'Ouvrir la fiche de ' + film.title}
-    className={`relative block flex-shrink-0 ${index === 1 ? 'poster-shadow-main w-[48vw] max-w-[300px]' : 'poster-shadow w-[32.4vw] max-w-[210px]'}`}
-    style={{
-      transform: index === 0 ? 'rotate(-6deg)' : index === 2 ? 'rotate(6deg)' : 'none',
-      transformOrigin: 'bottom center',
-      marginBottom: index === 1 ? 0 : '16px',
-      marginLeft: index === 1 ? '-1.5rem' : 0,
-      marginRight: index === 1 ? '-1.5rem' : 0,
-      zIndex: index === 1 ? 2 : 1,
-    }}
-  >
-    <div className="aspect-[2/3] w-full overflow-hidden rounded-md bg-[var(--theme-surface)]">
-      <SmartPoster afficheInitiale={film.poster} titre={film.title} objectFit="contain" className="h-full w-full object-contain" />
-    </div>
-  </button>
-))}
-          </div>
-          <div className="pointer-events-none absolute inset-0 -z-10" aria-hidden="true" style={{ background: 'linear-gradient(180deg, transparent 0%, transparent 48%, color-mix(in srgb, var(--theme-bg) 86%, transparent) 76%, var(--theme-bg) 100%)' }} />
-          <div className="mx-auto w-full max-w-[900px]">
-            <p className="font-outfit text-[12px] text-[var(--theme-accent)]">Bilan</p>
-            <h1 className="font-galinoy italic text-[clamp(42px,11vw,70px)] leading-[.86] mt-2">{dashView === 'all' ? 'Depuis le début' : periodLabel}</h1>
-            <p className="font-outfit text-[14px] leading-relaxed mt-4 max-w-[460px] opacity-75">
-              {dashView === 'all'
-                ? 'Des films vus une fois, d’autres retrouvés. Ton histoire, racontée par les affiches et les moments qui reviennent.'
-                : 'Les affiches, les séances et les histoires qui ont marqué cette période.'}
-            </p>
-
-            <div className="grid grid-cols-3 mt-6 border-y border-[var(--theme-border)]/50">
-              {[
-                [formatCount(totalFilms), 'séances'],
-                [formatCount(uniqueFilmCount), 'films'],
-                [formatCount(metric.rewatchSessionCount), 'retours en salle'],
-              ].map(([value, label], index) => (
-                <div key={label} className={index === 0 ? 'py-3 pr-2' : 'py-3 px-3 border-l border-[var(--theme-border)]/50'}>
-                  <p className="font-galinoy italic text-[clamp(29px,7vw,44px)] leading-none" style={{ color: index === 0 ? 'var(--theme-accent)' : 'var(--theme-text)' }}>{value}</p>
-                  <p className="font-outfit text-[10px] sm:text-[12px] mt-1.5 opacity-65">{label}</p>
-                </div>
-              ))}
-            </div>
-
-            <div className="flex flex-wrap gap-x-5 gap-y-2 mt-4">
-              <button type="button" onClick={handleCompareClick} className="min-h-10 font-outfit text-[12px] font-semibold text-[var(--theme-accent)] underline decoration-[var(--theme-accent)]/45 underline-offset-4">
-                Comparer deux périodes
-              </button>
-              <button type="button" onClick={() => setShowDetails(true)} className="min-h-10 font-outfit text-[12px] font-medium opacity-70 underline decoration-[var(--theme-border)] underline-offset-4">
-                Ouvrir les données détaillées
-              </button>
-            </div>
-          </div>
-        </section>
-
-        <section className="max-w-[900px] mx-auto mt-6 pt-6 border-t" style={{ borderColor: 'color-mix(in srgb, var(--theme-border) 55%, transparent)' }}>
-          <div className="flex items-end justify-between gap-4 mb-5">
-            <div>
-              <p className="font-outfit text-[12px] text-[var(--theme-accent)]">Les films qui restent</p>
-          <h2 className="font-galinoy italic text-[32px] leading-none mt-1">{favoriteFilmEntries.length ? 'Ils ont laissé une trace' : 'Tu as aimé ces films'}</h2>
-          <p className="font-outfit text-[12px] leading-relaxed opacity-55 mt-2">{favoriteFilmEntries.length ? 'Parmi les films qui ont compté, retrouves-en quelques uns ici. Cela vaut tous les classements du monde.' : 'Une petite traversée des films vus pendant cette période.'}</p>
-            </div>
-            <div className="text-right flex-shrink-0 px-3 py-2 border rounded-xl" style={{ borderColor: 'color-mix(in srgb, var(--theme-accent) 28%, var(--theme-border))', background: 'color-mix(in srgb, var(--theme-accent) 7%, transparent)' }}>
-              <p className="font-galinoy italic text-[32px] leading-none" style={{ color: 'var(--theme-accent)' }}>{avgNote === null ? '—' : avgNote.toFixed(1).replace('.', ',')}</p>
-              <p className="font-outfit text-[10px] opacity-55 mt-1">/{scale} · moyenne sur {notes.length} notes</p>
-            </div>
-          </div>
-
-          {leadFilm ? (
-            <>
-              <button
-                type="button"
-                onClick={() => setSelectedFilm(leadFilm.latestRatedSession || leadFilm.latestSession)}
-                className="grid grid-cols-2 w-full text-left overflow-hidden rounded-xl"
-                style={{ borderColor: 'color-mix(in srgb, var(--theme-border) 55%, transparent)' }}
-                aria-label={'Ouvrir la fiche de ' + leadFilm.title}
-              >
-                <div className="aspect-[2/3] overflow-hidden rounded-xl bg-[var(--theme-surface)]">
-                  <SmartPoster afficheInitiale={leadFilm.poster} titre={leadFilm.title} objectFit="contain" className="w-full h-full object-contain" />
-                </div>
-                <div className="flex flex-col justify-between p-3 sm:p-5 min-w-0">
-                  <div>
-                    <p className="font-outfit text-[11px] text-[var(--theme-accent)]">{leadFilm.anyFavorite ? 'Ce film a particulièrement retenu ton attention' : leadFilmLabel}</p>
-                    <h3 className="font-galinoy italic text-[clamp(20px,5.5vw,36px)] leading-[.96] mt-2 line-clamp-4">{leadFilm.title}</h3>
-                    <p className="font-outfit text-[11px] leading-snug opacity-55 mt-3">{(leadFilm.latestRatedSession?.genres || leadFilm.latestSession?.genres || []).slice(0, 2).join(' · ') || 'Film de la période'}</p>
-                  </div>
-                  <div className="mt-4">
-                    <p className="font-galinoy italic text-[28px] sm:text-[34px] leading-none" style={{ color: 'var(--theme-accent)' }}>
-                      {leadFilm.highestRating === null ? '—' : leadFilm.highestRating.toString().replace('.', ',') + ' / ' + scale}
-                    </p>
-                    <p className="font-outfit text-[11px] opacity-55 mt-2">{leadFilm.sessionCount > 1 ? 'Tu y es revenu ' + leadFilm.sessionCount + ' fois.' : 'Une seule séance, une impression durable.'}</p>
-                  </div>
-                </div>
-              </button>
-
-              {supportingFilmEntries.length > 0 && (
-                <div className="mt-5">
-                  <p className="font-outfit text-[12px] opacity-55 mb-3">{favoriteFilmEntries.length ? 'D’autres coups de cœur' : 'À voir aussi'}</p>
-                  <div className="flex items-start gap-3 overflow-x-auto scrollbar-hide pb-1">
-                    {supportingFilmEntries.map((film) => (
-                      <button key={film.key} type="button" onClick={() => setSelectedFilm(film.latestRatedSession || film.latestSession)} className="w-[26vw] min-w-[82px] max-w-[130px] flex-shrink-0 self-start text-left" aria-label={'Ouvrir la fiche de ' + film.title}>
-                        <div className="aspect-[2/3] overflow-hidden rounded-md bg-[var(--theme-surface)]">
-                          <SmartPoster afficheInitiale={film.poster} titre={film.title} objectFit="contain" className="w-full h-full object-contain" />
-                        </div>
-                        <p className="font-outfit text-[10px] leading-tight mt-1.5 line-clamp-2">{film.title}</p>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </>
-          ) : (
-            <p className="font-outfit text-[13px] leading-relaxed opacity-55">Aucune affiche n’est disponible pour cette période. Les notes de {notes.length} séance{notes.length === 1 ? '' : 's'} renseignée{notes.length === 1 ? '' : 's'} restent visibles ici.</p>
-          )}
-
-        </section>
-
-<section className="max-w-[980px] mx-auto mt-14">
-          <div className="border-t pt-7" style={{ borderColor: 'color-mix(in srgb, var(--theme-border) 55%, transparent)' }}>
-            <p className="font-outfit text-[12px] text-[var(--theme-accent)]">Le programme</p>
-            <h2 className="font-galinoy italic text-[clamp(34px,8vw,52px)] leading-[.9] mt-2">Les genres qui donnent le ton</h2>
-            <p className="font-outfit text-[13px] leading-relaxed opacity-60 mt-3 max-w-[540px]">Trois fils traversent ton journal. Le premier revient souvent ; les deux autres changent la couleur de la saison.</p>
-          </div>
-
-          {genreSelections.length ? (
-            <div className="mt-7">
-              {genreSelections[0] && <article className="grid grid-cols-[1fr_42%] sm:grid-cols-[1fr_38%] gap-4 sm:gap-8 items-center border-b pb-7" style={{ borderColor: 'color-mix(in srgb, var(--theme-border) 45%, transparent)' }}>
-                <div>
-                  <p className="font-galinoy italic text-[clamp(42px,12vw,76px)] leading-[.78] text-[var(--theme-accent)]">01</p>
-                  <h3 className="font-galinoy italic text-[clamp(30px,8vw,50px)] leading-[.9] mt-4">{genreSelections[0].name}</h3>
-                  <p className="font-outfit text-[12px] opacity-60 mt-2">{genreSelections[0].count} occurrences dans ton journal</p>
-                  <p className="font-outfit text-[13px] leading-relaxed opacity-65 mt-4">Le {genreSelections[0].name.toLowerCase()} s’est installé comme ton décor familier. {genreSelections[0].films.length ? 'Ces films en gardent quelques traces.' : ''}</p>
-                </div>
-                <div className="flex items-start justify-end gap-2 sm:gap-3">
-                  {genreSelections[0].films.slice(0, 2).map((film, index) => <button key={film.key} type="button" onClick={() => setSelectedFilm(film.latestRatedSession || film.latestSession)} aria-label={'Ouvrir la fiche de ' + film.title} className={`relative block w-[46%] overflow-hidden rounded-md bg-[var(--theme-surface)] shadow-lg ${index === 0 ? 'mt-7' : ''}`} style={{ aspectRatio: '2 / 3' }}><SmartPoster afficheInitiale={film.poster} titre={film.title} objectFit="contain" className="h-full w-full object-contain" /></button>)}
-                </div>
-              </article>}
-
-              {genreSelections.length > 1 && <div className="grid grid-cols-2 gap-4 sm:gap-7 mt-5">
-                {genreSelections.slice(1).map((genre, index) => (
-                  <article key={genre.name} className="min-w-0">
-                    {genre.films[0] && (
-                      <button
-                        type="button"
-                        onClick={() => setSelectedFilm(genre.films[0].latestRatedSession || genre.films[0].latestSession)}
-                        aria-label={'Ouvrir la fiche de ' + genre.films[0].title}
-                        className="block w-full overflow-hidden rounded-md bg-[var(--theme-surface)]"
-                        style={{ aspectRatio: '2 / 3' }}
-                      >
-                        <SmartPoster afficheInitiale={genre.films[0].poster} titre={genre.films[0].title} objectFit="contain" className="h-full w-full object-contain" />
-                      </button>
-                    )}
-                    <p className="font-galinoy italic text-[clamp(29px,7vw,42px)] leading-[.9] mt-3">{genre.name}</p>
-                    <p className="font-outfit text-[11px] opacity-50 mt-1">0{index + 2} · {genre.count} occurrences</p>
-{genre.films[0] && (
-  <p className="font-outfit text-[11px] leading-relaxed opacity-60 mt-2">
-    {genre.films.length > 1
-      ? `${genre.films[0].title} a fait partie des ${pluralizeGenre(genre.name)} qui ont ponctué la période.`
-      : `Parmi les ${pluralizeGenre(genre.name)}, tu as vu ${genre.films[0].title}.`}
-  </p>
-                    )}
-                  </article>
-                ))}
-              </div>}
-            </div>
-          ) : <p className="font-outfit text-[13px] opacity-55 mt-6">Aucun genre n’est encore renseigné.</p>}
-
-          <div className="mt-12 border-t pt-7" style={{ borderColor: 'color-mix(in srgb, var(--theme-border) 55%, transparent)' }}>
-            <div className="grid sm:grid-cols-[1fr_1.1fr] gap-6 sm:gap-10 items-start">
-              <div>
-                <p className="font-outfit text-[12px] text-[var(--theme-accent)]">La langue des films</p>
-                <h3 className="font-galinoy italic text-[clamp(32px,8vw,48px)] leading-[.9] mt-2">Les voix originales</h3>
-                {metric.languageCount ? <p className="font-outfit text-[13px] leading-relaxed opacity-65 mt-3">Sur {metric.languageCount} séances, {metric.voCount} t’ont fait entendre le film en langue originale.</p> : <p className="font-outfit text-[13px] opacity-55 mt-3">La langue n’est pas renseignée pour cette période.</p>}
-                {metric.languageCount > 0 && <div className="flex items-baseline gap-5 mt-5"><div><span className="font-galinoy italic text-[clamp(38px,9vw,58px)] leading-none text-[var(--theme-accent)]">{metric.voPct}%</span><p className="font-outfit text-[11px] opacity-55 mt-1">VO · {metric.voCount}</p></div><div className="h-10 w-px bg-[var(--theme-border)]/60"/><div><span className="font-galinoy italic text-[clamp(28px,7vw,42px)] leading-none">{metric.vfPct}%</span><p className="font-outfit text-[11px] opacity-55 mt-1">VF · {metric.vfCount}</p></div></div>}
-              </div>
-              <div className="sm:pt-1">
-                <PosterExamples label={voFilmExamples.length ? 'Quelques films entendus en VO' : 'La version originale dans ton journal'} films={voFilmExamples} onSelectFilm={setSelectedFilm} />
-                {metric.languageCount > 0 && <p className="font-outfit text-[10px] opacity-45 mt-3">La répartition est calculée uniquement sur les séances dont la langue est renseignée.</p>}
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <section className="max-w-[980px] mx-auto mt-14">
-          <div className="border-t pt-7" style={{ borderColor: 'color-mix(in srgb, var(--theme-border) 55%, transparent)' }}>
-            <p className="font-outfit text-[12px] text-[var(--theme-accent)]">Le rythme</p>
-            <h2 className="font-outfit text-[clamp(23px,6vw,32px)] font-semibold tracking-tight leading-[1.05] mt-2">Le cinéma, à ton rythme</h2>
-          </div>
-
-          <article className="grid grid-cols-[1fr_34%] sm:grid-cols-[1fr_28%] gap-4 sm:gap-8 items-center mt-6">
-            <div>
-              <p className="font-outfit text-[11px] opacity-50">Le rendez-vous qui revient</p>
-              <h3 className="font-galinoy italic text-[clamp(25px,6.2vw,40px)] leading-[.96] mt-2">{rhythmNarrative}</h3>
-              {rhythmFilm && <button type="button" onClick={() => setSelectedFilm(rhythmFilm.latestRatedSession || rhythmFilm.latestSession)} className="mt-4 flex items-center gap-3 text-left" aria-label={'Ouvrir la fiche de ' + rhythmFilm.title}>
-                <span className="h-px w-7 bg-[var(--theme-accent)]" />
-                <span><span className="block font-galinoy italic text-[19px] leading-none">{rhythmFilm.title}</span></span>
-              </button>}
-            </div>
-            {rhythmFilm?.poster && <button type="button" onClick={() => setSelectedFilm(rhythmFilm.latestRatedSession || rhythmFilm.latestSession)} aria-label={'Ouvrir la fiche de ' + rhythmFilm.title} className="block w-full overflow-hidden rounded-md bg-[var(--theme-surface)] shadow-[0_10px_28px_rgba(0,0,0,.14)]" style={{ aspectRatio: '2 / 3' }}><SmartPoster afficheInitiale={rhythmFilm.poster} titre={rhythmFilm.title} objectFit="contain" className="h-full w-full object-contain" /></button>}
-          </article>
-
-          <div className="grid grid-cols-3 gap-3 mt-7 border-y py-4" style={{ borderColor: 'color-mix(in srgb, var(--theme-border) 45%, transparent)' }}>
-            <div><p className="font-galinoy italic text-[clamp(25px,6vw,38px)] leading-none text-[var(--theme-accent)]">{monthlyAvg ?? '—'}</p><p className="font-outfit text-[10px] sm:text-[11px] opacity-55 mt-1.5">séances / mois</p></div>
-            <div className="border-l pl-3" style={{ borderColor: 'color-mix(in srgb, var(--theme-border) 45%, transparent)' }}><p className="font-galinoy italic text-[clamp(25px,6vw,38px)] leading-none">{avgDuration === null ? '—' : formatAvgDuration(avgDuration)}</p><p className="font-outfit text-[10px] sm:text-[11px] opacity-55 mt-1.5">durée moyenne</p></div>
-            <div className="border-l pl-3" style={{ borderColor: 'color-mix(in srgb, var(--theme-border) 45%, transparent)' }}><p className="font-galinoy italic text-[clamp(25px,6vw,38px)] leading-none">{metric.rewatchedFilmCount}</p><p className="font-outfit text-[10px] sm:text-[11px] opacity-55 mt-1.5">films retrouvés</p></div>
-          </div>
-          <p className="font-outfit text-[11px] opacity-45 mt-3">Au total, {formatTotalTime(metric.totalMinutes).value} {formatTotalTime(metric.totalMinutes).unit} de films vus en salle.</p>
-        </section>
-
-<ProfilCine
-  key={`${dashView}-${activePeriodValue}`}
-  summary={summary}
+<BilanStory
+  metric={metric}
+  allSessions={computeMetrics('all', '', sourceRows, pricing, ratingScale).timeline}
+  dashView={dashView}
+  periodLabel={periodLabel}
+  scale={scale}
+  introFilms={introFilmEntries}
+  featuredFilms={featuredFilmEntries}
+  hasFavorites={favoriteFilmEntries.length > 0}
+  genreWithArticle={genreWithArticle}
+  rendezVous={favDay === '--' ? '' : favTime === 'Nuit' ? `la nuit du ${favDay}` : `le ${favDay} ${timePhrase}`.trim()}
+  totalTime={formatTotalTime(metric.totalMinutes)}
   userName={userName}
   onSelectFilm={setSelectedFilm}
+  onFilter={() => setShowFilter(true)}
+  onCompare={handleCompareClick}
+  onDetails={() => setShowDetails(true)}
 />
-
-        <div className="max-w-[900px] mx-auto mt-12 pt-5 border-t" style={{ borderColor: 'color-mix(in srgb, var(--theme-border) 55%, transparent)' }}>
-          <button type="button" onClick={() => setShowDetails(true)} className="font-outfit text-[13px] font-semibold">
-            Ouvrir toutes les séances et données détaillées →
-          </button>
-        </div>
-      </main>
     </div>
 
     {/* ================================================================
