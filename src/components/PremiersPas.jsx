@@ -34,7 +34,7 @@ export function PremiersPas({ data, hasFilm, hasPricing, onRate, onBilan, onPric
   if (!data || steps.every(([, done]) => done)) return null;
 
   return (
-    <section aria-label="Premiers pas" className="px-5 pb-6">
+    <section aria-label="Premiers pas" className="px-5 pb-6 pt-12">
       <div className="film-ticket-cut bg-[var(--theme-surface)] px-5 pb-6 pt-3">
         <button type="button" onClick={onToggle} aria-expanded={!data.folded} className="flex min-h-11 w-full items-center justify-between">
           <span className="font-galinoy text-[26px] italic">Premiers pas</span>
