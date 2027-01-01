@@ -63,16 +63,16 @@ const InstallIcon = () => <Svg><rect x="6.5" y="2.5" width="11" height="19" rx="
 /* tile = ce que la personne doit chercher à l'écran */
 const INSTALL_STEPS = {
   ios: [
-    { tile: <SafariIcon />,  label: 'Ouvrez dans Safari' },
-    { tile: <ShareIcon />,   label: 'Touchez Partager', hint: 'Barre du bas' },
-    { tile: <AddHomeIcon />, label: 'Sur l’écran d’accueil', hint: 'Faites défiler la liste' },
-    { tile: 'Ajouter', tileColor: '#0A84FF', label: 'Touchez Ajouter' },
+    { tile: <SafariIcon />,  label: 'Ouvre dans Safari' },
+    { tile: <ShareIcon />,   label: 'Appuie sur Partager', hint: 'Barre du bas' },
+    { tile: <AddHomeIcon />, label: 'Sur l’écran d’accueil', hint: 'Fais défiler la liste' },
+    { tile: 'Ajouter', tileColor: '#0A84FF', label: 'Appuie sur Ajouter' },
   ],
   android: [
-    { tile: <ChromeIcon />,  label: 'Ouvrez dans Chrome' },
-    { tile: <DotsIcon />,    label: 'Touchez le menu', hint: 'En haut à droite' },
+    { tile: <ChromeIcon />,  label: 'Ouvre dans Chrome' },
+    { tile: <DotsIcon />,    label: 'Ouvre le menu', hint: 'En haut à droite' },
     { tile: <InstallIcon />, label: 'Installer l’application', hint: 'ou « Ajouter à l’écran d’accueil »' },
-    { tile: 'Installer', tileColor: '#1A73E8', label: 'Confirmez' },
+    { tile: 'Installer', tileColor: '#1A73E8', label: 'Confirme' },
   ],
 };
 
@@ -348,7 +348,7 @@ export function WelcomeScreen({ login, isAuthenticating, error }) {
             className="ge-rise"
             style={{ animationDelay: '0.45s', fontSize: '0.95rem', lineHeight: 1.6, maxWidth: '28ch', opacity: 0 }}
           >
-            <span style={{ opacity: 0.5 }}>Consignez, évaluez et racontez votre histoire avec le cinéma.</span>
+            <span style={{ opacity: 0.5 }}>Consigne, note et raconte ton histoire avec le cinéma.</span>
           </p>
         </div>
 
@@ -368,10 +368,10 @@ export function WelcomeScreen({ login, isAuthenticating, error }) {
             style={{ fontSize: '0.85rem', lineHeight: 1.6, opacity: 0.55, minHeight: '2.7em' }}
           >
             {isSignup
-              ? 'Votre compte Google suffit : votre journal est prêt en quelques secondes.'
+              ? 'Ton compte Google suffit : ton journal est prêt en quelques secondes.'
               : isReturning
-                ? <>Heureux de vous retrouver, <strong style={{ fontWeight: 600 }}>{savedName}</strong>.</>
-                : 'Retrouvez votre journal là où vous l’avez laissé.'}
+                ? <>Heureux de te retrouver, <strong style={{ fontWeight: 600 }}>{savedName}</strong>.</>
+                : 'Retrouve ton journal là où tu l’as laissé.'}
           </p>
 
           <button

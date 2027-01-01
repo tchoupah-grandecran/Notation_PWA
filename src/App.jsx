@@ -240,20 +240,30 @@ useEffect(() => {
   }
 }, [activeTab, premiersPas.data, premiersPas.save]);
 
+const [openPricing, setOpenPricing] = useState(false);
+
 const finishOnboarding = (choices) => {
-  if (choices?.name && choices.name !== prefs.userName) prefs.updateUserName(choices.name);
-  if (choices?.scale) prefs.updateRatingScale(choices.scale);
-  localStorage.setItem(`grandecran_onboarded_${spreadsheetId}`, '1');
-  premiersPas.start();
+  const changes = {};
+  if (choices?.name && choices.name !== prefs.userName) {
+    prefs.updateUserName(choices.name);
+    changes.userName = choices.name;
+  }
+  if (choices?.scale && choices.scale !== Number(prefs.ratingScale)) {
+    prefs.updateRatingScale(choices.scale);
+    changes.ratingScale = choices.scale;
+  }
+  if (Object.keys(changes).length) prefs.triggerCloudSave(changes).catch(console.error);
+
+  const key = `grandecran_onboarded_${spreadsheetId}`;
   const url = new URL(window.location.href);
+  // Revoir depuis le Profil ne remet pas la carte à zéro
+  if (!localStorage.getItem(key) || url.searchParams.has('onboarding')) premiersPas.start();
+  localStorage.setItem(key, '1');
   url.searchParams.delete('onboarding');
   window.history.replaceState(window.history.state, '', url);
   setShowOnboarding(false);
   if (activeTab !== 'community') setActiveTab('history');
 };
-
-const hasPricing = Boolean(prefs.pricing?.priceHistory?.length)
-  || Object.keys(prefs.pricing || {}).some((key) => /^\d{4}$/.test(key));
 
 useEffect(() => {
   if (!userToken || !spreadsheetId) return;
@@ -485,10 +495,10 @@ const renderPage = () => {
   <PremiersPas
     data={premiersPas.data}
     hasFilm={historyData.length > 0}
-    hasPricing={hasPricing}
+    hasPricing={Boolean(premiersPas.data?.tarifs)}
+    onPricing={() => { setOpenPricing(true); handleTabChange('profile'); }}
     onRate={() => films.length ? setShowNotation(true) : window.open('https://mail.google.com', '_blank', 'noopener')}
     onBilan={() => handleTabChange('home')}
-    onPricing={() => handleTabChange('profile')}
     onToggle={() => premiersPas.save({ ...premiersPas.data, folded: !premiersPas.data.folded })}
   />
 ) : null}
@@ -525,6 +535,12 @@ const renderPage = () => {
             pricing={prefs.pricing}
             updatePricing={prefs.updatePricing}
             triggerCloudSave={prefs.triggerCloudSave}
+            openPricing={openPricing}
+onPricingSeen={() => {
+  setOpenPricing(false);
+  if (premiersPas.data && !premiersPas.data.tarifs) premiersPas.save({ ...premiersPas.data, tarifs: true });
+}}
+onShowOnboarding={() => setShowOnboarding(true)}
           />
         )}
         {activeTab === 'community' && (

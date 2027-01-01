@@ -70,7 +70,7 @@ export function Profile({
   ratingScale, pricing, spreadsheetId, updateUserName, updateAvatar,
   updateRatingScale, updatePricing, triggerCloudSave, onEditSpreadsheet, onLogout,
   setHistoryData,
-  onHeaderRight, // Récupéré depuis App.jsx
+  onHeaderRight, openPricing, onPricingSeen, onShowOnboarding,
 }) {
   const [saveStatus, setSaveStatus] = useState('idle');
   const [isDirty, setIsDirty] = useState(false);
@@ -195,6 +195,18 @@ export function Profile({
   };
 
   useEffect(() => () => clearTimeout(saveStatusTimer.current), []);
+
+  const pricingSectionRef = useRef(null);
+
+useEffect(() => {
+  if (!openPricing) return undefined;
+  const frame = requestAnimationFrame(() => {
+    if (!pricingSectionRef.current) return;
+    pricingSectionRef.current.open = true;
+    pricingSectionRef.current.scrollIntoView({ block: 'center' });
+  });
+  return () => cancelAnimationFrame(frame);
+}, [openPricing]);
 
   useEffect(() => {
     if (!showSheetModal && !showAvatarModal) return undefined;
@@ -527,6 +539,8 @@ export function Profile({
         <section>
           <h2 className="mb-2 font-outfit text-lg font-semibold text-[var(--theme-text)]">Réglages avancés</h2>
           <details className="group border-y border-[var(--theme-border)]">
+            ref={pricingSectionRef}
+onToggle={(e) => { if (e.currentTarget.open) onPricingSeen?.(); }}
             <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 py-3 font-outfit focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--theme-accent)] [&::-webkit-details-marker]:hidden">
               <span>
                 <span className="block text-[14px] font-semibold text-[var(--theme-text)]">Tarifs et forfaits</span>
@@ -619,6 +633,10 @@ export function Profile({
           <LogOut size={16} />
           <span className="font-outfit text-[12px] font-black uppercase tracking-[0.2em]">Fermer la session</span>
         </button>
+
+                <button type="button" onClick={onShowOnboarding} className="min-h-11 w-full font-outfit text-[13px] text-[var(--theme-text-secondary)] underline underline-offset-4">
+  Revoir la présentation
+</button>
 
       </main>
     </div>

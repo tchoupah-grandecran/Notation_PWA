@@ -103,7 +103,7 @@ export function Onboarding({ userName, ratingScale, canChangeScale, onDone }) {
           {step === 2 && (
             <>
               <label htmlFor="onboarding-name" className="mb-2 text-[14px]">Ton pseudo</label>
-              <input id="onboarding-name" value={name ?? userName ?? ''} onChange={(e) => setName(e.target.value)} maxLength={30} className={`min-h-12 rounded-2xl border bg-[var(--theme-surface)] px-4 text-[16px] outline-none focus:border-[var(--theme-accent)] ${line}`} />
+              <input id="onboarding-name" value={name ?? (userName === 'Cinéphile' ? '' : userName ?? '')} placeholder="Cinéphile" onChange={(e) => setName(e.target.value)} maxLength={30} className={`min-h-12 rounded-2xl border bg-[var(--theme-surface)] px-4 text-[16px] outline-none focus:border-[var(--theme-accent)] ${line}`} />
               {canChangeScale && (
                 <>
                   <p className="mb-2 mt-6 text-[14px]">Tu notes sur</p>
