@@ -257,7 +257,7 @@ export function BilanStory({
         )}
       </Chapter>
 
-      <ProfilCine key={periodLabel} summary={summary} userName={userName} onSelectFilm={onSelectFilm} />
+      <ProfilCine key={periodLabel} summary={summary} userName={userName} scale={scale} dashView={dashView} periodLabel={periodLabel} onSelectFilm={onSelectFilm} />
 
       <Chapter kicker="Générique" title="La dernière image">
         {lastFilm && (

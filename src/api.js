@@ -854,9 +854,6 @@ export const getFullHistory = async (token, spreadsheetId) => {
       };
     });
 
-    // On retourne la liste inversée (du plus récent au plus ancien)
-    return historique.reverse();
-
     return applyCustomPosters(historique.reverse());
 
   } catch (error) {
