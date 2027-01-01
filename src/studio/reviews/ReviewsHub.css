@@ -1,7 +1,8 @@
 @import url('https://fonts.googleapis.com/css2?family=Caveat:wght@600&display=swap');
 
 .avis-select,
-.seance-panel textarea {
+.seance-panel textarea,
+.avis-field input[type='text'] {
   width: 100%;
   min-height: 44px;
   padding: 10px 12px;
@@ -10,9 +11,161 @@
   background: #161615;
   color: #f1efeb;
   font-size: 16px;
+  box-sizing: border-box;
 }
-.avis-print { width: min(100%, 360px); aspect-ratio: 4 / 5; background: #121211; box-shadow: 0 24px 40px -18px #000; }
-.avis-print img, .avis-strip img { display: block; width: 100%; height: 100%; }
-.avis-strip { display: flex; gap: 8px; padding: 8px; background: #171614; }
-.avis-strip button { width: 52px; height: 65px; border: 2px solid transparent; opacity: 0.6; }
-.avis-strip button[aria-current='true'] { border-color: #f0eee9; opacity: 1; }
+
+.avis-print {
+  width: min(100%, 360px);
+  aspect-ratio: 4 / 5;
+  background: #121211;
+  box-shadow: 0 24px 40px -18px #000;
+}
+
+.avis-print img,
+.avis-strip img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.avis-strip {
+  display: flex;
+  gap: 8px;
+  padding: 8px;
+  background: #171614;
+}
+
+.avis-strip button {
+  width: 52px;
+  height: 65px;
+  border: 2px solid transparent;
+  opacity: 0.6;
+}
+
+.avis-strip button[aria-current='true'] {
+  border-color: #f0eee9;
+  opacity: 1;
+}
+
+.avis-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+}
+
+.avis-label-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  color: #d8d4cc;
+}
+
+.avis-counter {
+  font-size: 12px;
+  opacity: 0.65;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Négatif : cartes verticales pour garder la légende lisible sur mobile */
+.avis-negatif {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.avis-shot {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid #262523;
+  background: #131312;
+}
+
+.avis-shot-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.avis-shot-badge {
+  flex: 0 0 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #3c3a37;
+  border-radius: 2px;
+  font-size: 12px;
+  color: #f1efeb;
+}
+
+.avis-file {
+  position: relative;
+  flex: 1;
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  padding: 8px 12px;
+  border: 1px dashed #3c3a37;
+  border-radius: 2px;
+  background: #181817;
+  color: #f1efeb;
+  font-size: 14px;
+  cursor: pointer;
+  box-sizing: border-box;
+}
+
+.avis-file input[type='file'] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.avis-poster-override {
+  padding-top: 4px;
+  border-top: 1px solid #262523;
+}
+
+/* Légende */
+.avis-legende {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.avis-legende-top {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+@media (min-width: 520px) {
+  .avis-legende-top {
+    flex-direction: row;
+    align-items: flex-end;
+  }
+  .avis-note {
+    flex: 0 0 112px;
+  }
+  .avis-phrase {
+    flex: 1;
+  }
+}
+
+.avis-tags-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Crayon */
+.avis-crayon textarea {
+  min-height: 148px;
+  resize: vertical;
+}

@@ -153,38 +153,91 @@ function Editor({ film, scale }) {
 
       <div className="seance-panel" role="tabpanel">
         {tool === 'negatif' && (
-          <>
+          <div className="avis-negatif">
             {images.map((item, i) => (
-              <div className="seance-row" key={i}>
-                <label>
-                  {`Image ${i + 1} (page ${i ? 2 : 1})${item.img ? ' ✓' : ''}`}
-                  <input type="file" accept="image/*" onChange={pick((img) => patch(i, { img }))} />
-                </label>
-                <label>
-                  Légende
-                  <input type="text" maxLength={24} value={item.caption} onChange={(e) => patch(i, { caption: e.target.value })} />
+              <div className="avis-shot" key={i}>
+                <div className="avis-shot-head">
+                  <span className="avis-shot-badge">{item.img ? '✓' : i + 1}</span>
+                  <label className="avis-file">
+                    <span>{`Image ${i + 1} · Page ${i ? 2 : 1}`}</span>
+                    <input type="file" accept="image/*" onChange={pick((img) => patch(i, { img }))} />
+                  </label>
+                </div>
+                <label className="avis-field avis-caption">
+                  <span className="avis-label-row">
+                    <span>Légende</span>
+                    <span className="avis-counter">{`${item.caption.length}/24`}</span>
+                  </span>
+                  <input
+                    type="text"
+                    maxLength={24}
+                    placeholder="Légende courte…"
+                    value={item.caption}
+                    onChange={(e) => patch(i, { caption: e.target.value })}
+                  />
                 </label>
               </div>
             ))}
-            <label>Autre affiche<input type="file" accept="image/*" onChange={pick(setCustom)} /></label>
-          </>
+            <div className="avis-poster-override">
+              <label className="avis-file avis-file--wide">
+                <span>{custom ? 'Autre affiche ✓ (remplacer)' : 'Autre affiche'}</span>
+                <input type="file" accept="image/*" onChange={pick(setCustom)} />
+              </label>
+            </div>
+          </div>
         )}
         {tool === 'legende' && (
-          <>
-            <label>{`Note sur ${scale}`}<input type="text" inputMode="decimal" maxLength={4} value={note} onChange={(e) => setNote(e.target.value)} /></label>
-            <label>Phrase du billet<input type="text" maxLength={70} value={phrase} onChange={(e) => setPhrase(e.target.value)} /></label>
-            <div className="seance-chips">
-              {TAGS.map((tag) => (
-                <button key={tag} type="button" className="seance-chip" aria-pressed={tags.includes(tag)} disabled={!tags.includes(tag) && tags.length >= 3} onClick={() => setTags((list) => (list.includes(tag) ? list.filter((t) => t !== tag) : [...list, tag]))}>{tag}</button>
-              ))}
+          <div className="avis-legende">
+            <div className="avis-legende-top">
+              <label className="avis-field avis-note">
+                <span>{`Note sur ${scale}`}</span>
+                <input type="text" inputMode="decimal" maxLength={4} value={note} onChange={(e) => setNote(e.target.value)} />
+              </label>
+              <label className="avis-field avis-phrase">
+                <span className="avis-label-row">
+                  <span>Phrase du billet</span>
+                  <span className="avis-counter">{`${phrase.length}/70`}</span>
+                </span>
+                <input type="text" maxLength={70} value={phrase} onChange={(e) => setPhrase(e.target.value)} />
+              </label>
             </div>
-          </>
+            <div className="avis-tags-block">
+              <div className="avis-label-row">
+                <span>Tags</span>
+                <span className="avis-counter">{`${tags.length}/3 max`}</span>
+              </div>
+              <div className="seance-chips">
+                {TAGS.map((tag) => (
+                  <button
+                    key={tag}
+                    type="button"
+                    className="seance-chip"
+                    aria-pressed={tags.includes(tag)}
+                    disabled={!tags.includes(tag) && tags.length >= 3}
+                    onClick={() => setTags((list) => (list.includes(tag) ? list.filter((t) => t !== tag) : [...list, tag]))}
+                  >
+                    {tag}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
         )}
         {tool === 'crayon' && (
-          <label>
-            {`Mon avis (${comment.length}/400)`}
-            <textarea rows={5} maxLength={400} value={comment} onChange={(e) => setComment(e.target.value)} />
-          </label>
+          <div className="avis-crayon">
+            <label className="avis-field">
+              <span className="avis-label-row">
+                <span>Mon avis</span>
+                <span className="avis-counter">{`${comment.length}/400`}</span>
+              </span>
+              <textarea
+                rows={6}
+                maxLength={400}
+                value={comment}
+                onChange={(e) => setComment(e.target.value)}
+              />
+            </label>
+          </div>
         )}
       </div>
 
