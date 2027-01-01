@@ -27,7 +27,7 @@
   gap: 10px;
   width: 100%;
   padding: 14px 0 18px;
-  background: radial-gradient(ellipse 55% 60% at 50% 42%, rgba(255, 244, 224, 0.13), transparent 100%);
+  background: transparent;
 }
 .atelier-margin-bar {
   display: flex;

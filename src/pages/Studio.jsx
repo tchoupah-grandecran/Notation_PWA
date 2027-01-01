@@ -15,9 +15,9 @@ const TITLES = {
 };
 
 const OTHER_TOOLS = [
-  { id: 'reviews', name: 'Review Film', detail: 'Ton avis et ta note en post' },
-  { id: 'recap', name: 'Récap du mois', detail: 'Tes séances et tes temps forts' },
-  { id: 'topdown', name: 'TOP / DOWN annuel', detail: 'Tes meilleurs et tes pires films' },
+  { id: 'reviews', name: 'Avis Film', detail: 'Ton avis et ta note en post' },
+  { id: 'recap', name: 'Récap mensuel', detail: 'Tes séances et tes temps forts' },
+  { id: 'topdown', name: 'TOP/DOWN annuel', detail: 'Les meilleurs et les pires films' },
 ];
 
 const posterUrl = (url) => {
