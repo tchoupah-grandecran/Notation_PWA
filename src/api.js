@@ -499,8 +499,6 @@ const getMovieDataFromTMDB = async (titre, annee) => {
   return { ...emptyResult, tmdbLookupStatus: 'error' };
 };
 
-// Recherche TMDB après modification manuelle du titre.
-// Retourne null si aucun résultat, lève une erreur si le réseau/l'API échoue.
 export const searchMovieByTitle = async (titre, annee) => {
   const key = import.meta.env.VITE_TMDB_API_KEY;
   const query = String(titre || '').trim();
@@ -511,15 +509,12 @@ export const searchMovieByTitle = async (titre, annee) => {
   const timeoutId = setTimeout(() => controller.abort(), 6000);
   try {
     const res = await fetch(
-      `https://api.themoviedb.org/3/search/movie?api_key=${key}&query=${encodeURIComponent(query)}&language=fr-FR${yearFilter}`,
+      `https://api.themoviedb.org/3/search/movie?api_key=${key}&query=${encodeURIComponent(query)}&language=fr-FR`,
       { signal: controller.signal }
     );
     if (!res.ok) throw new Error(`TMDB ${res.status}`);
     const json = await res.json();
-    const results = Array.isArray(json.results) ? json.results : [];
-    if (results.length === 0) return null;
-
-    const movie = pickTmdbMovieCandidate(results, query, annee);
+    const movie = pickTmdbMovieCandidate(Array.isArray(json.results) ? json.results : [], query, annee);
     if (!movie) return null;
 
     let details = {};
@@ -547,21 +542,18 @@ export const searchMovieByTitle = async (titre, annee) => {
   }
 };
 
-// Recherche multi-résultats pour permettre à l'utilisateur de corriger un mauvais rapprochement TMDB.
 export const searchTmdbCandidates = async (titre, annee) => {
   const key = import.meta.env.VITE_TMDB_API_KEY;
   const query = String(titre || '').trim();
   if (!query) return [];
   if (!key) throw new Error('La recherche TMDB est indisponible : clé API absente.');
 
-  const yearParam = String(annee || '').match(/\b\d{4}\b/)?.[0];
   const res = await fetch(
-    `https://api.themoviedb.org/3/search/movie?api_key=${key}&query=${encodeURIComponent(query)}&language=fr-FR`,
+    `https://api.themoviedb.org/3/search/movie?api_key=${key}&query=${encodeURIComponent(query)}&language=fr-FR`
   );
   if (!res.ok) throw new Error(`TMDB ${res.status}`);
   const json = await res.json();
-  const results = Array.isArray(json.results) ? json.results : [];
-  return sortTmdbResults(results, query, annee)
+  return sortTmdbResults(Array.isArray(json.results) ? json.results : [], query, annee)
     .slice(0, 12)
     .map((movie) => ({
       tmdbId: movie.id,
