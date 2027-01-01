@@ -3,6 +3,7 @@ import AtelierShell from '../studio/AtelierShell';
 import SeanceStoryTool from '../studio/seance/SeanceStoryTool';
 import RecapTool from '../studio/monthly/MonthlyRecapTool';
 import YearlyRankingTool from '../studio/topdown/YearlyRankingTool';
+import ReviewsHub from '../studio/reviews';
 import '../Studio.css';
 import '../StudioHome.css';
 
@@ -64,8 +65,10 @@ export function Studio({ pendingFilm, pendingFilms, isScanning, activeTool, onSe
   const searching = isScanning && !film;
 
   let content;
-  if (activeTool === 'seance') {
+if (activeTool === 'seance') {
     content = <div className="lab-pad"><SeanceStoryTool key={film ? filmKey(film) : 'libre'} historyData={historyData} pendingFilm={film} /></div>;
+  } else if (activeTool === 'reviews') {
+    content = <ReviewsHub historyData={historyData} ratingScale={ratingScale} pendingFilm={film} />;
   } else if (activeTool === 'recap') {
     content = <div className="lab-pad"><RecapTool historyData={historyData} ratingScale={ratingScale} /></div>;
   } else if (activeTool === 'topdown') {

@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { ChevronRight, Layers, Film, Ticket, Trophy } from 'lucide-react';
+import { ChevronRight, Layers, Film, Ticket, Trophy, MessageSquareQuote } from 'lucide-react';
 import '../../Studio.css';
 
 export default function StudioHub({ onSelectTool, onLock, pendingFilm, historyData, onHeaderRight }) {
@@ -28,8 +28,11 @@ export default function StudioHub({ onSelectTool, onLock, pendingFilm, historyDa
     return `${proxyBase}?url=${encodeURIComponent(url)}`;
   };
 
-  const bgImage         = pendingFilm?.affiche ? getPosterUrl(pendingFilm.affiche) : null;
-  const recentPosters   = (historyData || []).filter(f => f.affiche).map(f => getPosterUrl(f.affiche)).slice(0, 16);
+  const bgImage       = pendingFilm?.affiche ? getPosterUrl(pendingFilm.affiche) : null;
+  const recentFilms   = (historyData || []).filter(f => f.affiche);
+  const recentPosters = recentFilms.map(f => getPosterUrl(f.affiche)).slice(0, 16);
+  const latestFilm    = recentFilms[0] || null;
+  const reviewBgImage = latestFilm?.affiche ? getPosterUrl(latestFilm.affiche) : null;
 
   return (
     <div className="studio-hub animate-in fade-in slide-in-from-bottom-4 duration-500 font-outfit bg-[var(--theme-bg)] min-h-dvh text-[#F0EEF5]">
@@ -108,67 +111,95 @@ export default function StudioHub({ onSelectTool, onLock, pendingFilm, historyDa
         </div>
 
         {/* ── QUICK CREATE CARDS ── */}
-        <div className="mx-6 max-w-[960px]">
-          <h2 className="px-6 font-outfit font-extrabold text-[var(--theme-text)] text-[10px] tracking-[0.25em] uppercase mb-4">
+        <div className="mx-6 max-w-[960px] md:mx-auto md:px-6">
+          <h2 className="px-6 font-outfit font-extrabold text-[var(--theme-text)] text-[10px] tracking-[0.25em] uppercase mb-4 md:px-0">
             Créations rapides
           </h2>
           <div className="relative">
-          <div className="grid grid-flow-col auto-cols-[160px] snap-x snap-mandatory gap-4 overflow-x-auto px-8 pb-4 scrollbar-hide md:grid-flow-row md:auto-cols-auto md:grid-cols-2 md:overflow-visible">
+            <div className="grid grid-flow-col auto-cols-[160px] snap-x snap-mandatory gap-4 overflow-x-auto px-8 pb-4 scrollbar-hide md:grid-flow-row md:auto-cols-auto md:grid-cols-3 md:overflow-visible md:px-0">
 
-            {/* Story Séance */}
-            <button
-              type="button"
-              onClick={() => onSelectTool('seance')}
-              aria-label={pendingFilm ? `Créer une story pour ${pendingFilm.titre}` : 'Créer une story de séance'}
-              className="group relative aspect-[9/16] w-[160px] snap-start overflow-hidden rounded-2xl border border-white/10 bg-[#050505] text-left shadow-xl transition-transform active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-accent)] md:aspect-[4/5] md:w-full"
-            >
-              {bgImage ? (
-                <>
-                  <img src={bgImage} className="absolute inset-0 w-full h-full object-cover z-0 transition-transform duration-700 group-hover:scale-110 saturate-[0.8]" alt="" crossOrigin="anonymous"/>
-                  <div className="absolute inset-0 z-10 bg-gradient-to-t from-black/95 via-black/50 to-black/20 group-hover:via-black/60 transition-colors"/>
-                </>
-              ) : (
-                <div className="absolute inset-0 z-0 bg-gradient-to-br from-[#121212] to-[#050505] opacity-80">
-                  <div className="absolute inset-0 mix-blend-overlay opacity-20" style={{ backgroundImage: 'url("data:image/svg+xml,%3Csvg viewBox=\'0 0 200 200\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cfilter id=\'n\'%3E%3CfeTurbulence type=\'fractalNoise\' baseFrequency=\'0.85\' numOctaves=\'4\' stitchTiles=\'stitch\'/%3E%3C/filter%3E%3Crect width=\'100%25\' height=\'100%25\' filter=\'url(%23n)\'/%3E%3C/svg%3E")' }}/>
+              {/* Story Séance */}
+              <button
+                type="button"
+                onClick={() => onSelectTool('seance')}
+                aria-label={pendingFilm ? `Créer une story pour ${pendingFilm.titre}` : 'Créer une story de séance'}
+                className="group relative aspect-[9/16] w-[160px] snap-start overflow-hidden rounded-2xl border border-white/10 bg-[#050505] text-left shadow-xl transition-transform active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-accent)] md:aspect-[4/5] md:w-full"
+              >
+                {bgImage ? (
+                  <>
+                    <img src={bgImage} className="absolute inset-0 w-full h-full object-cover z-0 transition-transform duration-700 group-hover:scale-110 saturate-[0.8]" alt="" crossOrigin="anonymous"/>
+                    <div className="absolute inset-0 z-10 bg-gradient-to-t from-black/95 via-black/50 to-black/20 group-hover:via-black/60 transition-colors"/>
+                  </>
+                ) : (
+                  <div className="absolute inset-0 z-0 bg-gradient-to-br from-[#121212] to-[#050505] opacity-80">
+                    <div className="absolute inset-0 mix-blend-overlay opacity-20" style={{ backgroundImage: 'url("data:image/svg+xml,%3Csvg viewBox=\'0 0 200 200\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cfilter id=\'n\'%3E%3CfeTurbulence type=\'fractalNoise\' baseFrequency=\'0.85\' numOctaves=\'4\' stitchTiles=\'stitch\'/%3E%3C/filter%3E%3Crect width=\'100%25\' height=\'100%25\' filter=\'url(%23n)\'/%3E%3C/svg%3E")' }}/>
+                  </div>
+                )}
+                <div className="absolute inset-0 z-20 flex flex-col justify-between p-4 transition-transform">
+                  <div className="w-8 h-8 rounded-full bg-black/50 border border-white/15 backdrop-blur-md flex items-center justify-center self-end group-hover:border-[var(--theme-accent)]/40 transition-colors">
+                    <Ticket size={16} className="text-white/70 group-hover:text-[var(--theme-accent)] transition-colors" strokeWidth={1.5}/>
+                  </div>
+                  <div>
+                    <h3 className="font-galinoy italic text-xl text-white leading-tight mb-1">Story<br/>Séance</h3>
+                    <p className="font-outfit text-[10px] text-white/60 font-medium leading-snug line-clamp-2">
+                      {pendingFilm ? `Annonce "${pendingFilm.titre}"` : "Annonce ton prochain film."}
+                    </p>
+                  </div>
                 </div>
-              )}
-              <div className="absolute inset-0 z-20 flex flex-col justify-between p-4 transition-transform">
-                <div className="w-8 h-8 rounded-full bg-black/50 border border-white/15 backdrop-blur-md flex items-center justify-center self-end group-hover:border-[var(--theme-accent)]/40 transition-colors">
-                  <Ticket size={16} className="text-white/70 group-hover:text-[var(--theme-accent)] transition-colors" strokeWidth={1.5}/>
-                </div>
-                <div>
-                  <h3 className="font-galinoy italic text-xl text-white leading-tight mb-1">Story<br/>Séance</h3>
-                  <p className="font-outfit text-[10px] text-white/60 font-medium leading-snug line-clamp-2">
-                    {pendingFilm ? `Annonce "${pendingFilm.titre}"` : "Annonce ton prochain film."}
-                  </p>
-                </div>
-              </div>
-            </button>
+              </button>
 
-            {/* TOP / DOWN annuel */}
-            <button
-              type="button"
-              onClick={() => onSelectTool('topdown')}
-              aria-label="Créer le TOP / DOWN annuel"
-              className="group relative aspect-[9/16] w-[160px] snap-start overflow-hidden rounded-2xl border border-white/10 bg-[#050505] text-left shadow-xl transition-transform active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-accent)] md:aspect-[4/5] md:w-full"
-            >
-              <div className="absolute inset-0 flex flex-col justify-between p-4">
-                <div className="w-8 h-8 rounded-full bg-black/50 border border-white/15 flex items-center justify-center self-end">
-                  <Trophy size={16} className="text-white/70 group-hover:text-[var(--theme-accent)] transition-colors" strokeWidth={1.5}/>
+              {/* Review Film */}
+              <button
+                type="button"
+                onClick={() => onSelectTool('reviews')}
+                aria-label={latestFilm ? `Créer un post Review Film pour ${latestFilm.titre}` : 'Créer un post Review Film'}
+                className="group relative aspect-[9/16] w-[160px] snap-start overflow-hidden rounded-2xl border border-white/10 bg-[#050505] text-left shadow-xl transition-transform active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-accent)] md:aspect-[4/5] md:w-full"
+              >
+                {reviewBgImage ? (
+                  <>
+                    <img src={reviewBgImage} className="absolute inset-0 w-full h-full object-cover z-0 transition-transform duration-700 group-hover:scale-110 saturate-[0.75]" alt="" crossOrigin="anonymous"/>
+                    <div className="absolute inset-0 z-10 bg-gradient-to-t from-black/95 via-black/55 to-black/25 group-hover:via-black/65 transition-colors"/>
+                  </>
+                ) : (
+                  <div className="absolute inset-0 z-0 bg-gradient-to-br from-[#16131c] to-[#050505] opacity-90"/>
+                )}
+                <div className="absolute inset-0 z-20 flex flex-col justify-between p-4 transition-transform">
+                  <div className="w-8 h-8 rounded-full bg-black/50 border border-white/15 backdrop-blur-md flex items-center justify-center self-end group-hover:border-[var(--theme-accent)]/40 transition-colors">
+                    <MessageSquareQuote size={16} className="text-white/70 group-hover:text-[var(--theme-accent)] transition-colors" strokeWidth={1.5}/>
+                  </div>
+                  <div>
+                    <h3 className="font-galinoy italic text-xl text-white leading-tight mb-1">Review<br/>Film</h3>
+                    <p className="font-outfit text-[10px] text-white/60 font-medium leading-snug line-clamp-2">
+                      {latestFilm ? `Avis sur "${latestFilm.titre}"` : "Compose un post sur ton avis."}
+                    </p>
+                  </div>
                 </div>
-                <div>
-                  <h3 className="font-galinoy italic text-xl text-white leading-tight mb-1">TOP / DOWN<br/>Annuel</h3>
-                  <p className="font-outfit text-[10px] text-white/60 font-medium leading-snug">Tes meilleurs et tes pires films.</p>
-                </div>
-              </div>
-            </button>
+              </button>
 
-          </div>
-          <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 z-30 flex w-12 items-center justify-center bg-gradient-to-l from-[var(--theme-bg)] via-[var(--theme-bg)]/80 to-transparent md:hidden">
-            <span className="grid h-8 w-8 place-items-center rounded-full border border-white/15 bg-black/40 text-white/80 shadow-lg backdrop-blur-md">
-              <ChevronRight size={16} />
-            </span>
-          </div>
+              {/* TOP / DOWN annuel */}
+              <button
+                type="button"
+                onClick={() => onSelectTool('topdown')}
+                aria-label="Créer le TOP / DOWN annuel"
+                className="group relative aspect-[9/16] w-[160px] snap-start overflow-hidden rounded-2xl border border-white/10 bg-[#050505] text-left shadow-xl transition-transform active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-accent)] md:aspect-[4/5] md:w-full"
+              >
+                <div className="absolute inset-0 flex flex-col justify-between p-4">
+                  <div className="w-8 h-8 rounded-full bg-black/50 border border-white/15 flex items-center justify-center self-end">
+                    <Trophy size={16} className="text-white/70 group-hover:text-[var(--theme-accent)] transition-colors" strokeWidth={1.5}/>
+                  </div>
+                  <div>
+                    <h3 className="font-galinoy italic text-xl text-white leading-tight mb-1">TOP / DOWN<br/>Annuel</h3>
+                    <p className="font-outfit text-[10px] text-white/60 font-medium leading-snug">Tes meilleurs et tes pires films.</p>
+                  </div>
+                </div>
+              </button>
+
+            </div>
+            <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 z-30 flex w-12 items-center justify-center bg-gradient-to-l from-[var(--theme-bg)] via-[var(--theme-bg)]/80 to-transparent md:hidden">
+              <span className="grid h-8 w-8 place-items-center rounded-full border border-white/15 bg-black/40 text-white/80 shadow-lg backdrop-blur-md">
+                <ChevronRight size={16} />
+              </span>
+            </div>
           </div>
         </div>
       </main>
