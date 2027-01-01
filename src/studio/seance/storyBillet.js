@@ -12,12 +12,12 @@ const INK = '#1b1917';
 const PAPER = [245, 241, 232];
 const FALLBACK = [74, 58, 48];
 
-const serif = (s) => `italic ${s}px galinoy, serif`;
-const sans = (s, weight = 600) => `${weight} ${s}px Outfit, sans-serif`;
-const mix = (a, b, t) => `rgb(${a.map((v, i) => Math.round(v * t + b[i] * (1 - t))).join(',')})`;
+export const serif = (s) => `italic ${s}px galinoy, serif`;
+export const sans = (s, weight = 600) => `${weight} ${s}px Outfit, sans-serif`;
+export const mix = (a, b, t) => `rgb(${a.map((v, i) => Math.round(v * t + b[i] * (1 - t))).join(',')})`;
 
 /* Couleur moyenne de l'affiche, pondérée par la saturation. */
-function accentOf(img) {
+export function accentOf(img) {
   if (!img) return FALLBACK;
   try {
     const c = Object.assign(document.createElement('canvas'), { width: 40, height: 60 });
@@ -38,7 +38,7 @@ function accentOf(img) {
   }
 }
 
-function roundedRect(ctx, x, y, w, h, r) {
+export function roundedRect(ctx, x, y, w, h, r) {
   ctx.beginPath();
   ctx.moveTo(x + r, y);
   ctx.arcTo(x + w, y, x + w, y + h, r);
@@ -48,7 +48,7 @@ function roundedRect(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 
-function fit(ctx, text, font, size, min, max) {
+export function fit(ctx, text, font, size, min, max) {
   let s = size;
   ctx.font = font(s);
   while (s > min && ctx.measureText(text).width > max) {
@@ -129,7 +129,7 @@ function drawStub(ctx, { title, tags, phrase, meta }) {
   });
 }
 
-function drawTicket(img, accent, content) {
+export function drawTicket(img, accent, content) {
   const canvas = Object.assign(document.createElement('canvas'), { width: TW, height: TH });
   const ctx = canvas.getContext('2d');
   roundedRect(ctx, 0, 0, TW, TH, RADIUS);
@@ -167,7 +167,7 @@ function drawTicket(img, accent, content) {
   hole(TW, 35);
   const step = TW * 0.052;
   for (let x = 35 + step / 2; x < TW - 35 - step / 2; x += step) {
-    ctx.fillRect(x, POSTER_H - 6, step * 0.57, 12);
+    ctx.fillRect(x, POSTER_H - 12, step * 0.57, 24);
   }
   return canvas;
 }
@@ -195,4 +195,29 @@ export async function renderBillet({ posterImg, ...content }) {
   ctx.shadowOffsetY = 40;
   ctx.drawImage(drawTicket(posterImg, accent, content), -TW / 2, -TH / 2);
   return canvas;
+}
+
+export const loadImage = (src) => new Promise((resolve) => {
+  const img = new Image();
+  img.crossOrigin = 'anonymous';
+  img.onload = () => resolve(img);
+  img.onerror = () => resolve(null);
+  img.src = src;
+});
+
+/* Passe par un blob pour ne pas « tainter » le canvas ; proxy en secours. */
+export async function loadPoster(url) {
+  if (/^(data:|blob:)/.test(url)) return loadImage(url);
+  const proxy = import.meta.env.DEV ? '/tmdb-proxy' : '/api/proxy-image';
+  for (const src of [url, `${proxy}?url=${encodeURIComponent(url)}`]) {
+    try {
+      const response = await fetch(src, { mode: 'cors', cache: 'force-cache' });
+      if (!response.ok) continue;
+      const local = URL.createObjectURL(await response.blob());
+      const img = await loadImage(local);
+      URL.revokeObjectURL(local);
+      if (img) return img;
+    } catch { /* source suivante */ }
+  }
+  return null;
 }

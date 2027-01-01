@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { H, W, renderBillet } from './storyBillet';
+import { H, W, loadImage, loadPoster, renderBillet } from './storyBillet';
 import '../../StudioHome.css'; // bouton Dymo .atelier-primary
 import './SeanceStoryTool.css';
 
@@ -8,31 +8,6 @@ const TAGS = ['Très attendu', 'Réalisateur que j’aime', 'Avant-première', '
   'Adaptation', 'Découverte', 'Vous me l’avez conseillé', 'Sortie cinéma'];
 const MAX_TAGS = 3;
 const PHRASE_MAX = 70;
-
-const loadImage = (src) => new Promise((resolve) => {
-  const img = new Image();
-  img.crossOrigin = 'anonymous';
-  img.onload = () => resolve(img);
-  img.onerror = () => resolve(null);
-  img.src = src;
-});
-
-/* Passe par un blob pour ne pas « tainter » le canvas ; proxy en secours. */
-async function loadPoster(url) {
-  if (/^(data:|blob:)/.test(url)) return loadImage(url);
-  const proxy = import.meta.env.DEV ? '/tmdb-proxy' : '/api/proxy-image';
-  for (const src of [url, `${proxy}?url=${encodeURIComponent(url)}`]) {
-    try {
-      const response = await fetch(src, { mode: 'cors', cache: 'force-cache' });
-      if (!response.ok) continue;
-      const local = URL.createObjectURL(await response.blob());
-      const img = await loadImage(local);
-      URL.revokeObjectURL(local);
-      if (img) return img;
-    } catch { /* source suivante */ }
-  }
-  return null;
-}
 
 const yearOf = (value) => String(value || '').match(/20\d{2}/)?.[0] || String(new Date().getFullYear());
 
