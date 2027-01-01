@@ -47,7 +47,7 @@ function tape(ctx, cx, cy, w, deg, text = '') {
   let width = w;
   if (text) {
     ctx.font = hand(52);
-    width = Math.min(w, ctx.measureText(text).width + 60);
+    width = Math.min(w, Math.max(220, ctx.measureText(text).width + 80));
   }
   ctx.fillStyle = 'rgba(232,222,180,.93)';
   ctx.fillRect(-width / 2, text ? -36 : -24, width, text ? 72 : 48);
@@ -115,10 +115,10 @@ function ticketPage({ posterImg, ticket, images, note }) {
   const [canvas, ctx] = sheet();
   const [side] = images;
 
-// Vue 1 intégrée en bande verticale plein cadre entre les crénelages
+  // Vue 1 intégrée en bande verticale plein cadre entre les crénelages
   if (side?.img) {
     frame(ctx, side.img, 760, STRIP_TOP, 280, STRIP_H);
-    if (side.caption) tape(ctx, 900, STRIP_TOP + 54, 260, 0, side.caption);
+    if (side.caption) tape(ctx, 900, STRIP_TOP + 44, 320, -3, side.caption);
   }
 
   const source = drawTicket(posterImg, accentOf(posterImg), ticket);
@@ -166,7 +166,11 @@ function imagesPage({ images, comment }) {
   filled.forEach((item, i) => {
     const [x, y, w, h] = LAYOUTS[filled.length][i];
     frame(ctx, item.img, x, y, w, h);
-    if (item.caption) tape(ctx, x + w / 2, y + h - 38, Math.min(w - 24, 480), 0, item.caption);
+    if (item.caption) {
+      const deg = i % 2 ? 2.5 : -2.5;
+      const cx = x + w / 2 + (filled.length === 3 && i === 2 ? 140 : 0);
+      tape(ctx, cx, y + h - 18, Math.min(w + 48, 520), deg, item.caption);
+    }
   });
   const top = filled.length ? 1000 : 90;
   const height = H - 75 - top;
