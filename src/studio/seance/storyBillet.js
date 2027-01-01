@@ -2,10 +2,10 @@
 export const W = 1080;
 export const H = 1920;
 
-const TW = 972;            // billet : 90 % de la largeur
-const TH = 1653;
-const TOP = 53;            // laisse 10 % libres en bas (réponse Instagram)
-const POSTER_H = 1296;
+const TW = 1026;           // billet : 95 % de la largeur
+const TH = 1672;
+const TOP = 34;            // laisse 10 % libres en bas (réponse Instagram)
+const POSTER_H = 1315;
 const RADIUS = 48;
 const TILT = (-1.2 * Math.PI) / 180;
 const INK = '#1b1917';
@@ -104,7 +104,7 @@ function drawStub(ctx, { title, tags, phrase, meta }) {
       h: 46,
       draw: (y) => {
         const text = `«\u00A0${phrase}\u00A0»`;
-        fit(ctx, text, serif, 43, 28, max);
+        fit(ctx, text, (s) => sans(s, 400), 36, 24, max);
         ctx.fillText(text, cx, y + 23, max);
       },
     });
@@ -156,7 +156,7 @@ function drawTicket(img, accent, content) {
 
   drawStub(ctx, content);
 
-  // Jonction : deux demi-cercles et la rangée crénelée.
+  // Jonction : deux demi-cercles et le crénelage rectangulaire (comme dans l'app).
   ctx.globalCompositeOperation = 'destination-out';
   const hole = (x, r) => {
     ctx.beginPath();
@@ -165,7 +165,10 @@ function drawTicket(img, accent, content) {
   };
   hole(0, 35);
   hole(TW, 35);
-  for (let x = 70; x <= TW - 60; x += 42.6) hole(x, 13);
+  const step = TW * 0.052;
+  for (let x = 35 + step / 2; x < TW - 35 - step / 2; x += step) {
+    ctx.fillRect(x, POSTER_H - 12, step * 0.57, 24);
+  }
   return canvas;
 }
 
