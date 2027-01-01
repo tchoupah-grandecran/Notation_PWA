@@ -1,17 +1,13 @@
 .lab {
-  --header-total-height: calc(env(safe-area-inset-top, 0px) + 64px);
-  position: relative;
-  min-height: 100dvh;
-  color: #f1efeb;
   background:
     radial-gradient(
-      ellipse 78% 48% at 50% 20%,
-      rgba(255, 244, 224, 0.14) 0%,
-      rgba(255, 244, 224, 0.05) 48%,
-      transparent 78%
+      ellipse 80% 42% at 50% 14%,
+      color-mix(in srgb, var(--theme-accent, #f4c95d) 12%, rgba(255, 244, 224, 0.08)) 0%,
+      transparent 74%
     ),
     var(--theme-bg, #0c0c0c);
 }
+
 .lab-bar {
   position: fixed;
   z-index: 120;
@@ -88,7 +84,7 @@
   pointer-events: none;
 }
 .lab-light-in {
-  background: radial-gradient(circle at 50% 30%, #7a140c, #050303 70%);
+  background: radial-gradient(circle at 50% 30%, #3b1310, #050303 72%);
   animation: lab-in 0.65s ease-in forwards;
 }
 .lab-light-out {
