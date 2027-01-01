@@ -120,7 +120,7 @@ export function Onboarding({ userName, ratingScale, canChangeScale, onDone }) {
 
         <div className="mt-auto flex gap-3">
           {step > 0 && <button type="button" onClick={() => setStep(step - 1)} className={`min-h-[52px] rounded-full border px-5 text-[14px] ${line}`}>Retour</button>}
-          <button type="button" onClick={next} className="min-h-[52px] flex-1 rounded-full bg-[var(--theme-action-bg)] text-[15px] font-semibold text-[var(--theme-action-ink)]">{step < 2 ? 'Continuer' : 'Ouvrir mon journal'}</button>
+          <button type="button" onClick={next} className="min-h-[52px] flex-1 rounded-full bg-[var(--theme-action-bg)] text-[15px] font-semibold text-[var(--theme-action-ink)]">{step < 2 ? 'Continuer' : 'Accéder à l\'application'}</button>
         </div>
       </div>
     </div>
