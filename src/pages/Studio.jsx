@@ -92,17 +92,16 @@ export function Studio({ pendingFilm, pendingFilms, isScanning, activeTool, onSe
                 ? <img key={poster} src={poster} alt={`Affiche de ${film.titre}`} crossOrigin="anonymous" />
                 : <span>{searching ? 'Recherche de tes réservations…' : film ? 'Affiche indisponible' : 'Le margeur est libre'}</span>}
             </div>
+
+            {film?.titre && (
+              <h2 className="atelier-margin-title">{film.titre}</h2>
+            )}
           </div>
 
-          {film && (
-            <div className="atelier-caption">
-              <h2>{film.titre}</h2>
-              {sessions.length > 1 && (
-                <select aria-label="Changer de séance" value={filmKey(film)} onChange={(e) => setSelectedKey(e.target.value)}>
-                  {sessions.map((s) => <option key={filmKey(s)} value={filmKey(s)}>{s.titre} ({s.date})</option>)}
-                </select>
-              )}
-            </div>
+          {sessions.length > 1 && (
+            <select aria-label="Changer de séance" value={filmKey(film)} onChange={(e) => setSelectedKey(e.target.value)}>
+              {sessions.map((s) => <option key={filmKey(s)} value={filmKey(s)}>{s.titre} ({s.date})</option>)}
+            </select>
           )}
 
           <button type="button" className="atelier-primary" disabled={searching} onClick={() => open('seance')}>

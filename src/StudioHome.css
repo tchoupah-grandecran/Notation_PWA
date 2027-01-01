@@ -16,7 +16,7 @@
 .atelier select:focus-visible,
 .atelier-lock:focus-visible { outline: 2px solid var(--theme-accent, #e8b200); outline-offset: 2px; }
 
-.atelier-hero { display: grid; justify-items: center; gap: 16px; }
+.atelier-hero { display: grid; justify-items: center; gap: 18px; }
 
 /* Margeur : lumière de l'agrandisseur, repères de cadrage et annotations de tirage */
 .atelier-easel {
@@ -24,9 +24,9 @@
   --print-w: calc(var(--print-h) * 2 / 3);
   display: grid;
   justify-items: center;
-  gap: 8px;
+  gap: 10px;
   width: 100%;
-  padding: 14px 0 24px;
+  padding: 14px 0 18px;
   background: radial-gradient(ellipse 55% 60% at 50% 42%, rgba(255, 244, 224, 0.13), transparent 100%);
 }
 .atelier-margin-bar {
@@ -85,15 +85,24 @@
 }
 @media (prefers-reduced-motion: reduce) { .atelier-print img { animation: none; } }
 
-.atelier-caption { display: grid; justify-items: center; gap: 8px; width: 100%; min-width: 0; }
-.atelier-caption h2 {
-  max-width: var(--print-h, 440px);
-  font-family: 'galinoy', serif;
-  font-style: italic;
-  font-size: 26px;
-  line-height: 1.08;
-  letter-spacing: 0.01em;
+/* Titre du film gravé en petit sur le bord inférieur du margeur */
+.atelier-margin-title {
+  width: var(--print-w);
+  max-width: 100%;
+  margin-top: 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink);
+  font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.24em;
+  text-align: center;
+  text-transform: uppercase;
+  opacity: 0.88;
 }
+
 .atelier select {
   max-width: 100%;
   min-height: 38px;
@@ -135,7 +144,7 @@
     0 -1px 0 rgba(255, 255, 255, 0.95),
     0 1px 0 rgba(0, 0, 0, 0.35),
     1px 1px 1px rgba(0, 0, 0, 0.18);
-  transform: rotate(-1.5deg);
+  transform: rotate(-0.2deg);
   box-shadow:
     0 2px 4px rgba(0, 0, 0, 0.55),
     inset 0 1px 0 rgba(255, 255, 255, 0.85),
@@ -144,7 +153,7 @@
 }
 .atelier-primary:hover:not(:disabled),
 .atelier-primary:focus-visible {
-  transform: rotate(-0.5deg) translateY(-1px);
+  transform: rotate(-0.2deg) translateY(-1px);
   filter: brightness(1.03);
   box-shadow:
     0 5px 10px rgba(0, 0, 0, 0.55),
@@ -159,7 +168,7 @@
 }
 .atelier-primary:disabled {
   opacity: 0.45;
-  transform: rotate(-1.5deg);
+  transform: rotate(-0.5deg);
 }
 
 .atelier-others { margin-top: 40px; }
