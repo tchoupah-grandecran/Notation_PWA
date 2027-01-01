@@ -49,7 +49,7 @@ export function buildPortrait({ summary, scale, dashView, periodLabel, userName 
   const time = solid(tally(times), times.length, 0.4);
   const genre = solid(summary.genreCounts, sessions.length, 0.2);
   const seat = solid(summary.seatCounts, summary.seatCount, 0.15);
-  const room = solid(summary.roomCounts, summary.roomCount, 0.25);
+  const room = solid(summary.roomCounts, summary.roomCount, 0.1);
   const duo = day !== null && time
     && sessions.filter((s) => s.date?.weekday === day && bucketOf(s.heure) === time).length >= 3;
 
