@@ -80,15 +80,67 @@
   color: var(--ink);
 }
 .atelier-primary {
-  width: 100%;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: auto;
+  min-width: 220px;
   max-width: 320px;
-  min-height: 50px;
-  border-radius: 6px;
-  background: var(--theme-action-bg, #e8b200);
-  color: var(--theme-action-ink, #111);
-  font-weight: 600;
+  min-height: 44px;
+  padding: 0 24px;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  border-radius: 2px;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.75) 0%, rgba(255, 255, 255, 0) 35%, rgba(0, 0, 0, 0.08) 100%),
+    #eae6dd;
+  color: #151413;
+  font-family: 'Outfit', sans-serif;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.85);
+  transform: rotate(-1.6deg);
+  box-shadow:
+    0 10px 20px -8px rgba(0, 0, 0, 0.9),
+    0 2px 0 #b8b2a6,
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, background-color 0.2s ease;
 }
-.atelier-primary:disabled { opacity: 0.5; }
+
+/* Reflet satiné du ruban vinyle */
+.atelier-primary::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(115deg, transparent 28%, rgba(255, 255, 255, 0.45) 45%, transparent 60%);
+}
+
+.atelier-primary:hover:not(:disabled),
+.atelier-primary:focus-visible {
+  background-color: #f3f0e8;
+  transform: rotate(-0.4deg) translateY(-1px);
+  box-shadow:
+    0 14px 24px -8px rgba(0, 0, 0, 0.95),
+    0 3px 0 #b8b2a6,
+    inset 0 1px 0 #fff;
+}
+
+.atelier-primary:active:not(:disabled) {
+  transform: rotate(-1.6deg) translateY(1px);
+  box-shadow:
+    0 4px 10px -6px rgba(0, 0, 0, 0.9),
+    0 1px 0 #b8b2a6;
+}
+
+.atelier-primary:disabled {
+  opacity: 0.45;
+  transform: rotate(-1.6deg);
+}
 
 .atelier-others { margin-top: 40px; }
 .atelier-others h2 { margin-bottom: 12px; font-size: 16px; font-weight: 600; text-align: left; }
