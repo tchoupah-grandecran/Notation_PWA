@@ -7,10 +7,16 @@ import ReviewsHub from '../studio/reviews/ReviewsHub';
 import '../Studio.css';
 import '../StudioHome.css';
 
-const TITLES = { seance: 'Story Séance', recap: 'Récap du mois', topdown: 'TOP / DOWN' };
+const TITLES = {
+  seance: 'Story Séance',
+  reviews: 'Review Film',
+  recap: 'Récap du mois',
+  topdown: 'TOP / DOWN',
+};
 
 // Un nouvel outil = une ligne ici + son rendu plus bas.
 const OTHER_TOOLS = [
+  { id: 'reviews', name: 'Review Film', detail: 'Ton avis et ta note en post' },
   { id: 'recap', name: 'Récap du mois', detail: 'Tes séances et tes temps forts' },
   { id: 'topdown', name: 'TOP / DOWN annuel', detail: 'Tes meilleurs et tes pires films' },
 ];
@@ -65,62 +71,62 @@ export function Studio({ pendingFilm, pendingFilms, isScanning, activeTool, onSe
   const searching = isScanning && !film;
 
   let content;
-if (activeTool === 'seance') {
+  if (activeTool === 'seance') {
     content = <div className="lab-pad"><SeanceStoryTool key={film ? filmKey(film) : 'libre'} historyData={historyData} pendingFilm={film} /></div>;
   } else if (activeTool === 'reviews') {
-    content = <ReviewsHub historyData={historyData} ratingScale={ratingScale} pendingFilm={film} />;
+    content = <div className="lab-pad"><ReviewsHub historyData={historyData} ratingScale={ratingScale} pendingFilm={film} /></div>;
   } else if (activeTool === 'recap') {
     content = <div className="lab-pad"><RecapTool historyData={historyData} ratingScale={ratingScale} /></div>;
   } else if (activeTool === 'topdown') {
     content = <YearlyRankingTool historyData={historyData} ratingScale={ratingScale} />;
   } else {
     content = (
-    <main className="atelier">
-      <section className="atelier-hero" aria-busy={searching}>
-        <div className="atelier-easel">
-          <div className="atelier-print">
-            {poster
-              ? <img key={poster} src={poster} alt={`Affiche de ${film.titre}`} crossOrigin="anonymous" />
-              : <span>{searching ? 'Recherche de tes réservations…' : film ? 'Affiche indisponible' : 'Le margeur est libre'}</span>}
+      <main className="atelier">
+        <section className="atelier-hero" aria-busy={searching}>
+          <div className="atelier-easel">
+            <div className="atelier-print">
+              {poster
+                ? <img key={poster} src={poster} alt={`Affiche de ${film.titre}`} crossOrigin="anonymous" />
+                : <span>{searching ? 'Recherche de tes réservations…' : film ? 'Affiche indisponible' : 'Le margeur est libre'}</span>}
+            </div>
           </div>
-        </div>
 
-        {film && (
-          <div className="atelier-caption">
-            <h2>{film.titre}</h2>
-            <p>{[film.date, film.heure, film.salle].filter(Boolean).join(', ')}</p>
-            {sessions.length > 1 && (
-              <select aria-label="Changer de séance" value={filmKey(film)} onChange={(e) => setSelectedKey(e.target.value)}>
-                {sessions.map((s) => <option key={filmKey(s)} value={filmKey(s)}>{s.titre} ({s.date})</option>)}
-              </select>
-            )}
-          </div>
-        )}
+          {film && (
+            <div className="atelier-caption">
+              <h2>{film.titre}</h2>
+              <p>{[film.date, film.heure, film.salle].filter(Boolean).join(', ')}</p>
+              {sessions.length > 1 && (
+                <select aria-label="Changer de séance" value={filmKey(film)} onChange={(e) => setSelectedKey(e.target.value)}>
+                  {sessions.map((s) => <option key={filmKey(s)} value={filmKey(s)}>{s.titre} ({s.date})</option>)}
+                </select>
+              )}
+            </div>
+          )}
 
-        <button type="button" className="atelier-primary" disabled={searching} onClick={() => open('seance')}>
-          {film || searching ? 'Créer la story' : 'Choisir un film'}
-        </button>
-      </section>
+          <button type="button" className="atelier-primary" disabled={searching} onClick={() => open('seance')}>
+            {film || searching ? 'Créer la story' : 'Choisir un film'}
+          </button>
+        </section>
 
-      <section className="atelier-others" aria-labelledby="atelier-others-title">
-        <h2 id="atelier-others-title">Sur la planche contact</h2>
-        <ul className="atelier-strip">
-          {OTHER_TOOLS.map((tool, i) => (
-            <li key={tool.id}>
-              <button type="button" onClick={() => open(tool.id)}>
-                <span className="atelier-frame" aria-hidden="true">
-                  {thumbs.slice(i * 3, i * 3 + 3).map((f, n) => (
-                    <img key={n} src={posterUrl(f.affiche)} alt="" crossOrigin="anonymous" />
-                  ))}
-                </span>
-                <strong>{tool.name}</strong>
-                <small>{tool.detail}</small>
-              </button>
-            </li>
-          ))}
-        </ul>
-      </section>
-    </main>
+        <section className="atelier-others" aria-labelledby="atelier-others-title">
+          <h2 id="atelier-others-title">Sur la planche contact</h2>
+          <ul className="atelier-strip">
+            {OTHER_TOOLS.map((tool, i) => (
+              <li key={tool.id}>
+                <button type="button" onClick={() => open(tool.id)}>
+                  <span className="atelier-frame" aria-hidden="true">
+                    {thumbs.slice(i * 3, i * 3 + 3).map((f, n) => (
+                      <img key={n} src={posterUrl(f.affiche)} alt="" crossOrigin="anonymous" />
+                    ))}
+                  </span>
+                  <strong>{tool.name}</strong>
+                  <small>{tool.detail}</small>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      </main>
     );
   }
 
