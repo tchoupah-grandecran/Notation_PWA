@@ -38,7 +38,7 @@ const periodPhrase = (view, label) => {
   const clean = String(label).replace(' (en cours)', '');
   if (view === 'year') return `En ${clean}`;
   if (view === 'month') return `En ${clean.toLowerCase()}`;
-  return 'Depuis le début';
+  return 'Depuis toujours';
 };
 
 export function buildPortrait({ summary, scale, dashView, periodLabel, userName }) {
@@ -230,7 +230,7 @@ export async function renderAffiche({ portrait, hero, hidden, format, mode, pale
   /* Générique, ancré en bas */
   const credits = [
     ['seat', 'Fauteuil'], ['room', 'Salle'], ['genre', 'Genre'],
-    ['language', 'Version'], ['rating', 'Note moyenne'], ['duration', 'Durée moyenne'],
+    ['language', 'Langue'], ['rating', 'Note moyenne'], ['duration', 'Durée moyenne'],
   ].filter(([id]) => show(id) && portrait.values[id]);
   const rows = Math.ceil(credits.length / 3);
   const rowH = story ? 104 : 84;
