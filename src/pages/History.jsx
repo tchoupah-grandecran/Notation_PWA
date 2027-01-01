@@ -1144,6 +1144,7 @@ export function History({
   spreadsheetId,
   onPosterSaved,
   onTmdbResolved,
+  topSlot = null,
 }) {
   const posterInputRef = useRef(null);
   const posterFilmRef = useRef(null);
@@ -1446,10 +1447,11 @@ export function History({
         </div>
       )}
       {historyData.length === 0 && historyStatus === 'success' && !hasActiveCriteria && (
-        <div style={{ paddingTop: PAGE_PADDING_TOP }}>
+        <div style={{ paddingTop: topSlot ? 0 : PAGE_PADDING_TOP }}>
           <DataStateNotice kind="empty" title="Ton histoire cinéma commence ici" message="Les séances enregistrées apparaîtront dans cette timeline." />
         </div>
       )}
+      {topSlot && !hasActiveCriteria && <div style={{ paddingTop: PAGE_PADDING_TOP }}>{topSlot}</div>}
       {hasActiveCriteria && (
         <section
           aria-label="Résultats de recherche et filtres actifs"
@@ -1521,7 +1523,7 @@ export function History({
               key={month}
               style={{
                 position: 'relative',
-                paddingTop: isFirstMonth && !hasActiveCriteria
+                paddingTop: isFirstMonth && !hasActiveCriteria && !topSlot
                   ? PAGE_PADDING_TOP
                   : undefined,
               }}

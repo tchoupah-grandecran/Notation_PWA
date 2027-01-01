@@ -22,6 +22,7 @@ import { UI_LAYERS } from './uiLayers';
 import { LoadingScreen } from './components/LoadingScreen';
 import { prepareNextSplashFilm, clearSplashFilm } from './utils/splashFilm';
 import { useBootSequence } from './hooks/useBootSequence';
+import { PremiersPas, usePremiersPas } from './components/PremiersPas';
 
 const unwrapFilmSource = (film) => {
   let source = film;
@@ -49,6 +50,8 @@ const DEFAULT_TITLES = {
   community: '',
   profile:   'Profil',
 };
+
+const FORCE_ONBOARDING = new URLSearchParams(window.location.search).has('onboarding');
 
 /* ─── App ─────────────────────────────────────────────────────────── */
 function App() {
@@ -101,9 +104,11 @@ function App() {
     if (userToken && friendInviteCode) setActiveTab('community');
   }, [userToken, friendInviteCode]);
 
-  useEffect(() => {
-    if (isNewAccount && spreadsheetId) setShowOnboarding(true);
-  }, [isNewAccount, spreadsheetId]);
+useEffect(() => {
+  if (!spreadsheetId) return;
+  const seen = localStorage.getItem(`grandecran_onboarded_${spreadsheetId}`);
+  if (FORCE_ONBOARDING || (isNewAccount && !seen)) setShowOnboarding(true);
+}, [isNewAccount, spreadsheetId]);
 
   useEffect(() => {
     setSpreadsheetId(accountSpreadsheetId || '');
@@ -226,6 +231,29 @@ useEffect(() => { if (activeTab !== 'studio') lastTabRef.current = activeTab; },
     loadHistory,
     invalidate,
   } = useHistory(userToken, spreadsheetId);
+
+  const premiersPas = usePremiersPas(spreadsheetId);
+
+useEffect(() => {
+  if (activeTab === 'home' && premiersPas.data && !premiersPas.data.bilan) {
+    premiersPas.save({ ...premiersPas.data, bilan: true });
+  }
+}, [activeTab, premiersPas.data, premiersPas.save]);
+
+const finishOnboarding = (choices) => {
+  if (choices?.name && choices.name !== prefs.userName) prefs.updateUserName(choices.name);
+  if (choices?.scale) prefs.updateRatingScale(choices.scale);
+  localStorage.setItem(`grandecran_onboarded_${spreadsheetId}`, '1');
+  premiersPas.start();
+  const url = new URL(window.location.href);
+  url.searchParams.delete('onboarding');
+  window.history.replaceState(window.history.state, '', url);
+  setShowOnboarding(false);
+  if (activeTab !== 'community') setActiveTab('history');
+};
+
+const hasPricing = Boolean(prefs.pricing?.priceHistory?.length)
+  || Object.keys(prefs.pricing || {}).some((key) => /^\d{4}$/.test(key));
 
 useEffect(() => {
   if (!userToken || !spreadsheetId) return;
@@ -401,7 +429,12 @@ const renderPage = () => {
     >
       {!isStudioActive && <PaperGrain />}
       {showOnboarding && (
-        <Onboarding spreadsheetId={spreadsheetId} onClose={() => setShowOnboarding(false)} />
+        <Onboarding
+  userName={prefs.userName}
+  ratingScale={prefs.ratingScale}
+  canChangeScale={historyStatus === 'success' && historyData.length === 0}
+  onDone={finishOnboarding}
+/>
       )}
 
       <div
@@ -448,6 +481,17 @@ const renderPage = () => {
             scrollY={scrollY}
             onHeaderTitle={handleSetHeaderTitle}
             onHeaderRight={handleSetHeaderRight}
+            topSlot={historyStatus === 'success' && premiersPas.data ? (
+  <PremiersPas
+    data={premiersPas.data}
+    hasFilm={historyData.length > 0}
+    hasPricing={hasPricing}
+    onRate={() => films.length ? setShowNotation(true) : window.open('https://mail.google.com', '_blank', 'noopener')}
+    onBilan={() => handleTabChange('home')}
+    onPricing={() => handleTabChange('profile')}
+    onToggle={() => premiersPas.save({ ...premiersPas.data, folded: !premiersPas.data.folded })}
+  />
+) : null}
           />
         )}
         {activeTab === 'profile' && (
