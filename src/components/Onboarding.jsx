@@ -3,9 +3,9 @@ import { useEffect, useRef, useState } from 'react';
 const MAILS = [['Pathé', 'Confirmation de commande'], ['Ticketcine', 'Vos places pour…'], ['Cinéville', 'Confirmation']];
 const TITLES = ['Réserve ta place, on la retrouve.', 'Ton billet devient une fiche.', 'Prépare ton carnet.'];
 const TEXTS = [
-  'Grand Écran repère tes billets dans Gmail, et seulement là. Les autres messageries ne fonctionnent pas.',
-  'Après la séance, note-la. Le mail passe alors en lu.',
-  'Tu pourras tout changer dans ton Profil.',
+  'Grand Écran repère tes billets dans Gmail, et seulement là. Les autres messageries ne sont pas supportées.',
+  'Après la séance, Grand Écran te proposera de noter le film. Une fois fait, le mail passe alors en lu et est taggué "Noté" sur ta boite mail.',
+  'Tu pourras tout changer dans ton profil.',
 ];
 const muted = 'text-[var(--theme-text-secondary)]';
 const line = 'border-[var(--theme-border)]';
@@ -20,22 +20,49 @@ const Poster = () => (
   </svg>
 );
 
-const MailStep = () => (
-  <>
-    <ul className="film-ticket-cut bg-[var(--theme-surface)] px-5 pb-6 pt-2">
-      {MAILS.map(([from, subject]) => (
-        <li key={from} className={`flex justify-between gap-3 border-b py-3 text-[13px] ${line}`}>
-          <strong>{from}</strong><span className={muted}>{subject}</span>
-        </li>
-      ))}
-    </ul>
-    <p className="mt-6 text-[14px] leading-relaxed">
-      <strong>Envie d’essayer ?</strong><br />
-      <span className={muted}>Remets en non lu le mail d’une séance passée (moins de 6 mois, jamais noté).</span>
-    </p>
-    <a href="https://mail.google.com" target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center self-start text-[14px] text-[var(--theme-accent)] underline underline-offset-4">Ouvrir Gmail</a>
-  </>
-);
+const getMailHref = () => {
+  if (typeof navigator === "undefined") return "https://mail.google.com";
+  const ua = navigator.userAgent;
+
+  // Android : tentative d'intent vers l'app Gmail avec repli web
+  if (/Android/i.test(ua)) {
+    return "intent://mail.google.com/#Intent;scheme=https;package=com.google.android.gm;end";
+  }
+
+  return "https://mail.google.com";
+};
+
+const MailStep = () => {
+  const mailHref = getMailHref();
+
+  return (
+    <>
+      <ul className="film-ticket-cut bg-[var(--theme-surface)] px-5 pb-6 pt-2">
+        {MAILS.map(([from, subject]) => (
+          <li key={from} className={`flex justify-between gap-3 border-b py-3 text-[13px] ${line}`}>
+            <strong>{from}</strong>
+            <span className={muted}>{subject}</span>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-6 text-[14px] leading-relaxed">
+        <strong>Envie d’essayer ?</strong>
+        <br />
+        <span className={muted}>
+          Remets en non lu le mail d’une séance passée (moins de 6 mois, jamais noté).
+        </span>
+      </p>
+      <a
+        href={mailHref}
+        target="_blank"
+        rel="noreferrer"
+        className="inline-flex min-h-11 items-center self-start text-[14px] text-[var(--theme-accent)] underline underline-offset-4"
+      >
+        Ouvrir Gmail
+      </a>
+    </>
+  );
+};
 
 const NoteStep = () => (
   <>
