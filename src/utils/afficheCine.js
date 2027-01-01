@@ -81,7 +81,7 @@ export function buildPortrait({ summary, scale, dashView, periodLabel, userName 
   const vo = summary.voPercent;
   const values = {
     genre,
-    language: vo === null ? null : vo >= 50 ? `VO ${vo} %` : `VF ${100 - vo} %`,
+    language: vo === null ? null : vo >= 20 ? `VO ${vo} %` : `VF ${100 - vo} %`,
     room: room && (/^salle\b/i.test(room) ? room : `Salle ${room}`),
     seat: seat === 'Libre' ? 'Placement libre' : seat,
     rating: summary.averageRating === null ? null : `${summary.averageRating.toFixed(1).replace('.', ',')} / ${scale}`,
