@@ -167,7 +167,7 @@ function drawTicket(img, accent, content) {
   hole(TW, 35);
   const step = TW * 0.052;
   for (let x = 35 + step / 2; x < TW - 35 - step / 2; x += step) {
-    ctx.fillRect(x, POSTER_H - 12, step * 0.57, 24);
+    ctx.fillRect(x, POSTER_H - 6, step * 0.57, 12);
   }
   return canvas;
 }
