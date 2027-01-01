@@ -2,16 +2,28 @@
 
 .avis-select,
 .seance-panel textarea,
-.avis-field input[type='text'] {
+.lab-caption input[type='text'],
+.lab-note input[type='text'],
+.lab-phrase input[type='text'] {
   width: 100%;
   min-height: 44px;
-  padding: 10px 12px;
-  border: 1px solid #2c2b29;
-  border-radius: 2px;
-  background: #161615;
+  padding: 9px 10px;
+  border: 0;
+  border-bottom: 1px solid #353330;
+  border-radius: 0;
+  background: transparent;
   color: #f1efeb;
   font-size: 16px;
   box-sizing: border-box;
+}
+
+.avis-select:focus,
+.seance-panel textarea:focus,
+.lab-caption input:focus,
+.lab-note input:focus,
+.lab-phrase input:focus {
+  outline: none;
+  border-bottom-color: #f0eee9;
 }
 
 .avis-print {
@@ -47,125 +59,131 @@
   opacity: 1;
 }
 
-.avis-field {
+/* Négatif : planche-contact à filets secs */
+.lab-negatif {
+  display: flex;
+  flex-direction: column;
+}
+
+.lab-frame {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  width: 100%;
+  padding: 12px 0;
+  border-bottom: 1px solid #262523;
 }
 
-.avis-label-row {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
-  font-size: 13px;
-  color: #d8d4cc;
-}
-
-.avis-counter {
-  font-size: 12px;
-  opacity: 0.65;
-  font-variant-numeric: tabular-nums;
-}
-
-/* Négatif : cartes verticales pour garder la légende lisible sur mobile */
-.avis-negatif {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.avis-shot {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 10px 12px;
-  border: 1px solid #262523;
-  background: #131312;
-}
-
-.avis-shot-head {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.avis-shot-badge {
-  flex: 0 0 26px;
-  height: 26px;
-  display: grid;
-  place-items: center;
-  border: 1px solid #3c3a37;
-  border-radius: 2px;
-  font-size: 12px;
-  color: #f1efeb;
-}
-
-.avis-file {
+.lab-frame-pick,
+.lab-poster {
   position: relative;
-  flex: 1;
-  min-height: 40px;
   display: flex;
   align-items: center;
-  padding: 8px 12px;
-  border: 1px dashed #3c3a37;
-  border-radius: 2px;
-  background: #181817;
-  color: #f1efeb;
-  font-size: 14px;
+  gap: 12px;
   cursor: pointer;
-  box-sizing: border-box;
 }
 
-.avis-file input[type='file'] {
+.lab-frame-pick input[type='file'],
+.lab-poster input[type='file'] {
   position: absolute;
   inset: 0;
-  width: 100%;
-  height: 100%;
   opacity: 0;
   cursor: pointer;
 }
 
-.avis-poster-override {
-  padding-top: 4px;
-  border-top: 1px solid #262523;
+.lab-thumb {
+  flex: 0 0 44px;
+  width: 44px;
+  height: 54px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: #1a1917;
+  color: #8f8a82;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
+}
+
+.lab-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.lab-frame-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.lab-frame-title {
+  font-size: 14px;
+  color: #f1efeb;
+}
+
+.lab-frame-sub {
+  font-size: 12px;
+  color: #8f8a82;
+}
+
+.lab-caption,
+.lab-note,
+.lab-phrase,
+.lab-crayon {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.lab-caption-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: #8f8a82;
+  font-variant-numeric: tabular-nums;
+}
+
+.lab-poster {
+  padding-top: 14px;
 }
 
 /* Légende */
-.avis-legende {
+.lab-legende {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
 }
 
-.avis-legende-top {
+.lab-legende-head {
   display: flex;
   flex-direction: column;
   gap: 12px;
 }
 
 @media (min-width: 520px) {
-  .avis-legende-top {
+  .lab-legende-head {
     flex-direction: row;
     align-items: flex-end;
+    gap: 16px;
   }
-  .avis-note {
-    flex: 0 0 112px;
+  .lab-note {
+    flex: 0 0 92px;
   }
-  .avis-phrase {
+  .lab-phrase {
     flex: 1;
   }
 }
 
-.avis-tags-block {
+.lab-tags {
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
 
 /* Crayon */
-.avis-crayon textarea {
-  min-height: 148px;
+.lab-crayon textarea {
   resize: vertical;
+  min-height: 150px;
 }

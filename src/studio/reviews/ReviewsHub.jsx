@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { getMovieDetailsWithCast, searchTmdbCandidates } from '../../api';
 import { loadImage, loadPoster } from '../seance/storyBillet';
 import { renderCarousel } from './reviewCanvas';
@@ -46,11 +46,17 @@ function Editor({ film, scale }) {
   const [comment, setComment] = useState(film.commentaire || '');
   const [tags, setTags] = useState([]);
   const [images, setImages] = useState(() => Array.from({ length: 4 }, () => ({ img: null, caption: '' })));
+  const [thumbs, setThumbs] = useState(() => Array(4).fill(''));
+  const [customThumb, setCustomThumb] = useState('');
   const [movie, setMovie] = useState(null);
   const [posterImg, setPosterImg] = useState(null);
   const [custom, setCustom] = useState(null);
   const [output, setOutput] = useState(null);
   const [error, setError] = useState('');
+  const thumbsRef = useRef(thumbs);
+  const customThumbRef = useRef(customThumb);
+  thumbsRef.current = thumbs;
+  customThumbRef.current = customThumb;
 
   useEffect(() => {
     let cancelled = false;
@@ -106,15 +112,24 @@ function Editor({ film, scale }) {
 
   const urls = output?.urls;
   useEffect(() => () => urls?.forEach((url) => URL.revokeObjectURL(url)), [urls]);
+  useEffect(() => () => {
+    thumbsRef.current.forEach((u) => u && URL.revokeObjectURL(u));
+    if (customThumbRef.current) URL.revokeObjectURL(customThumbRef.current);
+  }, []);
 
-  const pick = (apply) => async (event) => {
+  const pick = (apply, onPreview) => async (event) => {
     const file = event.target.files?.[0];
     event.target.value = '';
     if (!file) return;
     const url = URL.createObjectURL(file);
     const img = await loadImage(url);
-    URL.revokeObjectURL(url);
-    if (img) apply(img); else setError('Image illisible. Essaie un JPG ou un PNG.');
+    if (!img) {
+      URL.revokeObjectURL(url);
+      setError('Image illisible. Essaie un JPG ou un PNG.');
+      return;
+    }
+    apply(img);
+    onPreview?.(url);
   };
   const patch = (index, change) => setImages((list) => list.map((item, i) => (i === index ? { ...item, ...change } : item)));
 
@@ -153,58 +168,84 @@ function Editor({ film, scale }) {
 
       <div className="seance-panel" role="tabpanel">
         {tool === 'negatif' && (
-          <div className="avis-negatif">
+          <div className="lab-negatif">
             {images.map((item, i) => (
-              <div className="avis-shot" key={i}>
-                <div className="avis-shot-head">
-                  <span className="avis-shot-badge">{item.img ? '✓' : i + 1}</span>
-                  <label className="avis-file">
-                    <span>{`Image ${i + 1} · Page ${i ? 2 : 1}`}</span>
-                    <input type="file" accept="image/*" onChange={pick((img) => patch(i, { img }))} />
-                  </label>
-                </div>
-                <label className="avis-field avis-caption">
-                  <span className="avis-label-row">
+              <div className="lab-frame" key={i}>
+                <label className="lab-frame-pick">
+                  <span className="lab-thumb" aria-hidden="true">
+                    {thumbs[i] ? <img src={thumbs[i]} alt="" /> : `0${i + 1}`}
+                  </span>
+                  <span className="lab-frame-meta">
+                    <span className="lab-frame-title">{`Vue ${i + 1}`}</span>
+                    <span className="lab-frame-sub">{`Page ${i ? 2 : 1}`}</span>
+                  </span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={pick(
+                      (img) => patch(i, { img }),
+                      (url) => setThumbs((prev) => {
+                        if (prev[i]) URL.revokeObjectURL(prev[i]);
+                        const next = [...prev];
+                        next[i] = url;
+                        return next;
+                      }),
+                    )}
+                  />
+                </label>
+                <label className="lab-caption">
+                  <span className="lab-caption-head">
                     <span>Légende</span>
-                    <span className="avis-counter">{`${item.caption.length}/24`}</span>
+                    <span>{`${item.caption.length}/24`}</span>
                   </span>
                   <input
                     type="text"
                     maxLength={24}
-                    placeholder="Légende courte…"
+                    placeholder="—"
                     value={item.caption}
                     onChange={(e) => patch(i, { caption: e.target.value })}
                   />
                 </label>
               </div>
             ))}
-            <div className="avis-poster-override">
-              <label className="avis-file avis-file--wide">
-                <span>{custom ? 'Autre affiche ✓ (remplacer)' : 'Autre affiche'}</span>
-                <input type="file" accept="image/*" onChange={pick(setCustom)} />
-              </label>
-            </div>
+            <label className="lab-poster">
+              <span className="lab-thumb" aria-hidden="true">
+                {customThumb ? <img src={customThumb} alt="" /> : 'AF'}
+              </span>
+              <span className="lab-frame-title">Autre affiche</span>
+              <input
+                type="file"
+                accept="image/*"
+                onChange={pick(
+                  setCustom,
+                  (url) => setCustomThumb((prev) => {
+                    if (prev) URL.revokeObjectURL(prev);
+                    return url;
+                  }),
+                )}
+              />
+            </label>
           </div>
         )}
         {tool === 'legende' && (
-          <div className="avis-legende">
-            <div className="avis-legende-top">
-              <label className="avis-field avis-note">
-                <span>{`Note sur ${scale}`}</span>
+          <div className="lab-legende">
+            <div className="lab-legende-head">
+              <label className="lab-note">
+                <span>{`Note / ${scale}`}</span>
                 <input type="text" inputMode="decimal" maxLength={4} value={note} onChange={(e) => setNote(e.target.value)} />
               </label>
-              <label className="avis-field avis-phrase">
-                <span className="avis-label-row">
+              <label className="lab-phrase">
+                <span className="lab-caption-head">
                   <span>Phrase du billet</span>
-                  <span className="avis-counter">{`${phrase.length}/70`}</span>
+                  <span>{`${phrase.length}/70`}</span>
                 </span>
                 <input type="text" maxLength={70} value={phrase} onChange={(e) => setPhrase(e.target.value)} />
               </label>
             </div>
-            <div className="avis-tags-block">
-              <div className="avis-label-row">
-                <span>Tags</span>
-                <span className="avis-counter">{`${tags.length}/3 max`}</span>
+            <div className="lab-tags">
+              <div className="lab-caption-head">
+                <span>Mentions</span>
+                <span>{`${tags.length}/3`}</span>
               </div>
               <div className="seance-chips">
                 {TAGS.map((tag) => (
@@ -224,20 +265,18 @@ function Editor({ film, scale }) {
           </div>
         )}
         {tool === 'crayon' && (
-          <div className="avis-crayon">
-            <label className="avis-field">
-              <span className="avis-label-row">
-                <span>Mon avis</span>
-                <span className="avis-counter">{`${comment.length}/400`}</span>
-              </span>
-              <textarea
-                rows={6}
-                maxLength={400}
-                value={comment}
-                onChange={(e) => setComment(e.target.value)}
-              />
-            </label>
-          </div>
+          <label className="lab-crayon">
+            <span className="lab-caption-head">
+              <span>Mon avis</span>
+              <span>{`${comment.length}/400`}</span>
+            </span>
+            <textarea
+              rows={6}
+              maxLength={400}
+              value={comment}
+              onChange={(e) => setComment(e.target.value)}
+            />
+          </label>
         )}
       </div>
 
