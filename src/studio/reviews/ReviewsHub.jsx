@@ -167,66 +167,63 @@ function Editor({ film, scale }) {
       </div>
 
       <div className="seance-panel" role="tabpanel">
-        {tool === 'negatif' && (
-          <div className="lab-negatif">
-            {images.map((item, i) => (
-              <div className="lab-frame" key={i}>
-                <label className="lab-frame-pick">
-                  <span className="lab-thumb" aria-hidden="true">
-                    {thumbs[i] ? <img src={thumbs[i]} alt="" /> : `0${i + 1}`}
-                  </span>
-                  <span className="lab-frame-meta">
-                    <span className="lab-frame-title">{`Vue ${i + 1}`}</span>
-                    <span className="lab-frame-sub">{`Page ${i ? 2 : 1}`}</span>
-                  </span>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={pick(
-                      (img) => patch(i, { img }),
-                      (url) => setThumbs((prev) => {
-                        if (prev[i]) URL.revokeObjectURL(prev[i]);
-                        const next = [...prev];
-                        next[i] = url;
-                        return next;
-                      }),
-                    )}
-                  />
-                </label>
-                <label className="lab-caption">
-                  <span className="lab-caption-head">
-                    <span>Légende</span>
-                    <span>{`${item.caption.length}/24`}</span>
-                  </span>
-                  <input
-                    type="text"
-                    maxLength={24}
-                    placeholder="—"
-                    value={item.caption}
-                    onChange={(e) => patch(i, { caption: e.target.value })}
-                  />
-                </label>
-              </div>
-            ))}
-            <label className="lab-poster">
-              <span className="lab-thumb" aria-hidden="true">
-                {customThumb ? <img src={customThumb} alt="" /> : 'AF'}
-              </span>
-              <span className="lab-frame-title">Autre affiche</span>
-              <input
-                type="file"
-                accept="image/*"
-                onChange={pick(
-                  setCustom,
-                  (url) => setCustomThumb((prev) => {
-                    if (prev) URL.revokeObjectURL(prev);
-                    return url;
-                  }),
-                )}
-              />
-            </label>
-          </div>
+{tool === 'negatif' && (
+  <div className="lab-negatif">
+    {images.map((item, i) => (
+      <div className="lab-frame lab-frame--row" key={i}>
+        <label className="lab-frame-pick" aria-label={`Image ${i + 1}, page ${i ? 2 : 1}`}>
+          <span className="lab-thumb" aria-hidden="true">
+            {thumbs[i] ? <img src={thumbs[i]} alt="" /> : '+'}
+          </span>
+          <span className="lab-frame-sub">{`V${i + 1} · P${i ? 2 : 1}`}</span>
+          <input
+            type="file"
+            accept="image/*"
+            onChange={pick(
+              (img) => patch(i, { img }),
+              (url) => setThumbs((prev) => {
+                if (prev[i]) URL.revokeObjectURL(prev[i]);
+                const next = [...prev];
+                next[i] = url;
+                return next;
+              }),
+            )}
+          />
+        </label>
+        <label className="lab-caption">
+          <span className="lab-caption-head">
+            <span>Légende</span>
+            <span>{`${item.caption.length}/24`}</span>
+          </span>
+          <input
+            type="text"
+            maxLength={24}
+            placeholder="—"
+            value={item.caption}
+            onChange={(e) => patch(i, { caption: e.target.value })}
+          />
+        </label>
+      </div>
+    ))}
+    <label className="lab-poster">
+      <span className="lab-thumb" aria-hidden="true">
+        {customThumb ? <img src={customThumb} alt="" /> : '+'}
+      </span>
+      <span className="lab-frame-title">Autre affiche</span>
+      <input
+        type="file"
+        accept="image/*"
+        onChange={pick(
+          setCustom,
+          (url) => setCustomThumb((prev) => {
+            if (prev) URL.revokeObjectURL(prev);
+            return url;
+          }),
         )}
+      />
+    </label>
+  </div>
+)}
         {tool === 'legende' && (
           <div className="lab-legende">
             <div className="lab-legende-head">
