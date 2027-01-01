@@ -433,18 +433,34 @@ const parseCinemaEmail = (html, plain, meta) => {
   return null;
 };
 
-const pickTmdbMovieCandidate = (results, title, year) => {
-  const normalize = (value) => String(value || '').trim().toLocaleLowerCase();
-  const wanted = normalize(title);
-  const requestedYear = String(year || '').match(/\b\d{4}\b/)?.[0] || '';
-  const yearMatches = requestedYear
-    ? results.filter((movie) => movie.release_date?.startsWith(requestedYear))
-    : results;
-  if (requestedYear && yearMatches.length === 0) return null;
-  const exact = yearMatches.filter((movie) => [movie.title, movie.original_title].some((candidate) => normalize(candidate) === wanted));
-  const pool = exact.length ? exact : yearMatches;
-  return [...pool].sort((a, b) => String(b.release_date || '').localeCompare(String(a.release_date || '')))[0] || null;
+const THREE_MONTHS = 92 * 24 * 60 * 60 * 1000;
+
+// L'année de séance sert de repère pour classer, jamais pour exclure.
+const sortTmdbResults = (results, title, annee) => {
+  const wanted = normalizeMovieTitle(title);
+  const year = Number(String(annee || '').match(/\b\d{4}\b/)?.[0]);
+  const reference = year ? Math.min(Date.now(), new Date(year, 11, 31).getTime()) : Date.now();
+
+  const rank = (movie) => {
+    const exact = [movie.title, movie.original_title].some((t) => normalizeMovieTitle(t) === wanted);
+    const time = Date.parse(movie.release_date);
+    const diff = time - reference;
+    // 0 : à ± 3 mois, 1 : plus ancien, 2 : bien plus tard, 3 : sans date
+    const tier = Number.isNaN(time) ? 3 : Math.abs(diff) <= THREE_MONTHS ? 0 : diff < 0 ? 1 : 2;
+    return { movie, exact, tier, distance: Number.isNaN(diff) ? 0 : Math.abs(diff) };
+  };
+
+  return results
+    .map(rank)
+    .sort((a, b) => Number(b.exact) - Number(a.exact)
+      || a.tier - b.tier
+      // Sans titre exact ni sortie proche, on garde l'ordre de pertinence TMDB
+      || (a.exact || a.tier === 0 ? a.distance - b.distance : 0))
+    .map((item) => item.movie);
 };
+
+const pickTmdbMovieCandidate = (results, title, annee) =>
+  sortTmdbResults(results, title, annee)[0] || null;
 
 // Récupération TMDB
 const getMovieDataFromTMDB = async (titre, annee) => {
@@ -453,9 +469,7 @@ const getMovieDataFromTMDB = async (titre, annee) => {
   if (!titre || !TMDB_API_KEY) return { ...emptyResult, tmdbLookupStatus: 'unavailable' };
 
   try {
-    const yearParam = String(annee || '').match(/\b\d{4}\b/)?.[0];
-    const yearFilter = yearParam ? `&year=${yearParam}` : '';
-    const res = await fetch(`https://api.themoviedb.org/3/search/movie?api_key=${TMDB_API_KEY}&query=${encodeURIComponent(titre)}&language=fr-FR${yearFilter}`);
+    const res = await fetch(`https://api.themoviedb.org/3/search/movie?api_key=${TMDB_API_KEY}&query=${encodeURIComponent(titre)}&language=fr-FR`);
     if (!res.ok) throw new Error(`TMDB ${res.status}`);
     const json = await res.json();
     const results = Array.isArray(json.results) ? json.results : [];
@@ -496,8 +510,6 @@ export const searchMovieByTitle = async (titre, annee) => {
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), 6000);
   try {
-    const yearParam = String(annee || '').match(/\b\d{4}\b/)?.[0];
-    const yearFilter = yearParam ? `&year=${yearParam}` : '';
     const res = await fetch(
       `https://api.themoviedb.org/3/search/movie?api_key=${key}&query=${encodeURIComponent(query)}&language=fr-FR${yearFilter}`,
       { signal: controller.signal }
@@ -543,16 +555,13 @@ export const searchTmdbCandidates = async (titre, annee) => {
   if (!key) throw new Error('La recherche TMDB est indisponible : clé API absente.');
 
   const yearParam = String(annee || '').match(/\b\d{4}\b/)?.[0];
-  const yearFilter = yearParam ? `&year=${yearParam}` : '';
   const res = await fetch(
-    `https://api.themoviedb.org/3/search/movie?api_key=${key}&query=${encodeURIComponent(query)}&language=fr-FR${yearFilter}`,
+    `https://api.themoviedb.org/3/search/movie?api_key=${key}&query=${encodeURIComponent(query)}&language=fr-FR`,
   );
   if (!res.ok) throw new Error(`TMDB ${res.status}`);
   const json = await res.json();
   const results = Array.isArray(json.results) ? json.results : [];
-  return results
-    .filter((movie) => !yearParam || movie.release_date?.startsWith(yearParam))
-    .sort((a, b) => String(b.release_date || '').localeCompare(String(a.release_date || '')))
+  return sortTmdbResults(results, query, annee)
     .slice(0, 12)
     .map((movie) => ({
       tmdbId: movie.id,
