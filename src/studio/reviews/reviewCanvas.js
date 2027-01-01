@@ -7,6 +7,8 @@ const INK = '#1b1917';
 const LIGHT = '#f1efeb';
 const PAPER = '#eeefe6';
 const RED = '#d24a32';
+const STRIP_TOP = 74;      // juste sous les crénelages du haut (20..53)
+const STRIP_H = H - 148;   // 1202px : s'arrête juste avant ceux du bas (1297..1330)
 const hand = (s) => `600 ${s}px Caveat, cursive`;
 
 function sheet() {
@@ -56,6 +58,17 @@ function tape(ctx, cx, cy, w, deg, text = '') {
   ctx.restore();
 }
 
+/* Vue planche-contact : droite, plein cadre, sans bordure ni ombre. */
+function frame(ctx, img, x, y, w, h) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(x, y, w, h);
+  ctx.clip();
+  cover(ctx, img, x, y, w, h);
+  ctx.restore();
+}
+
+/* Tirage papier (conservé pour le trombinoscope de la slide 3). */
 function photo(ctx, img, x, y, w, h, deg) {
   tilted(ctx, x, y, w, h, deg, () => {
     ctx.shadowColor = 'rgba(0,0,0,.55)';
@@ -100,6 +113,14 @@ function paragraph(ctx, text, x, y, w, h, size, color) {
 
 function ticketPage({ posterImg, ticket, images, note }) {
   const [canvas, ctx] = sheet();
+  const [side] = images;
+
+// Vue 1 intégrée en bande verticale plein cadre entre les crénelages
+  if (side?.img) {
+    frame(ctx, side.img, 760, STRIP_TOP, 280, STRIP_H);
+    if (side.caption) tape(ctx, 900, STRIP_TOP + 54, 260, 0, side.caption);
+  }
+
   const source = drawTicket(posterImg, accentOf(posterImg), ticket);
   const w = 707;
   const h = (w * source.height) / source.width;
@@ -111,12 +132,7 @@ function ticketPage({ posterImg, ticket, images, note }) {
     ctx.drawImage(source, 0, 0, w, h);
   });
   tape(ctx, 400, y - 6, 190, -4);
-  const [side] = images;
-  if (side?.img) {
-    photo(ctx, side.img, 733, 213, 313, 400, 4);
-    tape(ctx, 893, 213, 170, 5);
-    if (side.caption) tape(ctx, 890, 660, 330, -4, side.caption);
-  }
+
   if (note) {
     ctx.save();
     ctx.translate(895, 960);
@@ -136,21 +152,21 @@ function ticketPage({ posterImg, ticket, images, note }) {
   return canvas;
 }
 
-/* [x, y, largeur, hauteur, inclinaison] selon le nombre d'images. */
+/* [x, y, largeur, hauteur] selon le nombre d'images (droites, sans inclinaison). */
 const LAYOUTS = [
   [],
-  [[90, 100, 900, 780, -1.5]],
-  [[90, 90, 780, 400, -2], [210, 540, 780, 400, 2]],
-  [[53, 93, 467, 400, -2], [560, 93, 467, 400, 2], [133, 555, 813, 390, -1]],
+  [[53, STRIP_TOP, W - 106, 896]],
+  [[53, STRIP_TOP, W - 106, 438], [53, STRIP_TOP + 458, W - 106, 438]],
+  [[53, STRIP_TOP, 477, 438], [550, STRIP_TOP, 477, 438], [53, STRIP_TOP + 458, W - 106, 438]],
 ];
 
 function imagesPage({ images, comment }) {
   const [canvas, ctx] = sheet();
   const filled = images.slice(1).filter((item) => item.img);
   filled.forEach((item, i) => {
-    const [x, y, w, h, deg] = LAYOUTS[filled.length][i];
-    photo(ctx, item.img, x, y, w, h, deg);
-    if (item.caption) tape(ctx, x + w / 2 + (i === 2 ? 180 : 0), y + h, Math.min(w, 480), i % 2 ? 3 : -3, item.caption);
+    const [x, y, w, h] = LAYOUTS[filled.length][i];
+    frame(ctx, item.img, x, y, w, h);
+    if (item.caption) tape(ctx, x + w / 2, y + h - 38, Math.min(w - 24, 480), 0, item.caption);
   });
   const top = filled.length ? 1000 : 90;
   const height = H - 75 - top;
