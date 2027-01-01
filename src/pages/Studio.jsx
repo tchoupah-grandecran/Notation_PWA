@@ -14,7 +14,6 @@ const TITLES = {
   topdown: 'TOP / DOWN',
 };
 
-// Un nouvel outil = une ligne ici + son rendu plus bas.
 const OTHER_TOOLS = [
   { id: 'reviews', name: 'Review Film', detail: 'Ton avis et ta note en post' },
   { id: 'recap', name: 'Récap du mois', detail: 'Tes séances et tes temps forts' },
@@ -27,7 +26,6 @@ const posterUrl = (url) => {
   return `${base}?url=${encodeURIComponent(url)}`;
 };
 
-// Dates au format des e-mails : JJ/MM/AAAA et HH:MM.
 const sessionTime = (film) => {
   const [day, month, year] = String(film.date || '').split('/').map(Number);
   const [hours, minutes] = String(film.heure || '').split(/[:h]/).map(Number);
@@ -39,7 +37,6 @@ const filmKey = (film) => film.messageId || film.fingerprint || `${film.titre}-$
 export function Studio({ pendingFilm, pendingFilms, isScanning, activeTool, onSelectTool, onExit, historyData, ratingScale = 5 }) {
   const [selectedKey, setSelectedKey] = useState(null);
 
-  // Même liste que la notation. Par défaut : la prochaine séance, sinon la plus récente.
   const sessions = pendingFilms?.length ? pendingFilms : pendingFilm ? [pendingFilm] : [];
   const film = sessions.find((s) => filmKey(s) === selectedKey)
     || sessions.find((s) => sessionTime(s) >= Date.now())
@@ -48,7 +45,6 @@ export function Studio({ pendingFilm, pendingFilms, isScanning, activeTool, onSe
   const poster = posterUrl(film?.affiche);
   const thumbs = (historyData || []).filter((f) => f.affiche);
 
-  // Le retour du téléphone ramène à l'accueil de l'Atelier.
   useEffect(() => {
     const handleBack = () => onSelectTool(null);
     window.addEventListener('popstate', handleBack);
@@ -62,13 +58,13 @@ export function Studio({ pendingFilm, pendingFilms, isScanning, activeTool, onSe
   };
   const close = () => (window.history.state?.atelier ? window.history.back() : onSelectTool(null));
 
-  // Sortie directe vers l'onglet précédent, quel que soit l'écran.
   const exit = () => {
     if (window.history.state?.atelier) window.history.back();
     onExit();
   };
 
   const searching = isScanning && !film;
+  const timingMeta = [film?.date, film?.heure].filter(Boolean).join(' · ');
 
   let content;
   if (activeTool === 'seance') {
@@ -84,6 +80,13 @@ export function Studio({ pendingFilm, pendingFilms, isScanning, activeTool, onSe
       <main className="atelier">
         <section className="atelier-hero" aria-busy={searching}>
           <div className="atelier-easel">
+            {film && (timingMeta || film.salle) && (
+              <div className="atelier-margin-bar" aria-hidden="true">
+                <span>{timingMeta}</span>
+                <span>{film.salle || ''}</span>
+              </div>
+            )}
+
             <div className="atelier-print">
               {poster
                 ? <img key={poster} src={poster} alt={`Affiche de ${film.titre}`} crossOrigin="anonymous" />
@@ -94,7 +97,6 @@ export function Studio({ pendingFilm, pendingFilms, isScanning, activeTool, onSe
           {film && (
             <div className="atelier-caption">
               <h2>{film.titre}</h2>
-              <p>{[film.date, film.heure, film.salle].filter(Boolean).join(', ')}</p>
               {sessions.length > 1 && (
                 <select aria-label="Changer de séance" value={filmKey(film)} onChange={(e) => setSelectedKey(e.target.value)}>
                   {sessions.map((s) => <option key={filmKey(s)} value={filmKey(s)}>{s.titre} ({s.date})</option>)}
@@ -104,7 +106,7 @@ export function Studio({ pendingFilm, pendingFilms, isScanning, activeTool, onSe
           )}
 
           <button type="button" className="atelier-primary" disabled={searching} onClick={() => open('seance')}>
-            {film || searching ? 'Créer la story' : 'Choisir un film'}
+            {film || searching ? 'Tirer la story' : 'Charger un film'}
           </button>
         </section>
 

@@ -16,23 +16,42 @@
 .atelier select:focus-visible,
 .atelier-lock:focus-visible { outline: 2px solid var(--theme-accent, #e8b200); outline-offset: 2px; }
 
-.atelier-hero { display: grid; justify-items: center; gap: 14px; }
+.atelier-hero { display: grid; justify-items: center; gap: 16px; }
 
-/* Margeur : lumière de l'agrandisseur et repères de cadrage aux quatre coins */
+/* Margeur : lumière de l'agrandisseur, repères de cadrage et annotations de tirage */
 .atelier-easel {
   --mark: #77736b;
+  --print-w: calc(var(--print-h) * 2 / 3);
   display: grid;
-  place-items: center;
+  justify-items: center;
+  gap: 8px;
   width: 100%;
-  padding: 24px 0;
+  padding: 14px 0 24px;
   background: radial-gradient(ellipse 55% 60% at 50% 42%, rgba(255, 244, 224, 0.13), transparent 100%);
+}
+.atelier-margin-bar {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  width: var(--print-w);
+  color: var(--muted);
+  font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+.atelier-margin-bar span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .atelier-print {
   position: relative;
   display: grid;
   place-items: center;
   height: var(--print-h);
-  width: calc(var(--print-h) * 2 / 3);
+  width: var(--print-w);
   color: var(--muted);
   font-size: 14px;
   background: #121211;
@@ -60,25 +79,33 @@
   animation: develop 1.4s ease-out both;
 }
 .atelier-print span { padding: 16px; }
-/* L'image apparaît comme dans le bain de révélateur */
 @keyframes develop {
   from { opacity: 0; filter: sepia(1) contrast(0.6) brightness(1.5); }
   to { opacity: 1; filter: none; }
 }
 @media (prefers-reduced-motion: reduce) { .atelier-print img { animation: none; } }
 
-.atelier-caption { display: grid; justify-items: center; gap: 4px; width: 100%; min-width: 0; }
-.atelier-caption h2 { font-family: 'galinoy', serif; font-style: italic; font-size: 28px; line-height: 1.1; }
-.atelier-caption p { color: var(--muted); font-size: 14px; }
+.atelier-caption { display: grid; justify-items: center; gap: 8px; width: 100%; min-width: 0; }
+.atelier-caption h2 {
+  max-width: var(--print-h, 440px);
+  font-family: 'galinoy', serif;
+  font-style: italic;
+  font-size: 26px;
+  line-height: 1.08;
+  letter-spacing: 0.01em;
+}
 .atelier select {
   max-width: 100%;
-  min-height: 44px;
+  min-height: 38px;
   padding: 0 12px;
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: 2px;
   background: #161615;
-  color: var(--ink);
+  color: var(--muted);
+  font-size: 12px;
 }
+
+/* Étiquette Dymo vinyle blanc cassé / texte embouti noir */
 .atelier-primary {
   position: relative;
   display: inline-flex;
@@ -89,7 +116,6 @@
   padding: 6px 18px;
   border: none;
   border-radius: 0;
-  /* Ruban vinyle blanc cassé, très plat, avec un léger satiné horizontal */
   background:
     linear-gradient(
       180deg,
@@ -105,21 +131,17 @@
   font-weight: 700;
   letter-spacing: 0.24em;
   text-transform: uppercase;
-  /* Effet embouti : fin liseré clair en haut, légère ombre frappée en bas */
   text-shadow:
     0 -1px 0 rgba(255, 255, 255, 0.95),
     0 1px 0 rgba(0, 0, 0, 0.35),
     1px 1px 1px rgba(0, 0, 0, 0.18);
   transform: rotate(-1.5deg);
-  /* Ombre ultra-fine d'adhésif collé à plat (plus d'effet "3D épais") */
   box-shadow:
     0 2px 4px rgba(0, 0, 0, 0.55),
     inset 0 1px 0 rgba(255, 255, 255, 0.85),
     inset 0 -1px 0 rgba(0, 0, 0, 0.18);
   transition: transform 0.18s ease, box-shadow 0.18s ease, filter 0.18s ease;
 }
-
-/* Petit décollement discret au survol */
 .atelier-primary:hover:not(:disabled),
 .atelier-primary:focus-visible {
   transform: rotate(-0.5deg) translateY(-1px);
@@ -129,14 +151,12 @@
     inset 0 1px 0 rgba(255, 255, 255, 0.9),
     inset 0 -1px 0 rgba(0, 0, 0, 0.15);
 }
-
 .atelier-primary:active:not(:disabled) {
   transform: rotate(-1.5deg) translateY(0);
   box-shadow:
     0 1px 2px rgba(0, 0, 0, 0.6),
     inset 0 1px 0 rgba(255, 255, 255, 0.75);
 }
-
 .atelier-primary:disabled {
   opacity: 0.45;
   transform: rotate(-1.5deg);
