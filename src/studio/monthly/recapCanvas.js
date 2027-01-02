@@ -292,8 +292,8 @@ function autoPunchline(data) {
  * PAGES DU CARROUSEL
  * ─────────────────────────────────────────────────────────────────────────── */
 
-/* PAGE 1 — Sandwich organique : 2 vagues de billets agrandis (+50 %) autour
- * de la stat centrale entourée au stylo rouge (plus ancien dessous, plus récent dessus). */
+/* PAGE 1 — Sandwich organique : stat + cercle rouge dessinés sous les billets,
+ * qui mordent dans la marge gauche sans déborder à droite. */
 function coverPage(data, side) {
   const { monthLabel, stats, heroType, heroNote, filmsWithImg } = data;
   const [canvas, ctx] = notebook(side);
@@ -303,8 +303,9 @@ function coverPage(data, side) {
 
   const ordered = [...filmsWithImg.slice(0, 20)].reverse();
   const count = ordered.length;
-  const areaLeft = 158;
-  const areaRight = W - 52;
+  // Autorise la marge à gauche (hors perforations), tout en gardant une marge droite propre.
+  const areaLeft = side === 'left' ? 78 : 54;
+  const areaRight = side === 'right' ? W - 84 : W - 46;
   const areaW = areaRight - areaLeft;
   const paperCenterX = (MARGIN_X + W) / 2;
 
@@ -312,7 +313,6 @@ function coverPage(data, side) {
   const topItems = useSandwich ? ordered.slice(0, Math.ceil(count / 2)) : ordered;
   const botItems = useSandwich ? ordered.slice(Math.ceil(count / 2)) : [];
 
-  // +50 % par rapport aux dimensions précédentes, avec chevauchement assumé.
   const topTw = useSandwich
     ? (topItems.length <= 4 ? 292 : topItems.length <= 7 ? 245 : 215)
     : (count <= 3 ? 375 : 308);
@@ -321,10 +321,12 @@ function coverPage(data, side) {
   const botTw = botItems.length <= 4 ? 292 : botItems.length <= 7 ? 245 : 215;
   const botTh = Math.round(botTw * 1.26);
 
+  const tilts = [-6, 5, -4, 6, -3, 7, -5, 4, -2, 5];
+  const yWave = [-18, 12, -12, 18, -8, 14, -16, 8, -10, 10];
+
   const drawWaveRow = (items, yBase, tw, th, rowOffset, waveCycles, waveAmp) => {
     const n = items.length;
     if (!n) return;
-    // Chevauchement généreux pour absorber l'agrandissement sans sortir de la page.
     const maxStep = tw * 0.56;
     const stepX = n > 1 ? Math.min(maxStep, (areaW - tw * 0.72) / (n - 1)) : 0;
     const span = tw + stepX * (n - 1);
@@ -336,9 +338,9 @@ function coverPage(data, side) {
       const waveY = Math.sin((t * waveCycles + rowOffset * 0.17) * Math.PI * 2) * waveAmp;
       const jitterY = seededJitter(i * 3.1 + 1.7) * 26;
       const jitterX = seededJitter(i * 5.7 + 4.2) * 14;
-      const deg = seededJitter(i * 9.3 + 2.4) * 11;
+      const deg = tilts[i % tilts.length] * 0.4 + seededJitter(i * 9.3 + 2.4) * 7.5;
 
-      const x = startX + idx * stepX + jitterX;
+      const x = Math.max(areaLeft, Math.min(areaRight - tw, startX + idx * stepX + jitterX));
       const y = yBase + waveY + jitterY;
       const ticket = posterTicket(item.img, tw, th, item.film.titre);
       tilted(ctx, x, y, tw, th, deg, () => {
@@ -348,10 +350,10 @@ function coverPage(data, side) {
     });
   };
 
-  // Vague du haut (plus anciens, en dessous)
+  // 1. Vague du haut (plus anciens, en dessous)
   drawWaveRow(topItems, useSandwich ? 185 : 240, topTw, topTh, 0, useSandwich ? 1.35 : 1.15, 42);
 
-  // Stat centrale entourée au stylo rouge
+  // 2. Stat centrale + cercle rouge (sous la vague du bas)
   let label = '';
   let sub = '';
   if (heroType === 'films') {
@@ -396,13 +398,13 @@ function coverPage(data, side) {
     write(ctx, sub, paperCenterX, statY + 114, hand(46), { color: INK, align: 'center', max: areaW });
   }
 
-  // Vague du bas (plus récents, au-dessus de la pile)
+  // 3. Vague du bas (plus récents, au-dessus du cercle rouge)
   if (useSandwich && botItems.length > 0) {
     drawWaveRow(botItems, 832, botTw, botTh, topItems.length, 1.55, 46);
   }
 
-  fit(ctx, noteText, hand, 52, 34, areaW);
-  write(ctx, noteText, 167, base(15.4), ctx.font, { color: RED, max: areaW });
+  fit(ctx, noteText, hand, 52, 34, W - MARGIN_X - 64);
+  write(ctx, noteText, 167, base(15.4), ctx.font, { color: RED, max: W - MARGIN_X - 64 });
 
   write(ctx, 'GRANDÉCRAN_OFF · RÉCAP MENSUEL', 167, base(16.4), typed(24, 700), { color: 'rgba(27,25,23,.48)' });
   return canvas;
