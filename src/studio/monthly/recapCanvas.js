@@ -315,18 +315,16 @@ function coverPage(data, side) {
   const topItems = useSandwich ? ordered.slice(0, Math.ceil(count / 2)) : ordered;
   const botItems = useSandwich ? ordered.slice(Math.ceil(count / 2)) : [];
 
-  // Tailles larges conservées (+50 % vs version initiale)
-  const topTw = useSandwich
-    ? (topItems.length <= 4 ? 292 : topItems.length <= 7 ? 245 : 215)
+  // Taille strictement identique pour les 2 vagues (varie uniquement selon le volume).
+  const maxRowCount = useSandwich ? Math.max(topItems.length, botItems.length) : count;
+  const ticketW = useSandwich
+    ? (maxRowCount <= 4 ? 292 : maxRowCount <= 7 ? 245 : 215)
     : (count <= 3 ? 375 : 308);
-  const topTh = Math.round(topTw * 1.26);
-
-  const botTw = botItems.length <= 4 ? 292 : botItems.length <= 7 ? 245 : 215;
-  const botTh = Math.round(botTw * 1.26);
+  const ticketH = Math.round(ticketW * 1.26);
 
   const tilts = [-6, 5, -4, 6, -3, 7, -5, 4, -2, 5];
 
-  const drawWaveRow = (items, yBase, tw, th, rowOffset, waveCycles, waveAmp) => {
+  const drawWaveRow = (items, yBase, tw, th, rowOffset, waveCycles, waveAmp, maxBottomY = Infinity) => {
     const n = items.length;
     if (!n) return;
     const maxStep = tw * 0.56;
@@ -343,7 +341,8 @@ function coverPage(data, side) {
       const deg = tilts[i % tilts.length] * 0.4 + seededJitter(i * 9.3 + 2.4) * 7.5;
 
       const x = Math.max(areaLeft, Math.min(areaRight - tw, startX + idx * stepX + jitterX));
-      const y = yBase + waveY + jitterY;
+      const rawY = yBase + waveY + jitterY;
+      const y = Math.min(rawY, maxBottomY - th);
       const ticket = posterTicket(item.img, tw, th, item.film.titre);
       tilted(ctx, x, y, tw, th, deg, () => {
         shadow(ctx, 22, 11, 0.28);
@@ -366,7 +365,7 @@ function coverPage(data, side) {
     sub = 'dans le noir';
   }
 
-  const statLine = useSandwich ? 9 : 10;
+  const statLine = useSandwich ? 9 : (count <= 2 ? 13 : 12);
   const statY = base(statLine);
   const subY = base(statLine + 1);
   const statFont = serif(168);
@@ -393,11 +392,15 @@ function coverPage(data, side) {
   );
 
   // Calque 3 : vague du haut (plus anciens)
-  drawWaveRow(topItems, useSandwich ? 195 : 230, topTw, topTh, 0, useSandwich ? 1.35 : 1.15, 34);
+  drawWaveRow(topItems, useSandwich ? 195 : 230, ticketW, ticketH, 0, useSandwich ? 1.35 : 1.15, 34);
 
-  // Calque 4 : vague du bas (plus récents, au-dessus de l'ellipse et de la pile, +6 px max)
+  // Calque 4 : 2e vague (plus récents, au-dessus de l'ellipse et de la pile)
   if (useSandwich && botItems.length > 0) {
-    drawWaveRow(botItems, 831, botTw, botTh, topItems.length, 1.55, 36);
+    const base11Cap = base(11) * 1.02;
+    const botYBase = Math.min(831 + 6, base11Cap);
+    const band15to16 = base(16) - base(15);
+    const maxBottomY = base(15) + band15to16 * 0.6;
+    drawWaveRow(botItems, botYBase, ticketW, ticketH, topItems.length, 1.55, 36, maxBottomY);
   }
 
   // Phrase personnalisée posée sur la dernière ligne du carnet
