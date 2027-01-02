@@ -1,5 +1,5 @@
 /* Carrousel « carnet de collectionneur » 4:5 pour le récap mensuel. */
-import { accentOf, mix, sans, serif } from '../seance/storyBillet';
+import { mix, sans, serif } from '../seance/storyBillet';
 
 export const W = 1080;
 export const H = 1350;
@@ -152,17 +152,27 @@ function flow(ctx, text, widthOf, first, last) {
   return { rows: rows.filter(([, line]) => line <= last), fits };
 }
 
-/* Billet sans talon : affiche aux coins arrondis avec deux encoches latérales. */
+/* Billet sans talon : coins supérieurs arrondis, quarts de cercle coupés en bas
+ * et crénelage rectangulaire sur tout le bord inférieur. */
 function posterTicket(img, w, h, title = '') {
   const c = canvasOf(w, h);
   const ctx = c.getContext('2d');
-  const r = Math.max(10, Math.round(w * 0.08));
-  const notch = Math.max(8, Math.round(w * 0.075));
-  const ny = h * 0.52;
+  const rTop = Math.max(10, Math.round(w * 0.08));
+  const cornerCut = Math.max(16, Math.round(w * 0.14));
+  const toothH = Math.max(7, Math.round(h * 0.032));
+  const step = Math.max(14, (w - cornerCut * 2) / 7);
 
   ctx.save();
-  roundedRect(ctx, 0, 0, w, h, r);
+  ctx.beginPath();
+  ctx.moveTo(0, rTop);
+  ctx.arcTo(0, 0, rTop, 0, rTop);
+  ctx.lineTo(w - rTop, 0);
+  ctx.arcTo(w, 0, w, rTop, rTop);
+  ctx.lineTo(w, h);
+  ctx.lineTo(0, h);
+  ctx.closePath();
   ctx.clip();
+
   if (img) {
     cover(ctx, img, 0, 0, w, h);
   } else {
@@ -171,21 +181,36 @@ function posterTicket(img, w, h, title = '') {
     fit(ctx, title || 'Film', (s) => serif(s), 26, 14, w - 20);
     write(ctx, title || 'Film', w / 2, h / 2, ctx.font, { color: '#fff', align: 'center', max: w - 20 });
   }
-  // Léger liseré papier pour détacher les affiches claires
+
   ctx.strokeStyle = 'rgba(255,255,255,0.45)';
   ctx.lineWidth = 3;
-  roundedRect(ctx, 1.5, 1.5, w - 3, h - 3, r);
-  ctx.stroke();
+  ctx.strokeRect(1.5, 1.5, w - 3, h - 3);
   ctx.restore();
 
-  // Encoches latérales de billet (sans talon)
+  // Découpe talon : quarts de cercle dans les coins inférieurs + créneaux sur tout le bord bas.
   ctx.globalCompositeOperation = 'destination-out';
   ctx.fillStyle = '#000';
-  [0, w].forEach((x) => {
-    ctx.beginPath();
-    ctx.arc(x, ny, notch, 0, Math.PI * 2);
-    ctx.fill();
-  });
+
+  // Coin inférieur gauche : quart de cercle centré sur (0, h)
+  ctx.beginPath();
+  ctx.moveTo(0, h);
+  ctx.arc(0, h, cornerCut, -Math.PI / 2, 0);
+  ctx.closePath();
+  ctx.fill();
+
+  // Coin inférieur droit : quart de cercle centré sur (w, h)
+  ctx.beginPath();
+  ctx.moveTo(w, h);
+  ctx.arc(w, h, cornerCut, Math.PI, (Math.PI * 3) / 2);
+  ctx.closePath();
+  ctx.fill();
+
+  // Crénelage rectangulaire sur tout le bord inférieur
+  for (let x = cornerCut; x < w - cornerCut - 2; x += step) {
+    const tw = Math.min(step * 0.58, w - cornerCut - x);
+    ctx.fillRect(x, h - toothH, tw, toothH + 2);
+  }
+
   ctx.globalCompositeOperation = 'source-over';
   return c;
 }
@@ -235,68 +260,42 @@ function autoPunchline(data) {
  * PAGES DU CARROUSEL
  * ─────────────────────────────────────────────────────────────────────────── */
 
-/* PAGE 1 — Couverture avec éventail de billets (affiches sans talon) */
+/* PAGE 1 — Couverture avec billets empilés / superposés (sans scotch) */
 function coverPage(data, side) {
   const { monthLabel, stats, heroType, heroNote, filmsWithImg } = data;
   const [canvas, ctx] = notebook(side);
 
-  // En-tête éditorial
   write(ctx, 'MON CARNET CINÉ', 167, base(1.6), typed(30, 700), { color: RED });
   stamp(ctx, monthLabel.toUpperCase(), W - 330, 56, 5);
 
-  // Zone visuelle : affiches en billets sans talon
-  const shown = filmsWithImg.slice(0, 8);
+  const shown = filmsWithImg.slice(0, 10);
   if (shown.length > 0) {
     const count = shown.length;
-    const isSmall = count <= 3;
-    const tw = isSmall ? 240 : count <= 5 ? 198 : 168;
-    const th = Math.round(tw * 1.48);
+    const areaLeft = 166;
+    const areaRight = W - 76;
+    const areaW = areaRight - areaLeft;
+    const tw = count <= 2 ? 320 : count <= 5 ? 255 : 225;
+    const th = Math.round(tw * 1.44);
+    const stackY = 235;
 
-    // Positions calculées pour un éventail lisible qui reste dans le cadre
-    const positions = [];
-    if (count === 1) {
-      positions.push([W / 2 - tw / 2, 220, -2]);
-    } else if (count === 2) {
-      positions.push([230, 230, -5], [560, 240, 4]);
-    } else if (count === 3) {
-      positions.push([150, 250, -7], [420, 210, 1], [690, 255, 6]);
-    } else if (count <= 5) {
-      const startX = 150;
-      const step = (W - 150 - 70 - tw) / (count - 1);
-      for (let i = 0; i < count; i += 1) {
-        const y = 240 + (i % 2 ? 32 : -10);
-        const deg = (i - (count - 1) / 2) * 3.5;
-        positions.push([startX + i * step, y, deg]);
-      }
-    } else {
-      // 2 rangées légères pour 6 à 8 films
-      const topRow = Math.ceil(count / 2);
-      const botRow = count - topRow;
-      const drawRow = (n, yBase, offsetIdx) => {
-        const startX = 160;
-        const step = n > 1 ? (W - 160 - 80 - tw) / (n - 1) : 0;
-        for (let i = 0; i < n; i += 1) {
-          const deg = ((i + offsetIdx) % 2 ? 4 : -4);
-          positions.push([startX + i * step, yBase + (i % 2 ? 14 : 0), deg]);
-        }
-      };
-      drawRow(topRow, 200, 0);
-      drawRow(botRow, 390, 1);
-    }
+    // Chaque billet est décalé horizontalement et légèrement en hauteur pour rester visible.
+    const stepX = count > 1 ? Math.min(tw * 0.62, (areaW - tw) / (count - 1)) : 0;
+    const totalSpan = tw + stepX * (count - 1);
+    const startX = areaLeft + Math.max(0, (areaW - totalSpan) / 2);
+    const tilts = [-6, 4, -3, 7, -5, 2, -4, 6, -2, 5];
 
     shown.forEach((item, i) => {
-      const [x, y, deg] = positions[i];
+      const x = startX + i * stepX;
+      const y = stackY + ((i % 3) - 1) * 18;
+      const deg = tilts[i % tilts.length];
       const ticket = posterTicket(item.img, tw, th, item.film.titre);
       tilted(ctx, x, y, tw, th, deg, () => {
-        shadow(ctx, 20, 10, 0.28);
+        shadow(ctx, 22, 10, 0.3);
         ctx.drawImage(ticket, 0, 0);
       });
     });
-    // Un bout de scotch en haut du paquet central
-    tape(ctx, 540, 205, 160, -3);
   }
 
-  // Gros chiffre du mois (au choix : hours / films / vo)
   let big = '';
   let unit = '';
   let sub = '';
@@ -314,14 +313,13 @@ function coverPage(data, side) {
     sub = 'passées dans le noir (et sans scroller)';
   }
 
-  const numY = shown.length > 5 ? base(12) : base(11.3);
+  const numY = base(11.4);
   write(ctx, big, 167, numY, serif(230), { color: INK });
   ctx.font = serif(230);
   const bw = ctx.measureText(big).width;
   if (unit) write(ctx, unit, 167 + bw + 18, numY - 12, serif(88), { color: RED });
   write(ctx, sub, 167, numY + 62, sans(40, 400), { color: 'rgba(27,25,23,.72)' });
 
-  // Mot manuscrit (auto ou perso)
   const noteText = heroNote || autoPunchline(stats);
   fit(ctx, noteText, hand, 64, 38, W - 240);
   write(ctx, noteText, 167, base(14.7), ctx.font, { color: RED, max: W - 220 });
@@ -509,7 +507,6 @@ function profileActionPage(data, side) {
     tape(ctx, 822, 318, 140, -5);
   }
 
-  // Encadré débat pour les commentaires
   const question = debateQuestion || 'Quel film du mois tu aurais mis plus haut (ou plus bas) ?';
   write(ctx, 'À toi de jouer', 167, base(9.8), hand(84), { color: RED });
   ctx.font = sans(44, 600);
@@ -541,13 +538,9 @@ export async function renderRecapCarousel(data) {
     (side) => coverPage(data, side),
   ];
 
-  // Si >= 3 séances, on garde la planche complète des titres
   if ((stats.totalFilms || 0) >= 3) builders.push((side) => sessionsPage(data, side));
-  // Si >= 2 séances notées, on affiche la feuille de stats
   if ((stats.ratedSessionCount || 0) >= 2) builders.push((side) => statsSheetPage(data, side));
-  // Si >= 3 genres distincts, on affiche le podium genres/langues
   if (genreCount >= 3) builders.push((side) => genresPage(data, side));
-  // Si >= 2 films notés distincts, on affiche Top / Flop
   if (stats.bestMovie && stats.worstMovie && stats.bestMovie !== stats.worstMovie) {
     builders.push((side) => topFlopPage(data, side));
   }
