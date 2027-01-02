@@ -239,6 +239,10 @@ function wornPoster(img, w, h) {
 
 function sheetPage({ posterImg, ticket, synopsis, director, release, runtime, people }, side) {
   const [canvas, ctx] = notebook(side);
+  // Tout le bloc (feuille, scotchs, affiche) est ramené vers la gauche, hors des perforations.
+  ctx.translate(150, 100);
+  ctx.scale(0.947, 0.947);
+  ctx.translate(-158, -100);
   tilted(ctx, 158, 100, 865, 1116, 1.4, () => {
     ctx.scale(0.93, 0.93);
     shadow(ctx);
