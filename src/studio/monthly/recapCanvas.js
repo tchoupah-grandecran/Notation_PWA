@@ -344,7 +344,7 @@ function coverPage(data, side) {
     sub = 'séances ce mois-ci';
   } else if (heroType === 'vo') {
     big = stats.voPercentage == null ? '—' : `${stats.voPercentage}%`;
-    unit = stats.voPercentage == null ? '' : 'VO';
+    unit = stats.voPercentage == null ? '' : '';
     sub = 'en version originale';
   } else {
     big = `${Math.round((stats.totalDuration || 0) / 60)}h`;
