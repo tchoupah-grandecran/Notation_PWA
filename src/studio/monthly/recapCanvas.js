@@ -11,17 +11,18 @@ const PAPER = '#eeefe6';
 const MARGIN_X = 133;
 const FALLBACK = [74, 58, 48];
 
-const CAPUCINE_BORDEAUX = '#800020';
-const STICKER_WHITE = '#ffffff';
-const STICKER_EDGE = '#b4b3ac'; // filet de découpe (pas d'ombre : collé à plat)
-export const CAPUCINE_LOGO_URL = 'https://i.imgur.com/lg1bkrO.png';
+const CAPUCINE_BORDEAUX = '#7e1d1d';
+const STICKER_EDGE = '#bab8b0'; // filet de découpe (pas d'ombre : collé à plat)
+// Fleur seule (fond transparent), extraite de la maquette : aucun souci de CORS.
+export const CAPUCINE_LOGO_URL = 'data:image/png;base64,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';
 
 const hand = (s) => `600 ${s}px Caveat, cursive`;
 const typed = (s, w = 400) => `${w} ${s}px "Courier Prime", Courier, monospace`;
+const rounded = (s, w = 500) => `${w} ${s}px Outfit, Quicksand, sans-serif`;
 const pillTyped = (s, w = 800) => `${w} ${s}px Outfit, "Courier Prime", Courier, monospace`;
 const canvasOf = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
 
-/* Helper optionnel : charge le logo Capucines sans bloquer le rendu si CORS/Imgur échoue */
+/* Charge la fleur Capucines sans jamais bloquer le rendu. */
 export function loadCapucineLogo(url = CAPUCINE_LOGO_URL) {
   return new Promise((resolve) => {
     if (typeof Image === 'undefined') return resolve(null);
@@ -345,104 +346,200 @@ function drawVinylSheen(ctx, w, h, pad = 0) {
 }
 
 /* ───────────────────────────────────────────────────────────────────────────
- * STICKERS CAPUCINES (cut-out blanc à plat)
+ * STICKERS CAPUCINES (cut-out plastifié, collé à plat, pose imparfaite)
  * ─────────────────────────────────────────────────────────────────────────── */
-/* Découpe d'une union de formes : on trace tous les contours puis on remplit,
- * le blanc recouvre les traits intérieurs et seul le filet extérieur reste. */
-function cutout(ctx, shapes) {
-  ctx.strokeStyle = STICKER_EDGE;
-  ctx.fillStyle = STICKER_WHITE;
-  ctx.lineWidth = 2.4;
-  ctx.lineJoin = 'miter';
-  shapes.forEach((shape) => {
-    ctx.beginPath();
-    shape();
-    ctx.stroke();
-  });
-  shapes.forEach((shape) => {
-    ctx.beginPath();
-    shape();
-    ctx.fill();
-  });
-}
-
-/* Logo entier (sans déformation) dans un disque de rayon r. */
-function drawLogoInCircle(ctx, logoImg, cx, cy, r) {
-  if (!logoImg || !logoImg.complete || !(logoImg.naturalWidth > 0)) return;
-  const k = (r * 2) / Math.max(logoImg.naturalWidth, logoImg.naturalHeight);
-  const w = logoImg.naturalWidth * k;
-  const h = logoImg.naturalHeight * k;
-  ctx.save();
+/* Anneau bordeaux + fleur, sur pastille blanche. */
+function drawEmblem(ctx, cx, cy, discR, ringR, ringW, logo) {
+  ctx.fillStyle = '#fff';
   ctx.beginPath();
-  ctx.arc(cx, cy, r, 0, Math.PI * 2);
-  ctx.clip();
-  ctx.drawImage(logoImg, cx - w / 2, cy - h / 2, w, h);
-  ctx.restore();
+  ctx.arc(cx, cy, discR, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = CAPUCINE_BORDEAUX;
+  ctx.lineWidth = ringW;
+  ctx.beginPath();
+  ctx.arc(cx, cy, ringR, 0, Math.PI * 2);
+  ctx.stroke();
+  if (logo?.naturalWidth || logo?.width) {
+    const lw = logo.naturalWidth || logo.width;
+    const lh = logo.naturalHeight || logo.height;
+    const k = (ringR * 1.45) / Math.max(lw, lh);
+    ctx.drawImage(logo, cx - (lw * k) / 2, cy - (lh * k) / 2, lw * k, lh * k);
+  }
 }
 
-/* Texte centré en haut d'un arc, réparti sur `length` pixels. */
-function arcText(ctx, text, radius, length) {
+/* Glyphes centrés sur un arc supérieur (ordre : contour blanc puis encre). */
+function arcGlyphs(ctx, text, radius, start, end, draw) {
   const chars = Array.from(text);
   const widths = chars.map((c) => ctx.measureText(c).width);
-  const ratio = length / widths.reduce((a, b) => a + b, 0);
-  let angle = -Math.PI / 2 - length / radius / 2;
+  const ratio = (end - start) / widths.reduce((a, b) => a + b, 0);
+  let angle = start;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'alphabetic';
   chars.forEach((c, i) => {
-    const step = (widths[i] * ratio) / radius;
+    const step = widths[i] * ratio;
     ctx.save();
     ctx.rotate(angle + step / 2 + Math.PI / 2);
-    ctx.fillText(c, 0, -radius);
+    draw(c, 0, -radius);
     ctx.restore();
     angle += step;
   });
 }
 
-/* Sticker A : logo au centre, titre en arc, année sur languette. */
-function drawCapucinesSticker(ctx, cx, cy, k, logoImg, year) {
-  const rad = (deg) => (deg * Math.PI) / 180;
+/* Coin écorné : la calotte au-delà de la corde est rabattue vers l'intérieur. */
+function dogEar(ctx, cx, cy, r, angle, depth) {
+  const half = Math.acos((r - depth) / r);
+  const cap = () => {
+    ctx.beginPath();
+    ctx.arc(0, 0, r + 1.5, -half, half);
+    ctx.closePath();
+  };
   ctx.save();
   ctx.translate(cx, cy);
-  ctx.rotate(rad(-4));
-  cutout(ctx, [
-    () => {
-      ctx.arc(0, 0, 210 * k, rad(165), rad(375));
-      ctx.arc(0, 0, 154 * k, rad(375), rad(165), true);
-      ctx.closePath();
-    },
-    () => ctx.arc(0, 0, 158 * k, 0, Math.PI * 2),
-    () => ctx.rect(-74 * k, 130 * k, 148 * k, 72 * k),
-  ]);
-  ctx.fillStyle = CAPUCINE_BORDEAUX;
-  ctx.font = pillTyped(29 * k, 900);
-  arcText(ctx, 'CAPUCINES DU CINÉMA FRANÇAIS', 172 * k, 550 * k);
-  write(ctx, year, 0, 186 * k, pillTyped(36 * k, 900), {
-    color: CAPUCINE_BORDEAUX,
-    align: 'center',
-    max: 132 * k,
-  });
-  drawLogoInCircle(ctx, logoImg, 0, 0, 105 * k);
+  ctx.rotate(angle);
+  ctx.globalCompositeOperation = 'destination-out';
+  cap();
+  ctx.fill();
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.translate(2 * (r - depth), 0);
+  ctx.scale(-1, 1);
+  cap();
+  ctx.fillStyle = '#e4dfd2';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(27,25,23,.28)';
+  ctx.lineWidth = 1.2;
+  ctx.stroke();
   ctx.restore();
 }
 
-/* Sticker B : logo dans un rond + « capucines ». (x, cy) = bord gauche, centre vertical. */
-function drawCapucinesTag(ctx, x, cy, deg, logoImg) {
-  const k = 0.5;
-  const font = pillTyped(72 * k, 900);
+/* Assemble le sticker hors écran (filet, plastique, défaut) puis le colle.
+ * (x, y) = position sur la page du point (ax, ay) du sticker. */
+function pasteSticker(ctx, { x, y, w, h, ax, ay, scale, deg, seed, ear, draw }) {
+  const res = 2; // suréchantillonnage pour des bords nets
+  const pad = 6;
+  const art = canvasOf(Math.ceil((w + pad * 2) * res), Math.ceil((h + pad * 2) * res));
+  const a = art.getContext('2d');
+  a.scale(res, res);
+  a.translate(pad, pad);
+  draw(a);
+
+  const fault = seededJitter(seed * 13.1 + 7.9);
+  const misplaced = fault > 0.55;
+
+  // Plastification : voile froid + bande de reflet, uniquement sur le sticker.
+  a.globalCompositeOperation = 'source-atop';
+  const gloss = a.createLinearGradient(0, 0, w * 0.75, h * 1.1);
+  gloss.addColorStop(0, 'rgba(110,125,145,.10)');
+  gloss.addColorStop(0.34, 'rgba(255,255,255,0)');
+  gloss.addColorStop(0.47, 'rgba(255,255,255,.42)');
+  gloss.addColorStop(0.56, 'rgba(255,255,255,.04)');
+  gloss.addColorStop(1, 'rgba(110,125,145,.14)');
+  a.fillStyle = gloss;
+  a.fillRect(-pad, -pad, w + pad * 2, h + pad * 2);
+  if (fault < -0.15 && fault >= -0.55) { // léger pli
+    const px = w * (0.55 + seededJitter(seed * 2.3) * 0.2);
+    [['rgba(27,25,23,.16)', 0], ['rgba(255,255,255,.85)', 2.2]].forEach(([color, off]) => {
+      a.strokeStyle = color;
+      a.lineWidth = 2;
+      a.beginPath();
+      a.moveTo(px + off + h * 0.18, -pad);
+      a.lineTo(px + off - h * 0.18, h + pad);
+      a.stroke();
+    });
+  }
+  a.globalCompositeOperation = 'source-over';
+  if (fault < -0.55) dogEar(a, ear.cx, ear.cy, ear.r, ear.angle, ear.depth);
+
+  // Filet de découpe : silhouette grise décalée sous le sticker.
+  const edge = canvasOf(art.width, art.height);
+  const e = edge.getContext('2d');
+  e.drawImage(art, 0, 0);
+  e.globalCompositeOperation = 'source-in';
+  e.fillStyle = STICKER_EDGE;
+  e.fillRect(0, 0, edge.width, edge.height);
+
+  const jitter = misplaced ? 10 : 3;
+  const rot = deg + seededJitter(seed * 5.9 + 2.7) * (misplaced ? 10 : 3);
   ctx.save();
-  ctx.font = font;
-  const textW = ctx.measureText('capucines').width;
-  const w = 150 * k + textW + 24 * k;
-  ctx.translate(x + w / 2, cy);
-  ctx.rotate((deg * Math.PI) / 180);
-  ctx.translate(-w / 2, 0);
-  cutout(ctx, [
-    () => ctx.arc(70 * k, 0, 70 * k, 0, Math.PI * 2),
-    () => ctx.rect(120 * k, -50 * k, w - 120 * k, 100 * k),
-  ]);
-  drawLogoInCircle(ctx, logoImg, 70 * k, 0, 54 * k);
-  write(ctx, 'capucines', 150 * k, 20 * k, font, { color: CAPUCINE_BORDEAUX });
+  ctx.translate(
+    x + seededJitter(seed * 3.7 + 1.3) * jitter,
+    y + seededJitter(seed * 8.1 + 4.1) * jitter * 0.6,
+  );
+  ctx.rotate((rot * Math.PI) / 180);
+  ctx.scale(scale / res, scale / res);
+  const ox = -(ax + pad) * res;
+  const oy = -(ay + pad) * res;
+  for (let i = 0; i < 8; i += 1) {
+    const t = (i * Math.PI) / 4;
+    ctx.drawImage(edge, ox + Math.cos(t) * res * 1.1, oy + Math.sin(t) * res * 1.1);
+  }
+  ctx.drawImage(art, ox, oy);
   ctx.restore();
+}
+
+/* Sticker rond : (x, y) = centre de la fleur. */
+function drawCapucinesSticker(ctx, x, y, scale, logo, year, seed) {
+  const c = 138; // centre de l'emblème dans le repère de la maquette
+  pasteSticker(ctx, {
+    x, y, scale, seed, deg: -2,
+    w: c * 2, h: c * 2, ax: c, ay: c,
+    ear: { cx: c, cy: c, r: 110, angle: Math.PI / 4, depth: 13 },
+    draw: (a) => {
+      const title = 'capucines du cinéma français';
+      const start = (176 * Math.PI) / 180;
+      const end = (365 * Math.PI) / 180;
+      a.font = rounded(25);
+      a.font = rounded((25 * 105 * (end - start)) / a.measureText(title).width);
+      a.lineJoin = 'round';
+      a.lineCap = 'round';
+      a.strokeStyle = '#fff';
+      a.lineWidth = 22;
+      a.fillStyle = '#fff';
+      a.beginPath();
+      a.arc(c, c, 110, 0, Math.PI * 2);
+      a.fill();
+      a.save();
+      a.translate(c, c);
+      arcGlyphs(a, title, 105, start, end, (ch, px, py) => a.strokeText(ch, px, py));
+      a.restore();
+      const titleFont = a.font;
+      a.textAlign = 'center';
+      a.font = rounded(31);
+      a.strokeText(year, c, c + 122);
+      drawEmblem(a, c, c, 106, 93, 5, logo);
+      a.fillStyle = CAPUCINE_BORDEAUX;
+      a.font = titleFont;
+      a.save();
+      a.translate(c, c);
+      arcGlyphs(a, title, 105, start, end, (ch, px, py) => a.fillText(ch, px, py));
+      a.restore();
+      write(a, year, c, c + 122, rounded(31), { color: CAPUCINE_BORDEAUX, align: 'center' });
+    },
+  });
+}
+
+/* Sticker horizontal : (x, y) = bord gauche, centre vertical. */
+function drawCapucinesTag(ctx, x, y, scale, logo, seed) {
+  ctx.font = rounded(42);
+  const textW = ctx.measureText('capucine').width;
+  const w = 86 + textW + 12;
+  pasteSticker(ctx, {
+    x, y, scale, seed, deg: 1.5,
+    w, h: 78, ax: 0, ay: 39,
+    ear: { cx: 39, cy: 39, r: 39, angle: (-3 * Math.PI) / 4, depth: 7 },
+    draw: (a) => {
+      a.font = rounded(42);
+      a.textAlign = 'left';
+      a.lineJoin = 'round';
+      a.lineCap = 'round';
+      a.strokeStyle = '#fff';
+      a.lineWidth = 19;
+      a.strokeText('capucine', 86, 49);
+      a.fillStyle = '#fff';
+      a.fillRect(60, 23, textW + 26, 30);
+      drawEmblem(a, 39, 39, 39, 32, 2, logo);
+      write(a, 'capucine', 86, 49, rounded(42), { color: CAPUCINE_BORDEAUX });
+    },
+  });
 }
 
 /* ───────────────────────────────────────────────────────────────────────────
@@ -789,7 +886,8 @@ function statsPage(data, side) {
       tint: '#f8f5ee',
     });
     const year = monthLabel.match(/\d{4}/)?.[0] || '';
-    drawCapucinesSticker(ctx, 880, 1215, 0.6, capucinesLogo, year);
+    const seed = Array.from(monthLabel).reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
+    drawCapucinesSticker(ctx, 890, 1213, 0.9, capucinesLogo, year, seed);
   }
   return canvas;
 }
@@ -867,7 +965,7 @@ function drawFilmTagsOnPaper(ctx, x, y, film = {}, seedBase = 0, logoImg = null)
     cursorX += w + 28;
   }
   if (isCapucines) {
-    drawCapucinesTag(ctx, cursorX, y - 13, 2.8, logoImg);
+    drawCapucinesTag(ctx, cursorX, y - 13, 0.8, logoImg, seedBase + 2.7);
   }
 }
 
@@ -1116,6 +1214,7 @@ export async function renderRecapCarousel(data) {
     typed(30),
     typed(30, 700),
     pillTyped(18, 900),
+    rounded(42),
     galinoy(44),
     galinoy(46),
   ].map((font) => document.fonts.load(font))).catch(() => {});
