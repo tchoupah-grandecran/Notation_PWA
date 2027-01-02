@@ -123,7 +123,7 @@ function ticketPage({ posterImg, ticket, images, note, number }, side) {
     teeth.forEach(([x, top, width, height]) => ctx.rect(x - 1.5, top - 1.5, width + 3, height + 3));
     ctx.clip();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.drawImage(paper, 0, 0);
+    //ctx.drawImage(paper, 0, 0);
     ctx.restore();
     // Relief : un dégradé sous le bord haut seulement, sans contour.
     teeth.forEach(([x, top, width]) => {
