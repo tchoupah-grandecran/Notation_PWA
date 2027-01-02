@@ -3,9 +3,11 @@
   flex-direction: column;
   align-items: center;
   gap: 16px;
+  width: 100%;
   max-width: 560px;
   margin: 0 auto;
   padding: 8px 20px calc(env(safe-area-inset-bottom, 0px) + 32px);
+  box-sizing: border-box;
   color: #f1efeb;
   font-family: 'Outfit', sans-serif;
   color-scheme: dark;
