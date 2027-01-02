@@ -136,11 +136,18 @@ export function junctionPath() {
     path.moveTo(x + 35, POSTER_H);
     path.arc(x, POSTER_H, 35, 0, Math.PI * 2);
   });
-  const step = TW * 0.052;
-  for (let x = 35 + step / 2; x < TW - 35 - step / 2; x += step) {
-    path.rect(x, POSTER_H - 12, step * 0.57, 24);
-  }
+  junctionTeeth().forEach((tooth) => path.rect(...tooth));
   return path;
+}
+
+/* [x, y, largeur, hauteur] de chaque créneau rectangulaire. */
+export function junctionTeeth() {
+  const step = TW * 0.052;
+  const teeth = [];
+  for (let x = 35 + step / 2; x < TW - 35 - step / 2; x += step) {
+    teeth.push([x, POSTER_H - 12, step * 0.57, 24]);
+  }
+  return teeth;
 }
 
 export function drawTicket(img, accent, content) {

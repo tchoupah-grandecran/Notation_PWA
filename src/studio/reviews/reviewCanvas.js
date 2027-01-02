@@ -1,5 +1,5 @@
 /* Carrousel « carnet de collectionneur » en 4:5. */
-import { accentOf, drawTicket, fit, junctionPath, sans, serif } from '../seance/storyBillet';
+import { accentOf, drawTicket, fit, junctionTeeth, sans, serif } from '../seance/storyBillet';
 
 export const W = 1080;
 export const H = 1350;
@@ -99,20 +99,25 @@ function ticketPage({ posterImg, ticket, images, note, number }, side) {
     ctx.drawImage(source, 0, 0, w, h);
     ctx.shadowColor = 'transparent';
 
-    ctx.save();
+    // Créneaux : papier net, sans le voile de l'ombre. Les encoches latérales restent naturelles.
     ctx.scale(w / source.width, h / source.height);
-    const cuts = junctionPath();
-    ctx.clip(cuts);
+    const teeth = junctionTeeth();
     ctx.save();
+    ctx.beginPath();
+    // 1,5 px de débord : aucun liseré gris au bord de la découpe.
+    teeth.forEach(([x, top, width, height]) => ctx.rect(x - 1.5, top - 1.5, width + 3, height + 3));
+    ctx.clip();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.drawImage(paper, 0, 0);
     ctx.restore();
-    // Fine ombre portée par l'épaisseur du carton, au bord de chaque découpe.
-    shadow(ctx, 5, 4, 0.35);
-    ctx.strokeStyle = 'rgba(0,0,0,.28)';
-    ctx.lineWidth = 3;
-    ctx.stroke(cuts);
-    ctx.restore();
+    // Relief : un dégradé sous le bord haut seulement, sans contour.
+    teeth.forEach(([x, top, width]) => {
+      const shade = ctx.createLinearGradient(0, top, 0, top + 10);
+      shade.addColorStop(0, 'rgba(0,0,0,.2)');
+      shade.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = shade;
+      ctx.fillRect(x, top, width, 10);
+    });
   });
   tape(ctx, 426, y, 190, -4);
   if (images[0]?.img) {
