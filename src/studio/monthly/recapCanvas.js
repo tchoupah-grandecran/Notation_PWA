@@ -750,7 +750,8 @@ function statsPage(data, side) {
   } = data;
   const s = resolveStats(data);
   const [canvas, ctx] = notebook(side);
-  write(ctx, 'bilan du mois', 167, base(1), hand(52), { color: RED });
+  const galinoy = (sz) => `600 ${sz}px Galinoy, Caveat, cursive`;
+  write(ctx, 'bilan du mois', 167, base(1), galinoy(44), { color: RED });
 
   // Post-it : note moyenne
   const hasRating = s.avgRating != null;
