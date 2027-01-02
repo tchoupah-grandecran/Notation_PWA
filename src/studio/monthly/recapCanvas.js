@@ -723,45 +723,35 @@ function statsPage(data, side) {
 
   return canvas;
 }
-/* Helper : petits tampons / tags carnet (Coup de cœur, Capucines, VO) */
-function drawFilmTags(ctx, x, y, film = {}) {
+
+/* Helper : bloc billet + note + commentaire + tags */
+/* Tags écrits/tamponnés directement sur la feuille (sans carte) */
+function drawFilmTagsOnPaper(ctx, x, y, film = {}) {
   let cursorX = x;
   const isFavorite = Boolean(film.isFavorite || film.coupDeCoeur || film.favorite);
   const isCapucines = Boolean(film.isCapucines || film.capucines);
 
   if (isFavorite) {
-    const tagW = 190;
-    tilted(ctx, cursorX, y, tagW, 44, -4, () => {
-      ctx.fillStyle = RED;
-      ctx.fillRect(0, 0, tagW, 44);
-      write(ctx, '♥ COUP DE CŒUR', tagW / 2, 30, typed(19, 700), {
-        color: '#fbf8f0',
-        align: 'center',
-        max: tagW - 16,
-      });
-    });
-    cursorX += tagW + 18;
+    write(ctx, '♥ coup de cœur', cursorX, y, hand(32), { color: RED });
+    cursorX += 215;
   }
 
   if (isCapucines) {
-    const tagW = 175;
-    tilted(ctx, cursorX, y, tagW, 44, 3.5, () => {
-      ctx.fillStyle = '#fbf8f0';
-      ctx.strokeStyle = '#d99a2b';
-      ctx.lineWidth = 3;
-      ctx.fillRect(0, 0, tagW, 44);
-      ctx.strokeRect(1.5, 1.5, tagW - 3, 41);
-      write(ctx, 'CAPUCINES', tagW / 2, 30, typed(19, 700), {
-        color: '#8f4710',
-        align: 'center',
-        max: tagW - 16,
-      });
+    // Petit encadrement léger au crayon/feutre doré, sans fond opaque
+    ctx.save();
+    ctx.strokeStyle = 'rgba(184, 118, 28, 0.72)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(cursorX - 6, y - 28, 152, 38);
+    write(ctx, 'CAPUCINES', cursorX + 70, y, typed(18, 700), {
+      color: '#8f4710',
+      align: 'center',
     });
+    ctx.restore();
   }
 }
 
-/* Helper : bloc billet + note + commentaire + tags */
-function drawFilmEntry(ctx, item, { x, y, w, h, deg, compact }) {
+/* Billet posé + texte directement sur les lignes du carnet */
+function drawFilmEntry(ctx, item, { x, y, baseStart, deg, compact }) {
   const { img, film = {} } = item;
   const title = film.titre || film.title || 'Sans titre';
   const note = film.note ?? film.rating ?? null;
@@ -772,109 +762,98 @@ function drawFilmEntry(ctx, item, { x, y, w, h, deg, compact }) {
     film.vo ? 'VO' : null,
   ].filter(Boolean).join(' · ');
 
-  const ticketW = compact ? 225 : 290;
+  const ticketW = compact ? 228 : 285;
   const ticketH = Math.round(ticketW * 1.24);
 
-  // Fond léger façon fiche collée sur le carnet
-  tilted(ctx, x, y, w, h, deg, () => {
-    shadow(ctx, 14, 8, 0.16);
-    ctx.fillStyle = 'rgba(251, 248, 240, 0.92)';
-    ctx.fillRect(0, 0, w, h);
-    ctx.shadowColor = 'transparent';
-    ctx.strokeStyle = 'rgba(27, 25, 23, 0.12)';
-    ctx.lineWidth = 1.5;
-    ctx.strokeRect(0, 0, w, h);
-
-    // Billet / affiche
-    const ticket = posterTicket(img, ticketW, ticketH, title);
-    ctx.save();
-    ctx.translate(26, (h - ticketH) / 2);
-    ctx.rotate(-1.8 * Math.PI / 180);
+  // 1. Billet posé directement sur le papier (avec ombre + scotch)
+  const ticket = posterTicket(img, ticketW, ticketH, title);
+  tilted(ctx, x, y, ticketW, ticketH, deg, () => {
+    shadow(ctx, 18, 11, 0.26);
     ctx.drawImage(ticket, 0, 0);
-    ctx.restore();
+    ctx.shadowColor = 'transparent';
+  });
+  tape(ctx, x + ticketW * 0.35, y - 14, 108, deg - 2);
 
-    // Colonne éditoriale à droite du billet
-    const textX = ticketW + 58;
-    const textMaxW = w - textX - 28;
+  // 2. Colonne texte posée directement sur les lignes du carnet
+  const textX = x + ticketW + 46;
+  const rightLimit = W - 56;
+  const textMaxW = rightLimit - textX;
+  const hasTags = Boolean(
+    film.isFavorite || film.coupDeCoeur || film.favorite || film.isCapucines || film.capucines
+  );
 
-    // Tags au-dessus du titre
-    drawFilmTags(ctx, textX, 24, film);
+  let line = baseStart;
 
-    const titleY = (film.isFavorite || film.isCapucines || film.coupDeCoeur || film.capucines) ? 104 : 62;
-    fit(ctx, title, serif, compact ? 40 : 48, 28, textMaxW);
-    write(ctx, title, textX, titleY, ctx.font, { color: INK, max: textMaxW });
+  if (hasTags) {
+    drawFilmTagsOnPaper(ctx, textX, base(line), film);
+    line += 1;
+  }
 
-    if (meta) {
-      write(ctx, meta.toUpperCase(), textX, titleY + 38, typed(18, 700), {
-        color: 'rgba(27,25,23,0.6)',
+  // Titre
+  fit(ctx, title, serif, compact ? 42 : 50, 28, textMaxW - 125);
+  write(ctx, title, textX, base(line), ctx.font, { color: INK, max: textMaxW - 125 });
+
+  // Note entourée à main levée, alignée avec le titre
+  if (note != null && note !== '') {
+    const noteLabel = typeof note === 'number' ? `${note}/5` : String(note);
+    const cx = rightLimit - 56;
+    const cy = base(line) - 18;
+    penCircle(ctx, cx, cy, 58, 34, -4);
+    write(ctx, noteLabel, cx, base(line) - 4, hand(34), { color: RED, align: 'center' });
+  }
+
+  line += 1;
+
+  // Métadonnées discrètes sur la ligne suivante
+  if (meta) {
+    write(ctx, meta.toUpperCase(), textX, base(line), typed(18, 700), {
+      color: 'rgba(27,25,23,0.58)',
+      max: textMaxW,
+    });
+    line += 1;
+  }
+
+  // Commentaire posé ligne par ligne sur les interlignes
+  if (comment) {
+    const maxLines = compact ? 3 : 6;
+    const words = comment.split(/\s+/);
+    const lines = [];
+    let current = '';
+
+    ctx.font = hand(compact ? 34 : 38);
+    for (const word of words) {
+      const candidate = current ? `${current} ${word}` : word;
+      if (ctx.measureText(candidate).width <= textMaxW) {
+        current = candidate;
+      } else {
+        lines.push(current);
+        current = word;
+        if (lines.length >= maxLines) break;
+      }
+    }
+    if (current && lines.length < maxLines) lines.push(current);
+    if (lines.length === maxLines && words.length > 0 && current !== words[words.length - 1]) {
+      lines[maxLines - 1] = `${lines[maxLines - 1].replace(/[.,…]*$/, '')}…`;
+    }
+
+    lines.forEach((txt, idx) => {
+      write(ctx, txt, textX, base(line + idx), hand(compact ? 34 : 38), {
+        color: INK,
         max: textMaxW,
       });
-    }
-
-    // Note entourée au stylo rouge
-    if (note != null && note !== '') {
-      const noteLabel = typeof note === 'number' ? `${note}/5` : String(note);
-      const badgeX = w - 92;
-      const badgeY = titleY + 12;
-      ctx.save();
-      ctx.strokeStyle = RED;
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.ellipse(badgeX, badgeY, 56, 36, -0.1, 0.1, Math.PI * 2.05);
-      ctx.stroke();
-      write(ctx, noteLabel, badgeX, badgeY + 12, hand(38), {
-        color: RED,
-        align: 'center',
-      });
-      ctx.restore();
-    }
-
-    // Commentaire manuscrit (tronqué proprement selon la place)
-    if (comment) {
-      const quoteY = meta ? titleY + 86 : titleY + 58;
-      const maxLines = compact ? 4 : 7;
-      const lineH = compact ? 38 : 42;
-      const words = comment.split(/\s+/);
-      const lines = [];
-      let current = '';
-
-      ctx.font = hand(compact ? 32 : 36);
-      for (const word of words) {
-        const candidate = current ? `${current} ${word}` : word;
-        if (ctx.measureText(candidate).width <= textMaxW) {
-          current = candidate;
-        } else {
-          lines.push(current);
-          current = word;
-          if (lines.length >= maxLines) break;
-        }
-      }
-      if (current && lines.length < maxLines) lines.push(current);
-      if (lines.length === maxLines && words.length > 0 && current !== words[words.length - 1]) {
-        lines[maxLines - 1] = `${lines[maxLines - 1].replace(/[.,…]*$/, '')}…`;
-      }
-
-      lines.forEach((line, i) => {
-        write(ctx, line, textX, quoteY + i * lineH, hand(compact ? 32 : 36), {
-          color: INK,
-          max: textMaxW,
-        });
-      });
-    }
-  });
-
-  // Scotch en haut du bloc
-  tape(ctx, x + w * 0.45, y - 14, 110, deg * 0.5 - 3);
+    });
+  }
 }
 
-/* PAGE(S) CARNET — 1 à 2 billets par page selon le nombre de séances */
+/* PAGE(S) CARNET — 1 à 2 billets posés libres sur les lignes */
 function filmEntriesPage(entries, pageIndex, totalPages, side) {
   const [canvas, ctx] = notebook(side);
   const galinoy = (s) => `600 ${s}px Galinoy, Caveat, cursive`;
+  const leftX = side === 'left' ? 115 : 95;
 
   write(ctx, 'les séances du mois', 167, base(1), galinoy(44), { color: RED });
   if (totalPages > 1) {
-    write(ctx, `${pageIndex + 1}/${totalPages}`, W - 130, base(1), typed(24, 700), {
+    write(ctx, `${pageIndex + 1}/${totalPages}`, W - 56, base(1), typed(24, 700), {
       color: 'rgba(27,25,23,0.55)',
       align: 'right',
     });
@@ -882,28 +861,25 @@ function filmEntriesPage(entries, pageIndex, totalPages, side) {
 
   if (entries.length === 1) {
     drawFilmEntry(ctx, entries[0], {
-      x: 135,
-      y: 230,
-      w: W - 210,
-      h: 760,
-      deg: -1.1,
+      x: leftX,
+      y: base(3.2),
+      baseStart: 4,
+      deg: -2.2,
       compact: false,
     });
   } else {
     drawFilmEntry(ctx, entries[0], {
-      x: 135,
-      y: 175,
-      w: W - 215,
-      h: 495,
-      deg: -1.4,
+      x: leftX,
+      y: base(2.6),
+      baseStart: 3,
+      deg: -2.6,
       compact: true,
     });
     drawFilmEntry(ctx, entries[1], {
-      x: 155,
-      y: 735,
-      w: W - 215,
-      h: 495,
-      deg: 1.2,
+      x: leftX + 12,
+      y: base(9.6),
+      baseStart: 10,
+      deg: 2.1,
       compact: true,
     });
   }
