@@ -19,16 +19,21 @@ const typed = (s, w = 400) => `${w} ${s}px "Courier Prime", Courier, monospace`;
 const pillTyped = (s, w = 800) => `${w} ${s}px Outfit, "Courier Prime", Courier, monospace`;
 const canvasOf = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
 
-/* Helper optionnel : charge le logo Capucines sans bloquer le rendu si CORS/Imgur échoue */
+let capucineLogoPromise = null;
+
 export function loadCapucineLogo(url = CAPUCINE_LOGO_URL) {
-  return new Promise((resolve) => {
-    if (typeof Image === 'undefined') return resolve(null);
+  if (typeof Image === 'undefined') return Promise.resolve(null);
+  if (capucineLogoPromise) return capucineLogoPromise;
+
+  capucineLogoPromise = new Promise((resolve) => {
     const img = new Image();
     img.crossOrigin = 'anonymous';
     img.onload = () => resolve(img);
     img.onerror = () => resolve(null);
     img.src = url;
   });
+
+  return capucineLogoPromise;
 }
 
 function drawFittedLogo(ctx, img, maxDiameter) {
