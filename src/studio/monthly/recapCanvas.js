@@ -652,63 +652,6 @@ function drawStatReceipt(ctx, x, y, w, h, deg, { label, value, sub, note, tint =
   tape(ctx, x + w / 2 - 42, y - 14, 84, deg * 0.6 - 2);
 }
 
-/* Médaillon rond Capucines (page bilan) — bordeaux #800020, collé à plat */
-function drawCapucinesSticker(ctx, cx, cy, r, logoImg) {
-  ctx.save();
-  ctx.translate(cx, cy);
-  ctx.rotate(-4 * (Math.PI / 180));
-
-  // Bordure die-cut blanche/crème (sans ombre)
-  ctx.beginPath();
-  ctx.arc(0, 0, r + 6, 0, Math.PI * 2);
-  ctx.fillStyle = '#fbf8f0';
-  ctx.fill();
-
-  ctx.save();
-  ctx.beginPath();
-  ctx.arc(0, 0, r, 0, Math.PI * 2);
-  ctx.fillStyle = '#ffffff';
-  ctx.fill();
-  ctx.lineWidth = 4;
-  ctx.strokeStyle = CAPUCINE_BORDEAUX;
-  ctx.stroke();
-  ctx.clip();
-
-  if (logoImg && logoImg.complete && logoImg.naturalWidth > 0) {
-    ctx.drawImage(logoImg, -r * 0.52, -r * 0.72, r * 1.04, r * 0.78);
-    write(ctx, 'CAPUCINES', 0, r * 0.44, pillTyped(18, 900), {
-      color: CAPUCINE_BORDEAUX,
-      align: 'center',
-      max: r * 1.65,
-    });
-  } else {
-    write(ctx, 'LES CAPUCINES', 0, -16, pillTyped(14, 900), {
-      color: CAPUCINE_BORDEAUX,
-      align: 'center',
-      max: r * 1.65,
-    });
-    write(ctx, '✦', 0, 12, serif(26), {
-      color: CAPUCINE_BORDEAUX,
-      align: 'center',
-    });
-    write(ctx, 'DU CINÉMA', 0, 36, pillTyped(13, 900), {
-      color: CAPUCINE_BORDEAUX,
-      align: 'center',
-      max: r * 1.65,
-    });
-  }
-
-  drawVinylSheen(ctx, r * 2, r * 2, r);
-  ctx.restore();
-
-  ctx.beginPath();
-  ctx.arc(0, 0, r + 6, 0, Math.PI * 2);
-  ctx.strokeStyle = 'rgba(27, 25, 23, 0.16)';
-  ctx.lineWidth = 1.2;
-  ctx.stroke();
-  ctx.restore();
-}
-
 function statsPage(data, side) {
   const {
     stats,
