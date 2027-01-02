@@ -456,52 +456,317 @@ function sessionsPage(data, side) {
   return canvas;
 }
 
-/* PAGE 3 — Feuille de stats (sans salle, ni siège, ni prix) */
-function statsSheetPage(data, side) {
-  const { stats, scale, monthLabel } = data;
-  const [canvas, ctx] = notebook(side);
+/* Helper : mini-reçu / ticket papier déchiré légèrement incliné avec scotch */
+function drawStatReceipt(ctx, x, y, w, h, deg, { label, value, sub, note, tint = '#f7f4ec' }) {
+  tilted(ctx, x, y, w, h, deg, () => {
+    // Ombre douce
+    shadow(ctx, 14, 8, 0.22);
+    ctx.fillStyle = tint;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(w, 0);
+    ctx.lineTo(w, h - 7);
+    // Bas légèrement déchiré façon reçu
+    const steps = 14;
+    for (let i = steps; i >= 0; i--) {
+      const px = (w / steps) * i;
+      const py = h - (i % 2 === 0 ? 7 : 0);
+      ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fill();
 
-  tilted(ctx, 152, 110, 848, 1110, 1.1, () => {
-    shadow(ctx, 26, 14, 0.25);
-    ctx.fillStyle = '#f3e9c9';
-    ctx.fillRect(0, 0, 848, 1110);
+    // Reset ombre
     ctx.shadowColor = 'transparent';
+    ctx.shadowBlur = 0;
+    ctx.shadowOffsetX = 0;
+    ctx.shadowOffsetY = 0;
 
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 4;
-    ctx.strokeRect(46, 46, 756, 84);
-    write(ctx, 'FEUILLE DE STATS', 424, 102, typed(46, 700), { align: 'center' });
-    write(ctx, monthLabel.toUpperCase(), 424, 178, typed(28, 700), { align: 'center', color: 'rgba(27,25,23,.55)' });
+    // Bordure papier très subtile
+    ctx.strokeStyle = 'rgba(27,25,23,0.08)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
 
-    const avg = stats.averageRating != null ? stats.averageRating.toFixed(1).replace('.', ',') : '—';
-    const h = Math.floor((stats.averageDuration || 0) / 60);
-    const m = String((stats.averageDuration || 0) % 60).padStart(2, '0');
-    const rows = [
-      ['SÉANCES', String(stats.totalFilms || 0)],
-      ['FILMS UNIQUES', String(stats.uniqueFilmCount || 0)],
-      ['NOTE MOYENNE', `${avg} / ${scale}`],
-      [`NOTES ≥ ${Math.round(scale * 0.8)}`, String(stats.highStarCount || 0)],
-      ['DURÉE MOYENNE', `${h} h ${m}`],
-      ['PART EN VO', stats.voPercentage == null ? '—' : `${stats.voPercentage} %`],
-    ];
-
-    ctx.lineWidth = 2;
-    rows.forEach(([label, value], i) => {
-      const y = 216 + i * 96;
-      ctx.strokeRect(46, y, 756, 96);
-      ctx.strokeRect(46, y, 360, 96);
-      write(ctx, label, 68, y + 58, typed(30, 700));
-      write(ctx, value, 434, y + 60, serif(54), { color: i === 2 ? RED : INK, max: 340 });
+    // Label en haut
+    write(ctx, label.toUpperCase(), w / 2, 34, typed(19, 700), {
+      color: 'rgba(27,25,23,0.68)',
+      align: 'center',
+      max: w - 26,
     });
 
-    const footerNote = stats.capucinesCount > 0
-      ? `${stats.capucinesCount} film${stats.capucinesCount > 1 ? 's' : ''} en compétition aux Capucines`
-      : 'Zéro info salle / prix : juste le cinéma.';
-    write(ctx, footerNote, 424, 900, hand(52), { color: RED, align: 'center', max: 720 });
+    // Valeur principale
+    fit(ctx, value, serif, 56, 30, w - 28);
+    write(ctx, value, w / 2, h * 0.56, ctx.font, {
+      color: INK,
+      align: 'center',
+      max: w - 28,
+    });
+
+    // Sous-texte
+    if (sub) {
+      write(ctx, sub, w / 2, h * 0.75, typed(17, 600), {
+        color: 'rgba(27,25,23,0.65)',
+        align: 'center',
+        max: w - 26,
+      });
+    }
+
+    // Annotation manuscrite rouge
+    if (note) {
+      write(ctx, note, w / 2, h - 22, hand(25), {
+        color: RED,
+        align: 'center',
+        max: w - 24,
+      });
+    }
   });
 
-  tape(ctx, 210, 114, 160, -34);
-  tape(ctx, 930, 124, 160, 32);
+  // Morceau de scotch en haut du reçu
+  tape(ctx, x + w / 2 - 42, y - 14, 84, deg * 0.6 - 2);
+}
+
+/* Helper : sticker Les Capucines du Cinéma (utilise data.capucinesLogo si fourni, sinon médaillon vectoriel) */
+function drawCapucinesSticker(ctx, cx, cy, r, logoImg) {
+  ctx.save();
+  shadow(ctx, 14, 8, 0.25);
+
+  if (logoImg) {
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.fillStyle = '#fbf8f0';
+    ctx.fill();
+    ctx.clip();
+    ctx.drawImage(logoImg, cx - r * 0.92, cy - r * 0.92, r * 1.84, r * 1.84);
+    ctx.restore();
+    return;
+  }
+
+  // Fallback sticker vectoriel rond
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.fillStyle = '#fbf8f0';
+  ctx.fill();
+  ctx.lineWidth = 5;
+  ctx.strokeStyle = '#d99a2b';
+  ctx.stroke();
+
+  ctx.shadowColor = 'transparent';
+  ctx.beginPath();
+  ctx.arc(cx, cy, r - 11, 0, Math.PI * 2);
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = 'rgba(217,154,43,0.45)';
+  ctx.stroke();
+
+  write(ctx, 'LES CAPUCINES', cx, cy - 16, typed(14, 700), {
+    color: '#8f4710',
+    align: 'center',
+    max: r * 1.65,
+  });
+  write(ctx, '✦', cx, cy + 12, serif(26), {
+    color: '#d96923',
+    align: 'center',
+  });
+  write(ctx, 'DU CINÉMA', cx, cy + 36, typed(13, 700), {
+    color: '#8f4710',
+    align: 'center',
+    max: r * 1.65,
+  });
+  ctx.restore();
+}
+
+/* PAGE 2 — Bilan du mois : reçus en quinconce + thermomètre hebdomadaire + sticker Capucines */
+function statsPage(data, side) {
+  const {
+    stats,
+    heroType,
+    filmsWithImg = [],
+    capucinesCount = 0,
+    capucinesLogo = null,
+  } = data;
+
+  const [canvas, ctx] = notebook(side);
+  const galinoy = (s) => `600 ${s}px Galinoy, Caveat, cursive`;
+
+  // Titre
+  write(ctx, 'bilan du mois', 167, base(1), galinoy(46), { color: RED });
+
+  // Formatage des durées
+  const totalMin = Math.round(stats.totalDuration || 0);
+  const totalH = Math.floor(totalMin / 60);
+  const totalM = totalMin % 60;
+  const avgMin = stats.totalFilms ? Math.round(totalMin / stats.totalFilms) : 0;
+  const avgH = Math.floor(avgMin / 60);
+  const avgM = avgMin % 60;
+  const totalStr = totalM ? `${totalH}h ${String(totalM).padStart(2, '0')}m` : `${totalH}h`;
+  const avgStr = avgH ? `${avgH}h${String(avgM).padStart(2, '0')}` : `${avgM} min`;
+
+  // Construction dynamique des KPI (on masque la star de la page 1)
+  const cards = [];
+
+  if (heroType !== 'films') {
+    cards.push({
+      label: 'Séances',
+      value: String(stats.totalFilms || 0),
+      sub: stats.uniqueFilms ? `${stats.uniqueFilms} films uniques` : 'dans le mois',
+      note: (stats.totalFilms || 0) >= 12 ? 'gros mois !' : 'beau rythme',
+      tint: '#f8f5ee',
+    });
+  }
+
+  if (heroType !== 'vo') {
+    cards.push({
+      label: 'Version originale',
+      value: stats.voPercentage == null ? '—' : `${stats.voPercentage}%`,
+      sub: stats.voCount != null ? `${stats.voCount} séances en VO` : 'ratio VO / VF',
+      note: (stats.voPercentage || 0) >= 70 ? 'cinéphile assumé' : null,
+      tint: '#f4f0e4',
+    });
+  }
+
+  if (heroType === 'duration') {
+    // La durée totale est déjà en page 1 -> on ne garde que le temps moyen
+    cards.push({
+      label: 'Temps moyen',
+      value: avgStr,
+      sub: 'par séance',
+      note: avgMin >= 130 ? 'format long !' : null,
+      tint: '#f1e7d5',
+    });
+  } else {
+    cards.push({
+      label: 'Temps passé',
+      value: totalStr,
+      sub: `moy. ${avgStr} / séance`,
+      note: null,
+      tint: '#f1e7d5',
+    });
+  }
+
+  cards.push({
+    label: 'Note moyenne',
+    value: stats.avgRating != null ? `${Number(stats.avgRating).toFixed(1)}/5` : '—',
+    sub: stats.ratedCount ? `sur ${stats.ratedCount} notes` : 'ressenti du mois',
+    note: (stats.avgRating || 0) >= 4 ? 'un grand cru' : null,
+    tint: '#f7f4ec',
+  });
+
+  if (stats.favoriteCinema || stats.favoriteSeat) {
+    cards.push({
+      label: stats.favoriteSeat ? 'Salle & siège' : 'Salle fétiche',
+      value: stats.favoriteCinema || '—',
+      sub: stats.favoriteSeat ? `siège favori : ${stats.favoriteSeat}` : (stats.favoriteCinemaCount ? `${stats.favoriteCinemaCount} visites` : ''),
+      note: null,
+      tint: '#f3f1e8',
+    });
+  }
+
+  // Placement en quinconce dans la moitié haute
+  const positions = [
+    { x: 145, y: 155, w: 300, h: 205, deg: -3.2 },
+    { x: 525, y: 135, w: 340, h: 215, deg: 2.6 },
+    { x: 225, y: 405, w: 325, h: 200, deg: -1.8 },
+    { x: 600, y: 405, w: 310, h: 195, deg: 3.1 },
+    { x: 355, y: 615, w: 360, h: 165, deg: -1.2 },
+  ];
+
+  cards.slice(0, positions.length).forEach((card, i) => {
+    const pos = positions[i];
+    drawStatReceipt(ctx, pos.x, pos.y, pos.w, pos.h, pos.deg, card);
+  });
+
+  // ── THERMOMÈTRE / RYTHME DU MOIS ──────────────────────────────
+  const weekCounts = Array.isArray(stats.weeklyCounts) && stats.weeklyCounts.length >= 4
+    ? stats.weeklyCounts.slice(0, 4)
+    : (() => {
+        const w = [0, 0, 0, 0];
+        filmsWithImg.forEach((item) => {
+          const d = new Date(item.film?.date || item.film?.watchedAt || '');
+          if (!Number.isNaN(d.getTime())) {
+            const idx = Math.min(3, Math.floor((d.getDate() - 1) / 7));
+            w[idx] += 1;
+          }
+        });
+        return w;
+      })();
+
+  const maxWeek = Math.max(1, ...weekCounts);
+  const peakIdx = weekCounts.indexOf(maxWeek);
+
+  const chartX = 165;
+  const chartW = 730;
+  const chartTop = 890;
+  const chartBaseY = 1045;
+
+  write(ctx, 'RYTHME DU MOIS', chartX, 825, typed(28, 700), { color: RED });
+  write(ctx, 'Mon thermomètre cinéma', chartX, 862, hand(34), { color: INK });
+
+  // Axe horizontal façon trait tracé à la main
+  ctx.save();
+  ctx.strokeStyle = 'rgba(27,25,23,0.75)';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(chartX, chartBaseY);
+  ctx.lineTo(chartX + chartW, chartBaseY);
+  ctx.stroke();
+
+  const pts = weekCounts.map((val, i) => ({
+    x: chartX + 60 + i * ((chartW - 120) / 3),
+    y: chartBaseY - 18 - (val / maxWeek) * (chartBaseY - chartTop - 18),
+    val,
+  }));
+
+  // Courbe lissée
+  ctx.strokeStyle = '#3a3530';
+  ctx.lineWidth = 4;
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  ctx.moveTo(pts[0].x, pts[0].y);
+  for (let i = 0; i < pts.length - 1; i++) {
+    const midX = (pts[i].x + pts[i + 1].x) / 2;
+    ctx.bezierCurveTo(midX, pts[i].y, midX, pts[i + 1].y, pts[i + 1].x, pts[i + 1].y);
+  }
+  ctx.stroke();
+
+  // Graduations, labels et points
+  pts.forEach((p, i) => {
+    // Graduation axe
+    ctx.strokeStyle = 'rgba(27,25,23,0.75)';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(p.x, chartBaseY - 7);
+    ctx.lineTo(p.x, chartBaseY + 7);
+    ctx.stroke();
+
+    // Point (rouge sur la semaine pic)
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, i === peakIdx ? 9 : 6, 0, Math.PI * 2);
+    ctx.fillStyle = i === peakIdx ? RED : INK;
+    ctx.fill();
+
+    // Texte valeur au-dessus
+    write(ctx, `${p.val} film${p.val > 1 ? 's' : ''}`, p.x, p.y - 18, hand(29), {
+      color: i === peakIdx ? RED : INK,
+      align: 'center',
+    });
+
+    // Label semaine en bas
+    write(ctx, `Sem. ${i + 1}`, p.x, chartBaseY + 34, typed(21, 600), {
+      color: 'rgba(27,25,23,0.75)',
+      align: 'center',
+    });
+  });
+  ctx.restore();
+
+  // ── STICKER SPÉCIAL LES CAPUCINES DU CINÉMA (si > 0) ──────────
+  if (capucinesCount > 0) {
+    drawStatReceipt(ctx, 430, 1140, 290, 96, -2.2, {
+      label: 'sélection festival',
+      value: `${capucinesCount} film${capucinesCount > 1 ? 's' : ''} vu${capucinesCount > 1 ? 's' : ''}`,
+      tint: '#f8f5ee',
+    });
+    drawCapucinesSticker(ctx, 845, 1185, 86, capucinesLogo);
+  }
+
   return canvas;
 }
 
@@ -621,7 +886,7 @@ export async function renderRecapCarousel(data) {
   ];
 
   if ((stats.totalFilms || 0) >= 3) builders.push((side) => sessionsPage(data, side));
-  if ((stats.ratedSessionCount || 0) >= 2) builders.push((side) => statsSheetPage(data, side));
+  if ((stats.ratedSessionCount || 0) >= 2) builders.push((side) => statsPage(data, side));
   if (genreCount >= 3) builders.push((side) => genresPage(data, side));
   if (stats.bestMovie && stats.worstMovie && stats.bestMovie !== stats.worstMovie) {
     builders.push((side) => topFlopPage(data, side));
