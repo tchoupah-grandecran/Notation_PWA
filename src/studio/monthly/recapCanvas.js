@@ -844,8 +844,8 @@ function statsPage(data, side) {
   write(ctx, 'mon rythme', 167, rhythmY, hand(52));
   weekly.forEach((n, i) => {
     const x = 175 + i * 215;
-    tally(ctx, x, rhythmY + 60, n, n === peak && n > 0 ? RED : INK);
-    write(ctx, `sem. ${i + 1}`, x, rhythmY + 160, typed(24));
+    tally(ctx, x, rhythmY + 40, n, n === peak && n > 0 ? RED : INK);
+    write(ctx, `sem. ${i + 1}`, x, rhythmY + 155, typed(24));
   });
 
   // Capucines : sticker + phrase, uniquement les mois concernés
