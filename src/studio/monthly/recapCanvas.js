@@ -724,40 +724,85 @@ function statsPage(data, side) {
   return canvas;
 }
 
-/* Helper : bloc billet + note + commentaire + tags */
-/* Tags écrits/tamponnés directement sur la feuille (sans carte) */
-/* Helper : sticker die-cut posé sur le carnet (bord blanc/crème + ombre + légère rotation) */
+/* Helper : sticker vinyle collé à plat (sans ombre, reflet brillant, défaut de pose rare) */
 function drawStickerBadge(ctx, x, y, w, h, deg, seed, drawContent) {
-  const jx = seededJitter(seed * 3.7 + 1.3) * 4;
-  const jy = seededJitter(seed * 5.9 + 2.7) * 3;
-  const rot = deg + seededJitter(seed * 8.1 + 4.1) * 3.5;
+  const rPos = seededJitter(seed * 3.7 + 1.3); // [-1, 1]
+  const rRot = seededJitter(seed * 5.9 + 2.7);
+  const rFault = seededJitter(seed * 13.1 + 7.9);
 
-  const pad = 7;
-  const r = 14;
+  // ~20 % de chance d'un défaut de pose léger (pli de coin ou angle un peu raté)
+  const hasMisalign = rFault > 0.62;
+  const hasFold = rFault < -0.68;
 
-  tilted(ctx, x + jx, y + jy, w + pad * 2, h + pad * 2, rot, () => {
-    // Bordure sticker + ombre portée
+  const jx = rPos * (hasMisalign ? 12 : 3);
+  const jy = seededJitter(seed * 8.1 + 4.1) * (hasMisalign ? 9 : 2.5);
+  const rot = deg + rRot * (hasMisalign ? 11.5 : 2.8);
+
+  const pad = 6;
+  const r = 13;
+  const totalW = w + pad * 2;
+  const totalH = h + pad * 2;
+
+  tilted(ctx, x + jx, y + jy, totalW, totalH, rot, () => {
     ctx.save();
-    shadow(ctx, 10, 6, 0.24);
-    ctx.fillStyle = '#fbf8f0';
+
+    // Bordure die-cut collée à plat (sans shadow)
     ctx.beginPath();
-    ctx.roundRect(0, 0, w + pad * 2, h + pad * 2, r);
+    ctx.roundRect(0, 0, totalW, totalH, r);
+    ctx.fillStyle = '#fbf8f0';
     ctx.fill();
-    ctx.shadowColor = 'transparent';
 
-    // Léger contour de découpe
-    ctx.strokeStyle = 'rgba(27, 25, 23, 0.14)';
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
+    // Clip interne pour le visuel + reflet plastifié
+    ctx.save();
+    ctx.clip();
 
-    // Contenu interne du sticker
     ctx.translate(pad, pad);
     drawContent(w, h);
+
+    // Reflet brillant diagonal (plastifié / vinyle)
+    const sheen = ctx.createLinearGradient(-w * 0.4, -h * 0.6, w * 1.1, h * 1.2);
+    sheen.addColorStop(0.0, 'rgba(255, 255, 255, 0)');
+    sheen.addColorStop(0.36, 'rgba(255, 255, 255, 0.04)');
+    sheen.addColorStop(0.48, 'rgba(255, 255, 255, 0.28)');
+    sheen.addColorStop(0.56, 'rgba(255, 255, 255, 0.06)');
+    sheen.addColorStop(1.0, 'rgba(255, 255, 255, 0)');
+    ctx.fillStyle = sheen;
+    ctx.fillRect(-pad, -pad, totalW, totalH);
+
+    // Petit pli / coin replié occasionnel (coin supérieur droit)
+    if (hasFold) {
+      const fold = 18;
+      ctx.beginPath();
+      ctx.moveTo(totalW - fold, -pad);
+      ctx.lineTo(totalW + pad, -pad);
+      ctx.lineTo(totalW + pad, -pad + fold);
+      ctx.closePath();
+      ctx.fillStyle = '#e7e2d5';
+      ctx.fill();
+
+      // Ombre très fine sous le rabat
+      ctx.beginPath();
+      ctx.moveTo(totalW - fold, -pad);
+      ctx.lineTo(totalW + pad, -pad + fold);
+      ctx.strokeStyle = 'rgba(27, 25, 23, 0.22)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    }
+
+    ctx.restore();
+
+    // Fine découpe périphérique (sans flou ni ombre)
+    ctx.strokeStyle = 'rgba(27, 25, 23, 0.16)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.roundRect(0, 0, totalW, totalH, r);
+    ctx.stroke();
+
     ctx.restore();
   });
 }
 
-/* Tags sous forme de stickers collés directement sur le carnet */
+/* Tags sous forme de stickers collés à plat sur le carnet */
 function drawFilmTagsOnPaper(ctx, x, y, film = {}, seedBase = 0) {
   let cursorX = x;
   const isFavorite = Boolean(film.isFavorite || film.coupDeCoeur || film.favorite);
