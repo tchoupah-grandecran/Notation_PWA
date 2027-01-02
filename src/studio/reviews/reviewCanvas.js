@@ -4,24 +4,22 @@ import { accentOf, drawTicket, fit, sans, serif } from '../seance/storyBillet';
 export const W = 1080;
 export const H = 1350;
 const LINE = 80;                              // interligne du carnet
-const base = (k) => k * LINE - 8;             // ligne de base posée sur le k-ième trait
+const base = (k) => k * LINE - 3;             // ligne de base posée sur le k-ième trait
 const INK = '#1b1917';
 const RED = '#d24a32';
 const hand = (s) => `600 ${s}px Caveat, cursive`;
 const typed = (s, w = 400) => `${w} ${s}px "Courier Prime", Courier, monospace`;
 const canvasOf = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
 
-function notebook({ margin = true, holes = false } = {}) {
+function notebook({ holes = false } = {}) {
   const canvas = canvasOf(W, H);
   const ctx = canvas.getContext('2d');
   ctx.fillStyle = '#eeefe6';
   ctx.fillRect(0, 0, W, H);
   ctx.fillStyle = '#b9cbd0';
   for (let y = LINE; y < H; y += LINE) ctx.fillRect(0, y - 3, W, 3);
-  if (margin) {
-    ctx.fillStyle = '#dc9b92';
-    ctx.fillRect(133, 0, 3, H);
-  }
+  ctx.fillStyle = '#dc9b92';
+  ctx.fillRect(133, 0, 3, H);
   if (holes) {
     ctx.fillStyle = '#242220';
     for (let y = 137; y < H; y += 240) {
@@ -113,7 +111,7 @@ function ticketPage({ posterImg, ticket, images, note, number }) {
       ctx.beginPath();
       ctx.ellipse(145, 100, 140, 96, 0, 0.15, Math.PI * 2.08);
       ctx.stroke();
-      fit(ctx, note, serif, 100, 60, 240);
+      fit(ctx, note, hand, 136, 80, 240);
       write(ctx, note, 145, 130, ctx.font, { color: RED, align: 'center' });
     });
   }
@@ -167,13 +165,13 @@ function opinionPage({ images, comment }) {
 /* [x, y, largeur, inclinaison] selon le nombre de photos. */
 const LAYOUTS = [
   [],
-  [[190, 230, 700, -2]],
-  [[60, 90, 560, -4], [450, 590, 560, 3]],
-  [[53, 60, 500, -4], [527, 150, 500, 4], [247, 650, 550, -2]],
+  [[230, 230, 700, -2]],
+  [[170, 90, 540, -4], [480, 600, 540, 3]],
+  [[165, 60, 470, -4], [560, 150, 470, 4], [300, 650, 540, -2]],
 ];
 
 function photosPage(filled) {
-  const [canvas, ctx] = notebook({ margin: false });
+  const [canvas, ctx] = notebook();
   filled.forEach((item, i) => {
     const [x, y, w, deg] = LAYOUTS[filled.length][i];
     polaroid(ctx, item, x, y, w, deg);
@@ -186,7 +184,7 @@ function photosPage(filled) {
 function wornPoster(img, w, h) {
   const canvas = canvasOf(w, h);
   const ctx = canvas.getContext('2d');
-  const ear = w * 0.22;
+  const ear = w * 0.11;
   ctx.beginPath();
   ctx.moveTo(0, 0);
   ctx.lineTo(w, 0);
@@ -204,8 +202,8 @@ function wornPoster(img, w, h) {
     const y = fy * h;
     const crease = fx ? ctx.createLinearGradient(x - 8, 0, x + 8, 0) : ctx.createLinearGradient(0, y - 8, 0, y + 8);
     crease.addColorStop(0, 'rgba(0,0,0,0)');
-    crease.addColorStop(0.45, 'rgba(0,0,0,.22)');
-    crease.addColorStop(0.55, 'rgba(255,255,255,.28)');
+    crease.addColorStop(0.45, 'rgba(0,0,0,.12)');
+    crease.addColorStop(0.55, 'rgba(255,255,255,.16)');
     crease.addColorStop(1, 'rgba(255,255,255,0)');
     ctx.fillStyle = crease;
     ctx.fillRect(0, 0, w, h);
@@ -217,15 +215,16 @@ function wornPoster(img, w, h) {
   ctx.lineTo(ear, h);
   ctx.lineTo(ear * 0.92, h - ear * 0.92);
   ctx.closePath();
-  shadow(ctx, 12, -4, 0.45);
-  ctx.fillStyle = '#d9d2c1';
+  shadow(ctx, 8, -2, 0.22);
+  ctx.fillStyle = '#e4ded0';
   ctx.fill();
   return canvas;
 }
 
 function sheetPage({ posterImg, ticket, synopsis, director, release, runtime, people }) {
-  const [canvas, ctx] = notebook({ margin: false });
-  tilted(ctx, 70, 70, 930, 1200, 1.4, () => {
+  const [canvas, ctx] = notebook();
+  tilted(ctx, 170, 100, 865, 1116, 1.4, () => {
+    ctx.scale(0.93, 0.93);
     shadow(ctx);
     ctx.fillStyle = '#f3e9c9';
     ctx.fillRect(0, 0, 930, 1200);
@@ -254,10 +253,10 @@ function sheetPage({ posterImg, ticket, synopsis, director, release, runtime, pe
     write(ctx, 'SYNOPSIS', 50, 856, typed(34, 700));
     ctx.font = typed(30);
     // Colonne étroite : l'affiche occupe le coin droit.
-    const { rows, fits } = flow(ctx, synopsis, () => 590, 0, 6);
+    const { rows, fits } = flow(ctx, synopsis, () => 560, 0, 6);
     rows.forEach(([row, k]) => {
       const text = !fits && k === rows[rows.length - 1][1] ? `${row}…` : row;
-      write(ctx, text, 50, 904 + k * 40, typed(30), { max: 590 });
+      write(ctx, text, 50, 904 + k * 40, typed(30), { max: 560 });
     });
     ctx.strokeStyle = 'rgba(140,90,40,.2)';
     ctx.lineWidth = 9;
@@ -265,36 +264,33 @@ function sheetPage({ posterImg, ticket, synopsis, director, release, runtime, pe
     ctx.arc(760, 150, 88, 0.4, 5.6);
     ctx.stroke();
   });
-  tape(ctx, 100, 95, 180, -40);
-  tape(ctx, 975, 90, 180, 38);
-  const flyer = wornPoster(posterImg, 300, 440);
-  tilted(ctx, 742, 868, 300, 440, 8, () => {
+  tape(ctx, 195, 120, 170, -40);
+  tape(ctx, 1015, 130, 170, 38);
+  const flyer = wornPoster(posterImg, 272, 400);
+  tilted(ctx, 770, 925, 272, 400, 8, () => {
     shadow(ctx, 26, 14, 0.4);
     ctx.drawImage(flyer, 0, 0);
   });
-  tape(ctx, 900, 870, 140, -10);
+  tape(ctx, 930, 930, 130, -10);
   return canvas;
 }
 
-function actionPage({ scale }) {
+function actionPage({ posterImg, ticket, scale }) {
   const [canvas, ctx] = notebook();
-  write(ctx, 'Et toi ?', 167, base(3), serif(164));
-  write(ctx, 'Tu l’as vu ? Coche ta case', 167, base(5), sans(50, 400));
-  write(ctx, 'en commentaire.', 167, base(6), sans(50, 400));
-  ['Coup de cœur', 'Mitigé', 'Pas encore vu'].forEach((label, i) => {
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 5;
-    ctx.strokeRect(207, base(8 + i) - 46, 50, 50);
-    write(ctx, label, 300, base(8 + i), sans(50, 400));
-  });
-  write(ctx, '✓', 205, base(8), hand(100), { color: RED });
-  tilted(ctx, 167, base(12) - 80, 700, 100, -3, () => {
-    write(ctx, `Et ta note sur ${scale} ?`, 0, 80, hand(92), { color: RED });
-  });
-  tilted(ctx, 167, 1105, 830, 140, -2, () => {
+  const cx = 608; // centre de la zone à droite de la marge
+  write(ctx, 'Et toi, tu l’as vu ?', cx, base(3), serif(124), { align: 'center', max: 880 });
+  write(ctx, 'Laisse ta trace dans mon carnet.', cx, base(4), sans(44, 400), { align: 'center', max: 880 });
+  if (posterImg) {
+    polaroid(ctx, { img: posterImg, caption: ticket.title }, cx - 215, 390, 430, -3);
+    tape(ctx, cx, 394, 190, 4);
+  }
+  write(ctx, 'Ta note :', 207, base(13), hand(84), { color: RED });
+  write(ctx, `/ ${scale}`, 900, base(13), hand(84), { color: RED });
+  write(ctx, 'Ta scène préférée :', 207, base(14), hand(84), { color: RED });
+  tilted(ctx, 258, 1185, 700, 100, -1.5, () => {
     ctx.fillStyle = 'rgba(226,212,160,.92)';
-    ctx.fillRect(0, 0, 830, 140);
-    write(ctx, 'Commente · Partage · Enregistre', 415, 85, sans(44), { align: 'center', max: 790 });
+    ctx.fillRect(0, 0, 700, 100);
+    write(ctx, 'Réponds en commentaire', 350, 65, sans(44), { align: 'center', max: 660 });
   });
   return canvas;
 }

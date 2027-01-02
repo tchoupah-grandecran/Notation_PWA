@@ -16,3 +16,20 @@
 .avis-strip { display: flex; gap: 8px; padding: 8px; background: #171614; }
 .avis-strip button { width: 52px; height: 65px; border: 2px solid transparent; opacity: 0.6; }
 .avis-strip button[aria-current='true'] { border-color: #f0eee9; opacity: 1; }
+
+.avis-slot { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 12px; align-items: center; }
+.seance-panel .avis-thumb {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 76px;
+  overflow: hidden;
+  border: 1px dashed #55524c;
+  font-size: 24px;
+}
+.avis-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.avis-thumb input { position: absolute; inset: 0; opacity: 0; }
+.avis-thumb:focus-within { outline: 2px solid var(--theme-accent, #e8b200); }
+.avis-slot-head { display: flex; justify-content: space-between; align-items: center; min-height: 32px; color: #a19e98; font-size: 12px; }
+.avis-slot-head button { min-height: 32px; text-decoration: underline; }

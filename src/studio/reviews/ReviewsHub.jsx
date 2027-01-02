@@ -6,8 +6,16 @@ import '../../StudioHome.css';
 import '../seance/SeanceStoryTool.css';
 import './ReviewsHub.css';
 
-const TOOLS = [['negatif', 'Négatif'], ['legende', 'Légende'], ['crayon', 'Crayon']];
+const TOOLS = [['legende', 'Légende'], ['negatif', 'Négatif'], ['crayon', 'Crayon']];
 const TAGS = ['Coup de cœur', 'À revoir', 'Claque visuelle', 'Grande bande-son', 'Émouvant', 'Déroutant', 'Bonne surprise', 'Déception'];
+
+/* Vignette d'aperçu (l'URL du fichier est libérée après le chargement). */
+const thumbOf = (img) => {
+  const canvas = Object.assign(document.createElement('canvas'), { width: 160, height: 160 });
+  const side = Math.min(img.width, img.height);
+  canvas.getContext('2d').drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, 160, 160);
+  return canvas.toDataURL('image/jpeg', 0.8);
+};
 
 /* Séances passées et notées, la plus récente d'abord. */
 const timeOf = (film) => {
@@ -44,7 +52,7 @@ async function loadMovie(film) {
 }
 
 function Editor({ film, scale }) {
-  const [tool, setTool] = useState('crayon');
+  const [tool, setTool] = useState('legende');
   const [page, setPage] = useState(0);
   const [note, setNote] = useState(String(film.note || '').replace('.', ','));
   const [phrase, setPhrase] = useState('');
@@ -166,15 +174,18 @@ function Editor({ film, scale }) {
         {tool === 'negatif' && (
           <>
             {images.map((item, i) => (
-              <div className="seance-row" key={i}>
-                <label>
-                  {`Image ${i + 1} (page ${[1, 2, 3, 3, 3][i]})${item.img ? ' ✓' : ''}`}
-                  <input type="file" accept="image/*" onChange={pick((img) => patch(i, { img }))} />
+              <div className="avis-slot" key={i}>
+                <label className="avis-thumb">
+                  {item.thumb ? <img src={item.thumb} alt="" /> : <span aria-hidden="true">+</span>}
+                  <input type="file" accept="image/*" aria-label={`Choisir l’image ${i + 1}`} onChange={pick((img) => patch(i, { img, thumb: thumbOf(img) }))} />
                 </label>
-                <label>
-                  Légende
-                  <input type="text" maxLength={24} value={item.caption} onChange={(e) => patch(i, { caption: e.target.value })} />
-                </label>
+                <div>
+                  <div className="avis-slot-head">
+                    <span>{`Image ${i + 1} · page ${[1, 2, 3, 3, 3][i]}`}</span>
+                    {item.img && <button type="button" onClick={() => patch(i, { img: null, thumb: '' })}>Retirer</button>}
+                  </div>
+                  <input type="text" aria-label={`Légende de l’image ${i + 1}`} placeholder="Légende" maxLength={24} value={item.caption} onChange={(e) => patch(i, { caption: e.target.value })} />
+                </div>
               </div>
             ))}
             <label>Autre affiche<input type="file" accept="image/*" onChange={pick(setCustom)} /></label>
