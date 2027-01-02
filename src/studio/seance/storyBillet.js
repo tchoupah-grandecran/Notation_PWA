@@ -145,7 +145,7 @@ export function junctionTeeth() {
   const step = TW * 0.052;
   const teeth = [];
   for (let x = 35 + step / 2; x < TW - 35 - step / 2; x += step) {
-    teeth.push([x, POSTER_H - 12, step * 0.57, 24]);
+    teeth.push([x, POSTER_H - 6, step * 0.57, 12]);
   }
   return teeth;
 }
