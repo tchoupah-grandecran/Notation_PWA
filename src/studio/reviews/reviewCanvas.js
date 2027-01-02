@@ -98,8 +98,6 @@ function ticketPage({ posterImg, ticket, images, note, number }) {
     ctx.drawImage(source, 0, 0, w, h);
   });
   tape(ctx, 426, y, 190, -4);
-  write(ctx, 'Carnet', 925, base(2), serif(72), { align: 'center' });
-  if (number) write(ctx, `n° ${number}`, 925, base(3), serif(72), { align: 'center' });
   if (images[0]?.img) {
     polaroid(ctx, images[0], 727, 307, 320, 4);
     tape(ctx, 890, 310, 170, -6);
