@@ -303,9 +303,8 @@ function coverPage(data, side) {
 
   const ordered = [...filmsWithImg.slice(0, 20)].reverse();
   const count = ordered.length;
-  // Autorise la marge à gauche (hors perforations), tout en gardant une marge droite propre.
-  const areaLeft = side === 'left' ? 78 : 54;
-  const areaRight = side === 'right' ? W - 84 : W - 46;
+  const areaLeft = side === 'left' ? 54 : 44;
+  const areaRight = side === 'right' ? W - 64 : W - 36;
   const areaW = areaRight - areaLeft;
   const paperCenterX = (MARGIN_X + W) / 2;
 
@@ -314,20 +313,19 @@ function coverPage(data, side) {
   const botItems = useSandwich ? ordered.slice(Math.ceil(count / 2)) : [];
 
   const topTw = useSandwich
-    ? (topItems.length <= 4 ? 292 : topItems.length <= 7 ? 245 : 215)
-    : (count <= 3 ? 375 : 308);
-  const topTh = Math.round(topTw * 1.26);
+    ? (topItems.length <= 4 ? 280 : topItems.length <= 7 ? 235 : 205)
+    : (count <= 3 ? 360 : 295);
+  const topTh = Math.round(topTw * 1.14);
 
-  const botTw = botItems.length <= 4 ? 292 : botItems.length <= 7 ? 245 : 215;
-  const botTh = Math.round(botTw * 1.26);
+  const botTw = botItems.length <= 4 ? 280 : botItems.length <= 7 ? 235 : 205;
+  const botTh = Math.round(botTw * 1.14);
 
   const tilts = [-6, 5, -4, 6, -3, 7, -5, 4, -2, 5];
-  const yWave = [-14, 10, -10, 14, -6, 12, -12, 6, -8, 8];
 
   const drawWaveRow = (items, yBase, tw, th, rowOffset, waveCycles, waveAmp) => {
     const n = items.length;
     if (!n) return;
-    const maxStep = tw * 0.56;
+    const maxStep = tw * 0.58;
     const stepX = n > 1 ? Math.min(maxStep, (areaW - tw * 0.72) / (n - 1)) : 0;
     const span = tw + stepX * (n - 1);
     const startX = areaLeft + Math.max(0, (areaW - span) / 2);
@@ -336,7 +334,7 @@ function coverPage(data, side) {
       const i = idx + rowOffset;
       const t = n > 1 ? idx / (n - 1) : 0.5;
       const waveY = Math.sin((t * waveCycles + rowOffset * 0.17) * Math.PI * 2) * waveAmp;
-      const jitterY = seededJitter(i * 3.1 + 1.7) * 20;
+      const jitterY = seededJitter(i * 3.1 + 1.7) * 18;
       const jitterX = seededJitter(i * 5.7 + 4.2) * 14;
       const deg = tilts[i % tilts.length] * 0.4 + seededJitter(i * 9.3 + 2.4) * 7.5;
 
@@ -350,62 +348,62 @@ function coverPage(data, side) {
     });
   };
 
-  // 1. Vague du haut (plus anciens, en dessous)
-  drawWaveRow(topItems, useSandwich ? 255 : 260, topTw, topTh, 0, useSandwich ? 1.35 : 1.15, 36);
-
-  // 2. Stat centrale + cercle rouge (sous la vague du bas)
+  // 1. Stat centrale + cercle rouge EN DESSOUS des billets
   let label = '';
   let sub = '';
   if (heroType === 'films') {
     label = String(stats.totalFilms || 0);
     sub = 'séances ce mois-ci';
   } else if (heroType === 'vo') {
-    label = stats.voPercentage == null ? '—' : `${stats.voPercentage}%`;
+    label = stats.voPercentage == null ? '—' : `${stats.voPercentage}% VO`;
     sub = 'en version originale';
   } else {
     label = `${Math.round((stats.totalDuration || 0) / 60)}h`;
     sub = 'dans le noir';
   }
 
-  const statY = useSandwich ? 698 : 795;
-  const statFont = serif(168);
+  const statY = useSandwich ? 705 : 795;
+  const statFont = serif(156);
   ctx.font = statFont;
   const rawW = ctx.measureText(label).width;
-  const maxStatW = 460;
+  const maxStatW = 440;
   const statW = Math.min(rawW, maxStatW);
-  const compactSide = rawW <= 340;
-  const statX = compactSide ? paperCenterX - statW / 2 - 110 : paperCenterX - statW / 2;
+  const compactSide = rawW <= 330;
+  const statX = compactSide ? paperCenterX - statW / 2 - 125 : paperCenterX - statW / 2;
 
   penCircle(
     ctx,
     statX + statW / 2,
-    statY - 56,
-    Math.max(138, statW * 0.65),
-    104,
+    statY - 52,
+    Math.max(128, statW * 0.62),
+    82,
     -5,
   );
   write(ctx, label, statX, statY, statFont, { color: INK, max: maxStatW });
 
   const noteText = heroNote || autoPunchline(stats);
   if (compactSide) {
-    const capX = statX + statW + 58;
+    const capX = statX + statW + 56;
     const capMax = W - capX - 48;
-    fit(ctx, sub, hand, 48, 30, capMax);
-    write(ctx, sub, capX, statY - 12, ctx.font, { color: INK, max: capMax });
-    fit(ctx, noteText, hand, 36, 26, capMax);
-    write(ctx, noteText, capX, statY + 38, ctx.font, { color: RED, max: capMax });
+    fit(ctx, sub, hand, 46, 30, capMax);
+    write(ctx, sub, capX, statY - 14, ctx.font, { color: INK, max: capMax });
+    fit(ctx, noteText, hand, 34, 24, capMax);
+    write(ctx, noteText, capX, statY + 34, ctx.font, { color: RED, max: capMax });
   } else {
-    write(ctx, sub, paperCenterX, statY + 114, hand(46), { color: INK, align: 'center', max: areaW });
-    fit(ctx, noteText, hand, 52, 34, W - MARGIN_X - 64);
-    write(ctx, noteText, 167, base(15.6), ctx.font, { color: RED, max: W - MARGIN_X - 64 });
+    write(ctx, sub, paperCenterX, statY + 102, hand(44), { color: INK, align: 'center', max: areaW });
+    fit(ctx, noteText, hand, 48, 34, W - MARGIN_X - 64);
+    write(ctx, noteText, 167, base(15.8), ctx.font, { color: RED, max: W - MARGIN_X - 64 });
   }
 
-  // 3. Vague du bas (plus récents, au-dessus du cercle rouge)
+  // 2. Vague du haut (plus anciens)
+  drawWaveRow(topItems, useSandwich ? 185 : 220, topTw, topTh, 0, useSandwich ? 1.35 : 1.15, 32);
+
+  // 3. Vague du bas (plus récents, au-dessus de la pile et de l'ellipse)
   if (useSandwich && botItems.length > 0) {
-    drawWaveRow(botItems, 760, botTw, botTh, topItems.length, 1.55, 38);
+    drawWaveRow(botItems, 860, botTw, botTh, topItems.length, 1.55, 34);
   }
 
-  write(ctx, 'GRANDÉCRAN_OFF · RÉCAP MENSUEL', 167, base(16.4), typed(24, 700), { color: 'rgba(27,25,23,.48)' });
+  write(ctx, 'GRANDÉCRAN_OFF · RÉCAP MENSUEL', 167, base(16.5), typed(24, 700), { color: 'rgba(27,25,23,.48)' });
   return canvas;
 }
 
