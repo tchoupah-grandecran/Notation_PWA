@@ -298,7 +298,9 @@ function coverPage(data, side) {
   const { monthLabel, stats, heroType, heroNote, filmsWithImg } = data;
   const [canvas, ctx] = notebook(side);
 
-  write(ctx, 'MON CARNET CINÉ', 167, base(1.6), typed(30, 700), { color: RED });
+  const galinoy = (s) => `600 ${s}px Galinoy, Caveat, cursive`;
+
+  write(ctx, 'mon carnet ciné', 167, base(1), galinoy(44), { color: RED });
   stamp(ctx, monthLabel.toUpperCase(), W - 330, 56, 5);
 
   const ordered = [...filmsWithImg.slice(0, 20)].reverse();
@@ -364,30 +366,21 @@ function coverPage(data, side) {
     sub = 'dans le noir';
   }
 
-  const statY = useSandwich ? 705 : 795;
+  const statLine = useSandwich ? 9 : 10;
+  const statY = base(statLine);
+  const subY = base(statLine + 1);
   const statFont = serif(168);
   ctx.font = statFont;
   const rawW = ctx.measureText(label).width;
   const maxStatW = 460;
   const statW = Math.min(rawW, maxStatW);
-  const compactSide = rawW <= 340;
-  const statX = compactSide ? paperCenterX - statW / 2 - 115 : paperCenterX - statW / 2;
+  const statX = paperCenterX - statW / 2;
   const noteText = heroNote || autoPunchline(stats);
 
-  // Calque 1 : chiffre + légende
+  // Calque 1 : chiffre posé sur la ligne + légende centrée sur la ligne suivante
   write(ctx, label, statX, statY, statFont, { color: INK, max: maxStatW });
-  if (compactSide) {
-    const capX = statX + statW + 58;
-    const capMax = W - capX - 48;
-    fit(ctx, sub, hand, 48, 30, capMax);
-    write(ctx, sub, capX, statY - 12, ctx.font, { color: INK, max: capMax });
-    fit(ctx, noteText, hand, 36, 26, capMax);
-    write(ctx, noteText, capX, statY + 38, ctx.font, { color: RED, max: capMax });
-  } else {
-    write(ctx, sub, paperCenterX, statY + 112, hand(46), { color: INK, align: 'center', max: areaW });
-    fit(ctx, noteText, hand, 52, 34, W - MARGIN_X - 64);
-    write(ctx, noteText, 167, base(15.6), ctx.font, { color: RED, max: W - MARGIN_X - 64 });
-  }
+  fit(ctx, sub, hand, 46, 30, areaW);
+  write(ctx, sub, paperCenterX, subY, ctx.font, { color: INK, align: 'center', max: areaW });
 
   // Calque 2 : ellipse rouge au stylo
   penCircle(
@@ -402,12 +395,15 @@ function coverPage(data, side) {
   // Calque 3 : vague du haut (plus anciens)
   drawWaveRow(topItems, useSandwich ? 195 : 230, topTw, topTh, 0, useSandwich ? 1.35 : 1.15, 34);
 
-  // Calque 4 : vague du bas (plus récents, au-dessus de l'ellipse et de la pile)
+  // Calque 4 : vague du bas (plus récents, au-dessus de l'ellipse et de la pile, +6 px max)
   if (useSandwich && botItems.length > 0) {
-    drawWaveRow(botItems, 825, botTw, botTh, topItems.length, 1.55, 36);
+    drawWaveRow(botItems, 831, botTw, botTh, topItems.length, 1.55, 36);
   }
 
-  write(ctx, 'GRANDÉCRAN_OFF · RÉCAP MENSUEL', 167, base(16.5), typed(24, 700), { color: 'rgba(27,25,23,.48)' });
+  // Phrase personnalisée posée sur la dernière ligne du carnet
+  fit(ctx, noteText, hand, 52, 34, W - MARGIN_X - 64);
+  write(ctx, noteText, 167, base(16), ctx.font, { color: RED, max: W - MARGIN_X - 64 });
+
   return canvas;
 }
 
