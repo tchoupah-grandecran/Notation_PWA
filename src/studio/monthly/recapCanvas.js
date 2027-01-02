@@ -8,6 +8,7 @@ const base = (k) => k * LINE - 3; // ligne de base posée sur le k-ième trait
 const INK = '#1b1917';
 const RED = '#d24a32';
 const PAPER = '#eeefe6';
+const MARGIN_X = 133;
 const FALLBACK = [74, 58, 48];
 
 const hand = (s) => `600 ${s}px Caveat, cursive`;
@@ -26,7 +27,7 @@ function notebook(side = 'left') {
   ctx.fillStyle = '#b9cbd0';
   for (let y = LINE; y < H; y += LINE) ctx.fillRect(0, y - 3, W, 3);
   ctx.fillStyle = '#dc9b92';
-  ctx.fillRect(133, 0, 3, H);
+  ctx.fillRect(MARGIN_X, 0, 3, H);
   // Perforations côté reliure : à gauche puis à droite.
   ctx.fillStyle = '#242220';
   const holeX = side === 'right' ? W - 33 : 33;
@@ -285,7 +286,8 @@ function autoPunchline(data) {
  * PAGES DU CARROUSEL
  * ─────────────────────────────────────────────────────────────────────────── */
 
-/* PAGE 1 — Billets empilés + stat principale entourée au stylo rouge (piste C) */
+/* PAGE 1 — Sandwich chronologique : billets au-dessus, stat centrée entourée
+ * au stylo rouge, billets en dessous (plus ancien dessous, plus récent dessus). */
 function coverPage(data, side) {
   const { monthLabel, stats, heroType, heroNote, filmsWithImg } = data;
   const [canvas, ctx] = notebook(side);
@@ -293,91 +295,106 @@ function coverPage(data, side) {
   write(ctx, 'MON CARNET CINÉ', 167, base(1.6), typed(30, 700), { color: RED });
   stamp(ctx, monthLabel.toUpperCase(), W - 330, 56, 5);
 
-  // Ordre chronologique : du plus ancien (en dessous) au plus récent (au-dessus).
   const ordered = [...filmsWithImg.slice(0, 20)].reverse();
   const count = ordered.length;
+  const areaLeft = 164;
+  const areaRight = W - 64;
+  const areaW = areaRight - areaLeft;
+  const paperCenterX = (MARGIN_X + W) / 2;
 
-  if (count > 0) {
-    const areaLeft = 162;
-    const areaRight = W - 70;
-    const areaW = areaRight - areaLeft;
-    const twoRows = count > 11;
-    const tw = twoRows ? 162 : count <= 3 ? 275 : count <= 6 ? 222 : 178;
-    const th = Math.round(tw * 1.42);
-    const tilts = [-7, 5, -4, 6, -3, 7, -6, 4, -2, 5, -5, 3];
-    const yWave = [-32, 12, -20, 24, -10, 18, -26, 8];
+  const useSandwich = count >= 6;
+  const topItems = useSandwich ? ordered.slice(0, Math.ceil(count / 2)) : ordered;
+  const botItems = useSandwich ? ordered.slice(Math.ceil(count / 2)) : [];
 
-    const placeRow = (items, yBase, rowOffset) => {
-      const n = items.length;
-      const stepX = n > 1 ? Math.min(tw * 0.78, (areaW - tw) / (n - 1)) : 0;
-      const span = tw + stepX * (n - 1);
-      const startX = areaLeft + Math.max(0, (areaW - span) / 2);
+  const tilts = [-6, 5, -4, 6, -3, 7, -5, 4, -2, 5];
+  const yWave = [-18, 12, -12, 18, -8, 14, -16, 8, -10, 10];
 
-      items.forEach((item, idx) => {
-        const globalIdx = idx + rowOffset;
-        const x = startX + idx * stepX;
-        const y = yBase + yWave[globalIdx % yWave.length];
-        const deg = tilts[globalIdx % tilts.length];
-        const ticket = posterTicket(item.img, tw, th, item.film.titre);
-        tilted(ctx, x, y, tw, th, deg, () => {
-          shadow(ctx, 18, 9, 0.25);
-          ctx.drawImage(ticket, 0, 0);
-        });
+  const drawTicketRow = (items, yBase, tw, th, rowOffset) => {
+    const n = items.length;
+    if (!n) return;
+    const stepX = n > 1 ? Math.min(tw * 0.74, (areaW - tw) / (n - 1)) : 0;
+    const span = tw + stepX * (n - 1);
+    const startX = areaLeft + Math.max(0, (areaW - span) / 2);
+
+    items.forEach((item, idx) => {
+      const i = idx + rowOffset;
+      const x = startX + idx * stepX;
+      const y = yBase + yWave[i % yWave.length];
+      const deg = tilts[i % tilts.length];
+      const ticket = posterTicket(item.img, tw, th, item.film.titre);
+      tilted(ctx, x, y, tw, th, deg, () => {
+        shadow(ctx, 18, 9, 0.25);
+        ctx.drawImage(ticket, 0, 0);
       });
-    };
+    });
+  };
 
-    if (!twoRows) {
-      placeRow(ordered, 260, 0);
-    } else {
-      const split = Math.ceil(count / 2);
-      placeRow(ordered.slice(0, split), 195, 0);
-      placeRow(ordered.slice(split), 345, split);
-    }
-  }
+  const topTw = useSandwich
+    ? (topItems.length <= 4 ? 195 : topItems.length <= 7 ? 162 : 142)
+    : (count <= 3 ? 250 : 205);
+  const topTh = Math.round(topTw * 1.24);
+  drawTicketRow(topItems, useSandwich ? 205 : 235, topTw, topTh, 0);
 
-  let big = '';
-  let unit = '';
+  // Stat centrale entourée au stylo rouge
+  let label = '';
   let sub = '';
   if (heroType === 'films') {
-    big = String(stats.totalFilms || 0);
-    unit = '';
+    label = String(stats.totalFilms || 0);
     sub = 'séances ce mois-ci';
   } else if (heroType === 'vo') {
-    big = stats.voPercentage == null ? '—' : `${stats.voPercentage}%`;
-    unit = stats.voPercentage == null ? '' : '';
+    label = stats.voPercentage == null ? '—' : `${stats.voPercentage}% VO`;
     sub = 'en version originale';
   } else {
-    big = `${Math.round((stats.totalDuration || 0) / 60)}h`;
-    unit = '';
+    label = `${Math.round((stats.totalDuration || 0) / 60)}h`;
     sub = 'dans le noir';
   }
 
-  const statY = count > 11 ? base(12.2) : base(11.6);
-  const statFont = serif(188);
+  const statY = useSandwich ? 678 : 740;
+  const statFont = serif(164);
   ctx.font = statFont;
-  const label = unit ? `${big} ${unit}` : big;
-  const statW = Math.min(ctx.measureText(label).width, 520);
-  const statX = 225;
+  const rawW = ctx.measureText(label).width;
+  const maxStatW = 460;
+  const statW = Math.min(rawW, maxStatW);
+  const compactSide = rawW <= 340;
+  const statX = compactSide ? paperCenterX - statW / 2 - 110 : paperCenterX - statW / 2;
 
-  penCircle(ctx, statX + statW / 2, statY - 64, Math.max(155, statW * 0.62), 118, -5);
-  write(ctx, label, statX, statY, statFont, { color: INK, max: 520 });
+  penCircle(
+    ctx,
+    statX + statW / 2,
+    statY - 54,
+    Math.max(135, statW * 0.64),
+    102,
+    -5,
+  );
+  write(ctx, label, statX, statY, statFont, { color: INK, max: maxStatW });
 
   const noteText = heroNote || autoPunchline(stats);
-  const captionX = statX + statW + 58;
-  const canSideCaption = captionX + 180 < W - 55;
-
-  if (canSideCaption) {
-    fit(ctx, sub, hand, 54, 34, W - captionX - 45);
-    write(ctx, sub, captionX, statY - 6, ctx.font, { color: INK, max: W - captionX - 45 });
-    fit(ctx, noteText, hand, 42, 28, W - captionX - 45);
-    write(ctx, noteText, captionX, statY + 46, ctx.font, { color: RED, max: W - captionX - 45 });
+  if (compactSide) {
+    const capX = statX + statW + 58;
+    const capMax = W - capX - 48;
+    fit(ctx, sub, hand, 48, 30, capMax);
+    write(ctx, sub, capX, statY - 12, ctx.font, { color: INK, max: capMax });
+    fit(ctx, noteText, hand, 36, 26, capMax);
+    write(ctx, noteText, capX, statY + 38, ctx.font, { color: RED, max: capMax });
   } else {
-    write(ctx, sub, 167, statY + 98, hand(54), { color: INK });
-    fit(ctx, noteText, hand, 52, 34, W - 220);
-    write(ctx, noteText, 167, base(14.8), ctx.font, { color: RED, max: W - 220 });
+    write(ctx, sub, paperCenterX, statY + 114, hand(46), { color: INK, align: 'center', max: areaW });
   }
 
-  write(ctx, 'GRANDÉCRAN_OFF · RÉCAP MENSUEL', 167, base(16.2), typed(24, 700), { color: 'rgba(27,25,23,.48)' });
+  if (useSandwich && botItems.length > 0) {
+    const botTw = botItems.length <= 4 ? 195 : botItems.length <= 7 ? 162 : 142;
+    const botTh = Math.round(botTw * 1.24);
+    drawTicketRow(botItems, 825, botTw, botTh, topItems.length);
+  }
+
+  if (!compactSide) {
+    fit(ctx, noteText, hand, 52, 34, areaW);
+    write(ctx, noteText, 167, base(15.2), ctx.font, { color: RED, max: areaW });
+  } else {
+    fit(ctx, noteText, hand, 52, 34, areaW);
+    write(ctx, noteText, 167, base(15.4), ctx.font, { color: RED, max: areaW });
+  }
+
+  write(ctx, 'GRANDÉCRAN_OFF · RÉCAP MENSUEL', 167, base(16.4), typed(24, 700), { color: 'rgba(27,25,23,.48)' });
   return canvas;
 }
 
