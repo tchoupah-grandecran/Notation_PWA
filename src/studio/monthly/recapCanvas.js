@@ -726,27 +726,80 @@ function statsPage(data, side) {
 
 /* Helper : bloc billet + note + commentaire + tags */
 /* Tags écrits/tamponnés directement sur la feuille (sans carte) */
-function drawFilmTagsOnPaper(ctx, x, y, film = {}) {
+/* Helper : sticker die-cut posé sur le carnet (bord blanc/crème + ombre + légère rotation) */
+function drawStickerBadge(ctx, x, y, w, h, deg, seed, drawContent) {
+  const jx = seededJitter(seed * 3.7 + 1.3) * 4;
+  const jy = seededJitter(seed * 5.9 + 2.7) * 3;
+  const rot = deg + seededJitter(seed * 8.1 + 4.1) * 3.5;
+
+  const pad = 7;
+  const r = 14;
+
+  tilted(ctx, x + jx, y + jy, w + pad * 2, h + pad * 2, rot, () => {
+    // Bordure sticker + ombre portée
+    ctx.save();
+    shadow(ctx, 10, 6, 0.24);
+    ctx.fillStyle = '#fbf8f0';
+    ctx.beginPath();
+    ctx.roundRect(0, 0, w + pad * 2, h + pad * 2, r);
+    ctx.fill();
+    ctx.shadowColor = 'transparent';
+
+    // Léger contour de découpe
+    ctx.strokeStyle = 'rgba(27, 25, 23, 0.14)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // Contenu interne du sticker
+    ctx.translate(pad, pad);
+    drawContent(w, h);
+    ctx.restore();
+  });
+}
+
+/* Tags sous forme de stickers collés directement sur le carnet */
+function drawFilmTagsOnPaper(ctx, x, y, film = {}, seedBase = 0) {
   let cursorX = x;
   const isFavorite = Boolean(film.isFavorite || film.coupDeCoeur || film.favorite);
   const isCapucines = Boolean(film.isCapucines || film.capucines);
 
   if (isFavorite) {
-    write(ctx, '♥ coup de cœur', cursorX, y, hand(32), { color: RED });
-    cursorX += 215;
+    const w = 186;
+    const h = 42;
+    drawStickerBadge(ctx, cursorX, y - 34, w, h, -3.5, seedBase + 1.1, (sw, sh) => {
+      ctx.fillStyle = RED;
+      ctx.beginPath();
+      ctx.roundRect(0, 0, sw, sh, 8);
+      ctx.fill();
+
+      write(ctx, '♥ COUP DE CŒUR', sw / 2, sh * 0.68, typed(18, 700), {
+        color: '#fbf8f0',
+        align: 'center',
+        max: sw - 16,
+      });
+    });
+    cursorX += w + 28;
   }
 
   if (isCapucines) {
-    // Petit encadrement léger au crayon/feutre doré, sans fond opaque
-    ctx.save();
-    ctx.strokeStyle = 'rgba(184, 118, 28, 0.72)';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(cursorX - 6, y - 28, 152, 38);
-    write(ctx, 'CAPUCINES', cursorX + 70, y, typed(18, 700), {
-      color: '#8f4710',
-      align: 'center',
+    const w = 176;
+    const h = 42;
+    drawStickerBadge(ctx, cursorX, y - 34, w, h, 3.2, seedBase + 2.7, (sw, sh) => {
+      ctx.fillStyle = '#f4e7cb';
+      ctx.beginPath();
+      ctx.roundRect(0, 0, sw, sh, 8);
+      ctx.fill();
+
+      ctx.strokeStyle = 'rgba(143, 71, 16, 0.55)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      write(ctx, '✦ CAPUCINES', sw / 2, sh * 0.68, typed(18, 700), {
+        color: '#8f4710',
+        align: 'center',
+        max: sw - 16,
+      });
     });
-    ctx.restore();
   }
 }
 
@@ -796,7 +849,7 @@ function drawFilmEntry(ctx, item, { x, y, baseStart, deg, compact, seedIndex = 0
   let line = baseStart;
 
   if (hasTags) {
-    drawFilmTagsOnPaper(ctx, textX, base(line), film);
+    drawFilmTagsOnPaper(ctx, textX, base(line), film, seedIndex * 10)
     line += 1;
   }
 
