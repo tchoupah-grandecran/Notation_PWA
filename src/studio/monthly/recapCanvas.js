@@ -750,8 +750,8 @@ function drawFilmTagsOnPaper(ctx, x, y, film = {}) {
   }
 }
 
-/* Billet posé + texte directement sur les lignes du carnet */
-function drawFilmEntry(ctx, item, { x, y, baseStart, deg, compact }) {
+/* Billet posé au format 2:3 + texte directement sur les lignes du carnet */
+function drawFilmEntry(ctx, item, { x, y, baseStart, deg, compact, seedIndex = 0 }) {
   const { img, film = {} } = item;
   const title = film.titre || film.title || 'Sans titre';
   const note = film.note ?? film.rating ?? null;
@@ -762,19 +762,30 @@ function drawFilmEntry(ctx, item, { x, y, baseStart, deg, compact }) {
     film.vo ? 'VO' : null,
   ].filter(Boolean).join(' · ');
 
-  const ticketW = compact ? 228 : 285;
-  const ticketH = Math.round(ticketW * 1.24);
+  // Ratio affiche de film strict (2:3), sans rognage haut/bas
+  const ticketW = compact ? 220 : 280;
+  const ticketH = Math.round(ticketW * 1.5);
 
-  // 1. Billet posé directement sur le papier (avec ombre + scotch)
+  // 1. Billet posé directement sur le papier (avec ombre)
   const ticket = posterTicket(img, ticketW, ticketH, title);
   tilted(ctx, x, y, ticketW, ticketH, deg, () => {
     shadow(ctx, 18, 11, 0.26);
     ctx.drawImage(ticket, 0, 0);
     ctx.shadowColor = 'transparent';
   });
-  tape(ctx, x + ticketW * 0.35, y - 14, 108, deg - 2);
 
-  // 2. Colonne texte posée directement sur les lignes du carnet
+  // 2. Scotch placé plus aléatoirement (reproductible grâce à seededJitter)
+  const r1 = seededJitter(seedIndex * 7.3 + 1.1);
+  const r2 = seededJitter(seedIndex * 11.7 + 2.9);
+  const r3 = seededJitter(seedIndex * 17.1 + 4.3);
+  const tapeW = 88 + Math.round((r1 + 1) * 18); // 88..124 px
+  const onBottom = r2 > 0.55;
+  const tapeX = x + ticketW * (0.14 + (r1 + 1) * 0.30) - tapeW * 0.5;
+  const tapeY = onBottom ? y + ticketH - 12 + r3 * 4 : y - 14 + r3 * 6;
+  const tapeDeg = deg + r2 * 18;
+  tape(ctx, tapeX, tapeY, tapeW, tapeDeg);
+
+  // 3. Colonne texte posée directement sur les lignes du carnet
   const textX = x + ticketW + 46;
   const rightLimit = W - 56;
   const textMaxW = rightLimit - textX;
@@ -813,31 +824,37 @@ function drawFilmEntry(ctx, item, { x, y, baseStart, deg, compact }) {
     line += 1;
   }
 
-  // Commentaire posé ligne par ligne sur les interlignes
+  // Commentaire COMPLET posé sur les lignes du carnet (auto-ajustement de la taille si très long)
   if (comment) {
-    const maxLines = compact ? 3 : 6;
-    const words = comment.split(/\s+/);
-    const lines = [];
-    let current = '';
-
-    ctx.font = hand(compact ? 34 : 38);
-    for (const word of words) {
-      const candidate = current ? `${current} ${word}` : word;
-      if (ctx.measureText(candidate).width <= textMaxW) {
-        current = candidate;
-      } else {
-        lines.push(current);
-        current = word;
-        if (lines.length >= maxLines) break;
+    const wrapLines = (fontSize) => {
+      ctx.font = hand(fontSize);
+      const words = comment.split(/\s+/);
+      const lines = [];
+      let current = '';
+      for (const word of words) {
+        const candidate = current ? `${current} ${word}` : word;
+        if (ctx.measureText(candidate).width <= textMaxW) {
+          current = candidate;
+        } else {
+          if (current) lines.push(current);
+          current = word;
+        }
       }
-    }
-    if (current && lines.length < maxLines) lines.push(current);
-    if (lines.length === maxLines && words.length > 0 && current !== words[words.length - 1]) {
-      lines[maxLines - 1] = `${lines[maxLines - 1].replace(/[.,…]*$/, '')}…`;
+      if (current) lines.push(current);
+      return lines;
+    };
+
+    const maxAvailableLines = Math.max(2, (compact ? (baseStart + 5) : 15) - line + 1);
+    let fontSize = compact ? 34 : 38;
+    let lines = wrapLines(fontSize);
+
+    while (lines.length > maxAvailableLines && fontSize > 22) {
+      fontSize -= 2;
+      lines = wrapLines(fontSize);
     }
 
     lines.forEach((txt, idx) => {
-      write(ctx, txt, textX, base(line + idx), hand(compact ? 34 : 38), {
+      write(ctx, txt, textX, base(line + idx), hand(fontSize), {
         color: INK,
         max: textMaxW,
       });
@@ -845,7 +862,7 @@ function drawFilmEntry(ctx, item, { x, y, baseStart, deg, compact }) {
   }
 }
 
-/* PAGE(S) CARNET — 1 à 2 billets posés libres sur les lignes */
+/* PAGE(S) CARNET — 1 à 2 billets 2:3 posés libres sur les lignes */
 function filmEntriesPage(entries, pageIndex, totalPages, side) {
   const [canvas, ctx] = notebook(side);
   const galinoy = (s) => `600 ${s}px Galinoy, Caveat, cursive`;
@@ -862,40 +879,32 @@ function filmEntriesPage(entries, pageIndex, totalPages, side) {
   if (entries.length === 1) {
     drawFilmEntry(ctx, entries[0], {
       x: leftX,
-      y: base(3.2),
+      y: base(3.0),
       baseStart: 4,
-      deg: -2.2,
+      deg: -2.0 + seededJitter(pageIndex * 5.3 + 1) * 1.4,
       compact: false,
+      seedIndex: pageIndex * 2 + 1,
     });
   } else {
     drawFilmEntry(ctx, entries[0], {
       x: leftX,
-      y: base(2.6),
+      y: base(2.1),
       baseStart: 3,
-      deg: -2.6,
+      deg: -2.4 + seededJitter(pageIndex * 5.3 + 1) * 1.2,
       compact: true,
+      seedIndex: pageIndex * 2 + 1,
     });
     drawFilmEntry(ctx, entries[1], {
       x: leftX + 12,
-      y: base(9.6),
+      y: base(9.2),
       baseStart: 10,
-      deg: 2.1,
+      deg: 2.0 + seededJitter(pageIndex * 5.3 + 2) * 1.2,
       compact: true,
+      seedIndex: pageIndex * 2 + 2,
     });
   }
 
   return canvas;
-}
-
-/* Générateur de pages à brancher à la place de l'ancienne page "Au programme" */
-function buildFilmEntriesPages(filmsWithImg = [], side) {
-  const pages = [];
-  for (let i = 0; i < filmsWithImg.length; i += 2) {
-    pages.push(filmsWithImg.slice(i, i + 2));
-  }
-  return pages.map((chunk, idx) =>
-    filmEntriesPage(chunk, idx, pages.length, side)
-  );
 }
 
 /* PAGE 4 — Genres & langues (masquée si < 3 genres) */
