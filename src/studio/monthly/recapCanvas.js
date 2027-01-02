@@ -103,6 +103,38 @@ function stamp(ctx, text, x, y, deg = -6) {
   });
 }
 
+/* Double ellipse tracée à main levée au stylo rouge (piste C). */
+function penCircle(ctx, cx, cy, rx, ry, deg = -5) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate((deg * Math.PI) / 180);
+  ctx.strokeStyle = RED;
+  ctx.lineCap = 'round';
+
+  const loops = [
+    { ox: 0, oy: 0, sx: 1, sy: 1, lw: 5.5, alpha: 0.92, start: -0.25, end: Math.PI * 2 + 0.18 },
+    { ox: 6, oy: -4, sx: 0.97, sy: 1.05, lw: 3.2, alpha: 0.72, start: 0.55, end: Math.PI * 2 + 0.95 },
+  ];
+
+  loops.forEach(({ ox, oy, sx, sy, lw, alpha, start, end }) => {
+    ctx.beginPath();
+    ctx.globalAlpha = alpha;
+    ctx.lineWidth = lw;
+    const steps = 48;
+    for (let i = 0; i <= steps; i += 1) {
+      const t = start + ((end - start) * i) / steps;
+      const wobble = 1 + Math.sin(t * 5 + ox) * 0.025 + Math.cos(t * 3 - oy) * 0.02;
+      const px = ox + Math.cos(t) * rx * sx * wobble;
+      const py = oy + Math.sin(t) * ry * sy * wobble;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+  });
+
+  ctx.restore();
+}
+
 function polaroid(ctx, { img, caption }, x, y, w, deg) {
   const side = w * 0.055;
   const top = w * 0.065;
@@ -253,7 +285,7 @@ function autoPunchline(data) {
  * PAGES DU CARROUSEL
  * ─────────────────────────────────────────────────────────────────────────── */
 
-/* PAGE 1 — Couverture avec billets empilés du plus ancien (dessous) au plus récent (dessus). */
+/* PAGE 1 — Billets empilés + stat principale entourée au stylo rouge (piste C) */
 function coverPage(data, side) {
   const { monthLabel, stats, heroType, heroNote, filmsWithImg } = data;
   const [canvas, ctx] = notebook(side);
@@ -270,10 +302,10 @@ function coverPage(data, side) {
     const areaRight = W - 70;
     const areaW = areaRight - areaLeft;
     const twoRows = count > 11;
-    const tw = twoRows ? 168 : count <= 3 ? 285 : count <= 6 ? 228 : 184;
-    const th = Math.round(tw * 1.44);
+    const tw = twoRows ? 162 : count <= 3 ? 275 : count <= 6 ? 222 : 178;
+    const th = Math.round(tw * 1.42);
     const tilts = [-7, 5, -4, 6, -3, 7, -6, 4, -2, 5, -5, 3];
-    const yWave = [-36, 14, -22, 28, -12, 20, -30, 10];
+    const yWave = [-32, 12, -20, 24, -10, 18, -26, 8];
 
     const placeRow = (items, yBase, rowOffset) => {
       const n = items.length;
@@ -295,12 +327,11 @@ function coverPage(data, side) {
     };
 
     if (!twoRows) {
-      placeRow(ordered, 275, 0);
+      placeRow(ordered, 260, 0);
     } else {
       const split = Math.ceil(count / 2);
-      // Rangée du fond (plus anciens) puis rangée avant (plus récents).
-      placeRow(ordered.slice(0, split), 205, 0);
-      placeRow(ordered.slice(split), 365, split);
+      placeRow(ordered.slice(0, split), 195, 0);
+      placeRow(ordered.slice(split), 345, split);
     }
   }
 
@@ -309,28 +340,42 @@ function coverPage(data, side) {
   let sub = '';
   if (heroType === 'films') {
     big = String(stats.totalFilms || 0);
-    unit = 'séances';
-    sub = `${stats.uniqueFilmCount || 0} films uniques ce mois-ci`;
+    unit = '';
+    sub = 'séances ce mois-ci';
   } else if (heroType === 'vo') {
-    big = stats.voPercentage == null ? '—' : String(stats.voPercentage);
-    unit = stats.voPercentage == null ? '' : '% VO';
-    sub = 'de séances en version originale';
+    big = stats.voPercentage == null ? '—' : `${stats.voPercentage}%`;
+    unit = stats.voPercentage == null ? '' : 'VO';
+    sub = 'en version originale';
   } else {
-    big = String(Math.round((stats.totalDuration || 0) / 60));
-    unit = 'h';
-    sub = 'passées dans le noir (et sans scroller)';
+    big = `${Math.round((stats.totalDuration || 0) / 60)}h`;
+    unit = '';
+    sub = 'dans le noir';
   }
 
-  const numY = count > 11 ? base(12.2) : base(11.6);
-  write(ctx, big, 167, numY, serif(230), { color: INK });
-  ctx.font = serif(230);
-  const bw = ctx.measureText(big).width;
-  if (unit) write(ctx, unit, 167 + bw + 18, numY - 12, serif(88), { color: RED });
-  write(ctx, sub, 167, numY + 62, sans(40, 400), { color: 'rgba(27,25,23,.72)' });
+  const statY = count > 11 ? base(12.2) : base(11.6);
+  const statFont = serif(188);
+  ctx.font = statFont;
+  const label = unit ? `${big} ${unit}` : big;
+  const statW = Math.min(ctx.measureText(label).width, 520);
+  const statX = 225;
+
+  penCircle(ctx, statX + statW / 2, statY - 64, Math.max(155, statW * 0.62), 118, -5);
+  write(ctx, label, statX, statY, statFont, { color: INK, max: 520 });
 
   const noteText = heroNote || autoPunchline(stats);
-  fit(ctx, noteText, hand, 64, 38, W - 240);
-  write(ctx, noteText, 167, base(14.8), ctx.font, { color: RED, max: W - 220 });
+  const captionX = statX + statW + 58;
+  const canSideCaption = captionX + 180 < W - 55;
+
+  if (canSideCaption) {
+    fit(ctx, sub, hand, 54, 34, W - captionX - 45);
+    write(ctx, sub, captionX, statY - 6, ctx.font, { color: INK, max: W - captionX - 45 });
+    fit(ctx, noteText, hand, 42, 28, W - captionX - 45);
+    write(ctx, noteText, captionX, statY + 46, ctx.font, { color: RED, max: W - captionX - 45 });
+  } else {
+    write(ctx, sub, 167, statY + 98, hand(54), { color: INK });
+    fit(ctx, noteText, hand, 52, 34, W - 220);
+    write(ctx, noteText, 167, base(14.8), ctx.font, { color: RED, max: W - 220 });
+  }
 
   write(ctx, 'GRANDÉCRAN_OFF · RÉCAP MENSUEL', 167, base(16.2), typed(24, 700), { color: 'rgba(27,25,23,.48)' });
   return canvas;
