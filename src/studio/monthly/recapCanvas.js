@@ -670,56 +670,74 @@ function coverPage(data, side) {
   return canvas;
 }
 
-function drawStatReceipt(ctx, x, y, w, h, deg, { label, value, sub, note, tint = '#f7f4ec' }) {
-  tilted(ctx, x, y, w, h, deg, () => {
-    shadow(ctx, 14, 8, 0.22);
-    ctx.fillStyle = tint;
-    ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.lineTo(w, 0);
-    ctx.lineTo(w, h - 7);
-    const steps = 14;
-    for (let i = steps; i >= 0; i--) {
-      const px = (w / steps) * i;
-      const py = h - (i % 2 === 0 ? 7 : 0);
-      ctx.lineTo(px, py);
-    }
-    ctx.closePath();
-    ctx.fill();
-    ctx.shadowColor = 'transparent';
-    ctx.shadowBlur = 0;
-    ctx.shadowOffsetX = 0;
-    ctx.shadowOffsetY = 0;
-    ctx.strokeStyle = 'rgba(27,25,23,0.08)';
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-    write(ctx, label.toUpperCase(), w / 2, 34, typed(19, 700), {
-      color: 'rgba(27,25,23,0.68)',
-      align: 'center',
-      max: w - 26,
-    });
-    fit(ctx, value, serif, 56, 30, w - 28);
-    write(ctx, value, w / 2, h * 0.56, ctx.font, {
-      color: INK,
-      align: 'center',
-      max: w - 28,
-    });
-    if (sub) {
-      write(ctx, sub, w / 2, h * 0.75, typed(17, 600), {
-        color: 'rgba(27,25,23,0.65)',
-        align: 'center',
-        max: w - 26,
-      });
-    }
-    if (note) {
-      write(ctx, note, w / 2, h - 22, hand(25), {
-        color: RED,
-        align: 'center',
-        max: w - 24,
-      });
-    }
+/* ───────────────────────────────────────────────────────────────────────────
+ * PAGE 2 — Bilan : post-it, ticket de caisse, billet de salle, bâtons, Capucines
+ * ─────────────────────────────────────────────────────────────────────────── */
+/* Valeur la plus fréquente d'un champ, avec son nombre d'occurrences. */
+function mostFrequent(items, read) {
+  const counts = new Map();
+  items.forEach((item) => {
+    const value = String(read(item.film || {}) || '').trim();
+    if (value) counts.set(value, (counts.get(value) || 0) + 1);
   });
-  tape(ctx, x + w / 2 - 42, y - 14, 84, deg * 0.6 - 2);
+  const [name, count] = [...counts].sort((a, b) => b[1] - a[1])[0] || [null, 0];
+  return { name, count };
+}
+
+const formatDuration = (minutes) => {
+  const total = Math.round(minutes || 0);
+  const h = Math.floor(total / 60);
+  const m = String(total % 60).padStart(2, '0');
+  return h ? `${h}h${m}` : `${total} min`;
+};
+
+/* Papier posé sur le carnet ; le contenu est dessiné dans son repère. */
+function paper(ctx, x, y, w, h, deg, color, draw, taped = false) {
+  tilted(ctx, x, y, w, h, deg, () => {
+    ctx.save();
+    shadow(ctx, 16, 8, 0.18);
+    ctx.fillStyle = color;
+    ctx.fillRect(0, 0, w, h);
+    ctx.restore();
+    draw();
+    if (taped) tape(ctx, w / 2, 2, w * 0.3, 0);
+  });
+}
+
+/* Texte manuscrit incliné, sur une ou plusieurs lignes. */
+function scribble(ctx, lines, x, y, size, deg, { color = RED, max, align = 'left' } = {}) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate((deg * Math.PI) / 180);
+  lines.forEach((line, i) => write(ctx, line, 0, i * size * 1.1, hand(size), { color, max, align }));
+  ctx.restore();
+}
+
+/* Bâtons de comptage, groupés par 5 (le cinquième barre les quatre autres). */
+function tally(ctx, x, y, count, color) {
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = count > 10 ? 4 : 6;
+  ctx.lineCap = 'round';
+  const groups = Math.ceil(count / 5);
+  const k = Math.min(1, 180 / (Math.max(1, groups) * 100));
+  ctx.translate(x, y);
+  ctx.scale(k, 1);
+  const line = (x1, y1, x2, y2) => {
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+  };
+  for (let g = 0; g < groups; g += 1) {
+    const n = Math.min(5, count - g * 5);
+    for (let i = 0; i < Math.min(4, n); i += 1) {
+      line(g * 100 + 12 + i * 22, 8 + (i % 2) * 3, g * 100 + 8 + i * 22, 70);
+    }
+    if (n === 5) line(g * 100, 55, g * 100 + 90, 20);
+  }
+  if (!count) line(12, 40, 48, 40);
+  ctx.restore();
 }
 
 function statsPage(data, side) {
@@ -732,162 +750,115 @@ function statsPage(data, side) {
   } = data;
   const s = resolveStats(data);
   const [canvas, ctx] = notebook(side);
-  const galinoy = (sz) => `600 ${sz}px Galinoy, Caveat, cursive`;
-  write(ctx, 'bilan du mois', 167, base(1), galinoy(46), { color: RED });
+  write(ctx, 'bilan du mois', 167, base(1), hand(58), { color: RED });
 
-  const totalMin = Math.round(s.totalDuration || 0);
-  const totalH = Math.floor(totalMin / 60);
-  const totalM = totalMin % 60;
-  const avgMin = s.averageDurationMinutes;
-  const avgH = Math.floor(avgMin / 60);
-  const avgM = avgMin % 60;
-  const totalStr = totalM ? `${totalH}h ${String(totalM).padStart(2, '0')}m` : `${totalH}h`;
-  const avgStr = avgH ? `${avgH}h${String(avgM).padStart(2, '0')}` : `${avgM} min`;
+  // Post-it : note moyenne
+  const hasRating = s.avgRating != null;
+  const ratio = hasRating ? s.avgRating / s.ratingScale : 0;
+  let verdict = 'pas encore de note';
+  if (hasRating) verdict = ratio >= 0.72 ? 'un bon cru !' : ratio >= 0.48 ? 'un mois correct' : 'peut mieux faire…';
+  paper(ctx, 170, 135, 370, 340, -3, '#f6e58d', () => {
+    write(ctx, 'ma note moyenne', 185, 78, hand(42), { align: 'center' });
+    const value = hasRating ? Number(s.avgRating).toFixed(1).replace('.', ',') : '—';
+    const suffix = hasRating ? `/${s.ratingScale}` : '';
+    ctx.font = hand(138);
+    const valueW = ctx.measureText(value).width;
+    ctx.font = hand(60);
+    const start = (370 - valueW - ctx.measureText(suffix).width) / 2;
+    write(ctx, value, start, 218, hand(138), { color: RED });
+    write(ctx, suffix, start + valueW, 218, hand(60), { color: RED });
+    write(ctx, verdict, 185, 290, hand(40), { align: 'center', max: 320 });
+  }, true);
 
-  const cards = [];
-  if (heroType !== 'films') {
-    cards.push({
-      label: 'Séances',
-      value: String(s.totalFilms || 0),
-      sub: s.uniqueFilms ? `${s.uniqueFilms} films uniques` : 'dans le mois',
-      note: (s.totalFilms || 0) >= 12 ? 'gros mois !' : 'beau rythme',
-      tint: '#f8f5ee',
+  // Ticket de caisse : la stat déjà en vedette page 1 est retirée
+  const rewatches = stats.rewatchSessionCount || 0;
+  const showVo = heroType !== 'vo' && s.voPercentage != null;
+  const rows = [
+    heroType !== 'films' && ['Séances', String(s.totalFilms || 0)],
+    showVo && ['Version originale', `${Math.round(s.voPercentage)} %`],
+    ['Durée moyenne', formatDuration(s.averageDurationMinutes)],
+    (heroType === 'films' || heroType === 'vo') && ['Durée totale', formatDuration(s.totalDuration)],
+    rewatches > 0 && [rewatches > 1 ? 'Rediffusions' : 'Rediffusion', String(rewatches)],
+  ].filter(Boolean);
+  const voNote = showVo && s.voPercentage >= 60;
+  const ticketH = 120 + rows.length * 60 + (voNote ? 80 : 20);
+  paper(ctx, 610, 115, 400, ticketH, 2.5, '#fdfcf8', () => {
+    write(ctx, 'TICKET DU MOIS', 200, 66, typed(30, 700), { align: 'center' });
+    ctx.strokeStyle = '#b8b2a4';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([8, 6]);
+    rows.forEach(([label, value], i) => {
+      const y = 135 + i * 60;
+      write(ctx, label, 30, y, typed(26), { max: 250 });
+      write(ctx, value, 370, y, typed(26, 700), { align: 'right', max: 120 });
+      ctx.beginPath();
+      ctx.moveTo(30, y + 20);
+      ctx.lineTo(370, y + 20);
+      ctx.stroke();
     });
+    ctx.setLineDash([]);
+    if (voNote) scribble(ctx, ['la VO avant tout ↑'], 34, ticketH - 30, 42, -4);
+  }, true);
+
+  // Billet : salle et siège préférés
+  const cinema = mostFrequent(filmsWithImg, (f) => f.cinema || f.salle);
+  const seat = mostFrequent(filmsWithImg, (f) => f.seat || f.siege);
+  const hasCapucines = s.capucinesCount > 0;
+  const shift = hasCapucines ? 0 : 90;
+  const hasRoom = Boolean(cinema.name || seat.name);
+  if (hasRoom) {
+    paper(ctx, 165, 585 + shift, 600, 230, -2, '#f3dcc0', () => {
+      write(ctx, 'MA SALLE FÉTICHE', 30, 48, typed(22));
+      const room = cinema.name || '—';
+      fit(ctx, room, hand, 78, 36, 360);
+      write(ctx, room, 30, 135, ctx.font, { max: 360 });
+      if (cinema.name) {
+        write(ctx, `${cinema.count} séance${cinema.count > 1 ? 's' : ''} sur ${s.totalFilms}`, 30, 188, typed(22));
+      }
+      ctx.strokeStyle = '#9a7b5c';
+      ctx.lineWidth = 4;
+      ctx.setLineDash([12, 10]);
+      ctx.beginPath();
+      ctx.moveTo(420, 0);
+      ctx.lineTo(420, 230);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      write(ctx, 'SIÈGE', 510, 75, typed(22), { align: 'center' });
+      write(ctx, seat.name || '—', 510, 148, typed(64, 700), { align: 'center', max: 150 });
+    });
+    if (seat.count >= 2 && seat.count * 2 >= s.totalFilms) {
+      scribble(ctx, ['← toujours la', 'même place !'], 800, 690 + shift, 44, -6, { max: 220 });
+    }
   }
-  if (heroType !== 'vo') {
-    cards.push({
-      label: 'Version originale',
-      value: s.voPercentage == null ? '—' : `${s.voPercentage}%`,
-      sub: s.voCount != null ? `${s.voCount} séances en VO` : 'ratio VO / VF',
-      note: (s.voPercentage || 0) >= 70 ? 'cinéphile assumé' : null,
-      tint: '#f4f0e4',
-    });
-  }
-  if (heroType === 'duration') {
-    cards.push({
-      label: 'Temps moyen',
-      value: avgStr,
-      sub: 'par séance',
-      note: avgMin >= 130 ? 'format long !' : null,
-      tint: '#f1e7d5',
-    });
-  } else {
-    cards.push({
-      label: 'Temps passé',
-      value: totalStr,
-      sub: `moy. ${avgStr} / séance`,
-      note: null,
-      tint: '#f1e7d5',
-    });
-  }
-  const highThreshold = s.ratingScale === 10 ? 8 : 4;
-  cards.push({
-    label: 'Note moyenne',
-    value: s.avgRating != null ? `${Number(s.avgRating).toFixed(1).replace('.', ',')}/${s.ratingScale}` : '—',
-    sub: s.ratedCount ? `sur ${s.ratedCount} notes` : 'ressenti du mois',
-    note: (s.avgRating || 0) >= highThreshold ? 'un grand cru' : null,
-    tint: '#f7f4ec',
+
+  // Rythme : bâtons par semaine
+  const weeks = [0, 0, 0, 0];
+  filmsWithImg.forEach((item) => {
+    const day = getDayOfMonth(item.film);
+    if (day !== null) weeks[Math.min(3, Math.floor((day - 1) / 7))] += 1;
   });
-  if (s.favoriteCinema || s.favoriteSeat) {
-    cards.push({
-      label: s.favoriteSeat ? 'Salle & siège' : 'Salle fétiche',
-      value: s.favoriteCinema || '—',
-      sub: s.favoriteSeat
-        ? `siège favori : ${s.favoriteSeat}`
-        : (s.favoriteCinemaCount ? `${s.favoriteCinemaCount} visites` : ''),
-      note: null,
-      tint: '#f3f1e8',
-    });
-  }
-
-  const positions = [
-    { x: 145, y: 155, w: 300, h: 205, deg: -3.2 },
-    { x: 525, y: 135, w: 340, h: 215, deg: 2.6 },
-    { x: 225, y: 405, w: 325, h: 200, deg: -1.8 },
-    { x: 600, y: 405, w: 310, h: 195, deg: 3.1 },
-    { x: 355, y: 615, w: 360, h: 165, deg: -1.2 },
-  ];
-  cards.slice(0, positions.length).forEach((card, i) => {
-    const pos = positions[i];
-    drawStatReceipt(ctx, pos.x, pos.y, pos.w, pos.h, pos.deg, card);
+  const weekly = stats.weeklyCounts?.length >= 4 ? stats.weeklyCounts.slice(0, 4) : weeks;
+  const peak = Math.max(...weekly);
+  const rhythmY = 880 + shift * 1.6 - (hasRoom ? 0 : 250);
+  write(ctx, 'mon rythme', 167, rhythmY + 50, hand(52));
+  weekly.forEach((n, i) => {
+    const x = 175 + i * 215;
+    tally(ctx, x, rhythmY + 75, n, n === peak && n > 0 ? RED : INK);
+    write(ctx, `sem. ${i + 1}`, x, rhythmY + 180, typed(24));
   });
 
-  // ── THERMOMÈTRE / RYTHME DU MOIS (supporte JJ/MM/AAAA, ISO et date.day) ──
-  const weekCounts = Array.isArray(stats.weeklyCounts) && stats.weeklyCounts.length >= 4
-    ? stats.weeklyCounts.slice(0, 4)
-    : (() => {
-        const w = [0, 0, 0, 0];
-        filmsWithImg.forEach((item) => {
-          const day = getDayOfMonth(item.film);
-          if (day !== null) {
-            const idx = Math.min(3, Math.floor((day - 1) / 7));
-            w[idx] += 1;
-          }
-        });
-        return w;
-      })();
-
-  const maxWeek = Math.max(1, ...weekCounts);
-  const peakIdx = weekCounts.indexOf(maxWeek);
-  const chartX = 165;
-  const chartW = 730;
-  const chartTop = 890;
-  const chartBaseY = 1045;
-  write(ctx, 'RYTHME DU MOIS', chartX, 825, typed(28, 700), { color: RED });
-  write(ctx, 'Mon thermomètre cinéma', chartX, 862, hand(34), { color: INK });
-  ctx.save();
-  ctx.strokeStyle = 'rgba(27,25,23,0.75)';
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.moveTo(chartX, chartBaseY);
-  ctx.lineTo(chartX + chartW, chartBaseY);
-  ctx.stroke();
-  const pts = weekCounts.map((val, i) => ({
-    x: chartX + 60 + i * ((chartW - 120) / 3),
-    y: chartBaseY - 18 - (val / maxWeek) * (chartBaseY - chartTop - 18),
-    val,
-  }));
-  ctx.strokeStyle = '#3a3530';
-  ctx.lineWidth = 4;
-  ctx.lineJoin = 'round';
-  ctx.beginPath();
-  ctx.moveTo(pts[0].x, pts[0].y);
-  for (let i = 0; i < pts.length - 1; i++) {
-    const midX = (pts[i].x + pts[i + 1].x) / 2;
-    ctx.bezierCurveTo(midX, pts[i].y, midX, pts[i + 1].y, pts[i + 1].x, pts[i + 1].y);
-  }
-  ctx.stroke();
-  pts.forEach((p, i) => {
-    ctx.strokeStyle = 'rgba(27,25,23,0.75)';
-    ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    ctx.moveTo(p.x, chartBaseY - 7);
-    ctx.lineTo(p.x, chartBaseY + 7);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(p.x, p.y, i === peakIdx ? 9 : 6, 0, Math.PI * 2);
-    ctx.fillStyle = i === peakIdx ? RED : INK;
-    ctx.fill();
-    write(ctx, `${p.val} film${p.val > 1 ? 's' : ''}`, p.x, p.y - 18, hand(29), {
-      color: i === peakIdx ? RED : INK,
-      align: 'center',
-    });
-    write(ctx, `Sem. ${i + 1}`, p.x, chartBaseY + 34, typed(21, 600), {
-      color: 'rgba(27,25,23,0.75)',
-      align: 'center',
-    });
-  });
-  ctx.restore();
-
-  if (s.capucinesCount > 0) {
-    drawStatReceipt(ctx, 430, 1130, 290, 135, -2.2, {
-      label: 'sélection festival',
-      value: `${s.capucinesCount} film${s.capucinesCount > 1 ? 's' : ''} vu${s.capucinesCount > 1 ? 's' : ''}`,
-      tint: '#f8f5ee',
-    });
+  // Capucines : sticker + phrase, uniquement les mois concernés
+  if (hasCapucines) {
+    const n = s.capucinesCount;
     const year = monthLabel.match(/\d{4}/)?.[0] || '';
     const seed = Array.from(monthLabel).reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
-    drawCapucinesSticker(ctx, 890, 1213, 0.9, capucinesLogo, year, seed);
+    drawCapucinesSticker(ctx, 279, 1208, 0.85, capucinesLogo, year, seed);
+    scribble(
+      ctx,
+      [`et ${n} film${n > 1 ? 's' : ''} de la sélection`, `Capucines vu${n > 1 ? 's' : ''} ce mois-ci !`],
+      445, 1195, 58, -2,
+      { color: CAPUCINE_BORDEAUX, max: 560 },
+    );
   }
   return canvas;
 }
