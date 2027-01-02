@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { getMovieDetailsWithCast, searchTmdbCandidates } from '../../api';
 import { loadImage, loadPoster } from '../seance/storyBillet';
 import { renderCarousel } from './reviewCanvas';
@@ -26,16 +26,21 @@ async function loadMovie(film) {
   }
   const details = id ? await getMovieDetailsWithCast(id) : null;
   const crew = details?.credits?.crew?.filter((p) => p.job === 'Director').slice(0, 1) || [];
-  const cast = details?.credits?.cast?.slice(0, 5 - crew.length) || [];
-  const people = await Promise.all([
-    ...crew.map((p) => ({ ...p, role: 'Réalisation' })),
-    ...cast.map((p) => ({ ...p, role: p.character || '' })),
-  ].map(async (p) => ({
+  const cast = details?.credits?.cast?.slice(0, 4) || [];
+  const people = await Promise.all(cast.map(async (p) => ({
     name: p.name,
-    role: p.role,
+    role: p.character || '',
     img: p.profile_path ? await loadPoster(`https://image.tmdb.org/t/p/w185${p.profile_path}`) : null,
   })));
-  return { synopsis: details?.overview || '', people, poster: found?.affiche };
+  const minutes = details?.runtime;
+  return {
+    synopsis: details?.overview || '',
+    director: crew[0]?.name || '',
+    release: details?.release_date?.split('-').reverse().join('/') || '',
+    runtime: minutes ? `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, '0')}` : '',
+    people,
+    poster: found?.affiche,
+  };
 }
 
 function Editor({ film, scale }) {
@@ -45,18 +50,12 @@ function Editor({ film, scale }) {
   const [phrase, setPhrase] = useState('');
   const [comment, setComment] = useState(film.commentaire || '');
   const [tags, setTags] = useState([]);
-  const [images, setImages] = useState(() => Array.from({ length: 4 }, () => ({ img: null, caption: '' })));
-  const [thumbs, setThumbs] = useState(() => Array(4).fill(''));
-  const [customThumb, setCustomThumb] = useState('');
+  const [images, setImages] = useState(() => Array.from({ length: 5 }, () => ({ img: null, caption: '' })));
   const [movie, setMovie] = useState(null);
   const [posterImg, setPosterImg] = useState(null);
   const [custom, setCustom] = useState(null);
   const [output, setOutput] = useState(null);
   const [error, setError] = useState('');
-  const thumbsRef = useRef(thumbs);
-  const customThumbRef = useRef(customThumb);
-  thumbsRef.current = thumbs;
-  customThumbRef.current = customThumb;
 
   useEffect(() => {
     let cancelled = false;
@@ -93,6 +92,11 @@ function Editor({ film, scale }) {
           images,
           synopsis: movie.synopsis || 'Synopsis indisponible.',
           people: movie.people,
+          director: movie.director,
+          release: movie.release,
+          runtime: film.duree || movie.runtime,
+          number: film.numero,
+          scale,
         });
         const blobs = await Promise.all(canvases.map((c) => new Promise((resolve, reject) => {
           c.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('export'))), 'image/png');
@@ -112,24 +116,15 @@ function Editor({ film, scale }) {
 
   const urls = output?.urls;
   useEffect(() => () => urls?.forEach((url) => URL.revokeObjectURL(url)), [urls]);
-  useEffect(() => () => {
-    thumbsRef.current.forEach((u) => u && URL.revokeObjectURL(u));
-    if (customThumbRef.current) URL.revokeObjectURL(customThumbRef.current);
-  }, []);
 
-  const pick = (apply, onPreview) => async (event) => {
+  const pick = (apply) => async (event) => {
     const file = event.target.files?.[0];
     event.target.value = '';
     if (!file) return;
     const url = URL.createObjectURL(file);
     const img = await loadImage(url);
-    if (!img) {
-      URL.revokeObjectURL(url);
-      setError('Image illisible. Essaie un JPG ou un PNG.');
-      return;
-    }
-    apply(img);
-    onPreview?.(url);
+    URL.revokeObjectURL(url);
+    if (img) apply(img); else setError('Image illisible. Essaie un JPG ou un PNG.');
   };
   const patch = (index, change) => setImages((list) => list.map((item, i) => (i === index ? { ...item, ...change } : item)));
 
@@ -146,16 +141,17 @@ function Editor({ film, scale }) {
   };
 
   const ready = output && !output.stale;
+  const current = output ? Math.min(page, output.urls.length - 1) : 0;
 
   return (
     <>
       <div className="avis-print" aria-busy={!ready}>
-        {output && <img src={output.urls[page]} alt={`Page ${page + 1} du carrousel`} />}
+        {output && <img src={output.urls[current]} alt={`Page ${current + 1} du carrousel`} />}
       </div>
       <div className="avis-strip">
-        {[0, 1, 2].map((i) => (
-          <button key={i} type="button" aria-label={`Page ${i + 1}`} aria-current={page === i} onClick={() => setPage(i)}>
-            {output && <img src={output.urls[i]} alt="" />}
+        {output?.urls.map((url, i) => (
+          <button key={url} type="button" aria-label={`Page ${i + 1}`} aria-current={current === i} onClick={() => setPage(i)}>
+            <img src={url} alt="" />
           </button>
         ))}
       </div>
@@ -167,112 +163,38 @@ function Editor({ film, scale }) {
       </div>
 
       <div className="seance-panel" role="tabpanel">
-{tool === 'negatif' && (
-  <div className="lab-negatif">
-    {images.map((item, i) => (
-      <div className="lab-frame lab-frame--row" key={i}>
-        <label className="lab-frame-pick" aria-label={`Image ${i + 1}, page ${i ? 2 : 1}`}>
-          <span className="lab-thumb" aria-hidden="true">
-            {thumbs[i] ? <img src={thumbs[i]} alt="" /> : '+'}
-          </span>
-          <span className="lab-frame-sub">{`V${i + 1} · P${i ? 2 : 1}`}</span>
-          <input
-            type="file"
-            accept="image/*"
-            onChange={pick(
-              (img) => patch(i, { img }),
-              (url) => setThumbs((prev) => {
-                if (prev[i]) URL.revokeObjectURL(prev[i]);
-                const next = [...prev];
-                next[i] = url;
-                return next;
-              }),
-            )}
-          />
-        </label>
-        <label className="lab-caption">
-          <span className="lab-caption-head">
-            <span>Légende</span>
-            <span>{`${item.caption.length}/24`}</span>
-          </span>
-          <input
-            type="text"
-            maxLength={24}
-            placeholder="—"
-            value={item.caption}
-            onChange={(e) => patch(i, { caption: e.target.value })}
-          />
-        </label>
-      </div>
-    ))}
-    <label className="lab-poster">
-      <span className="lab-thumb" aria-hidden="true">
-        {customThumb ? <img src={customThumb} alt="" /> : '+'}
-      </span>
-      <span className="lab-frame-title">Autre affiche</span>
-      <input
-        type="file"
-        accept="image/*"
-        onChange={pick(
-          setCustom,
-          (url) => setCustomThumb((prev) => {
-            if (prev) URL.revokeObjectURL(prev);
-            return url;
-          }),
+        {tool === 'negatif' && (
+          <>
+            {images.map((item, i) => (
+              <div className="seance-row" key={i}>
+                <label>
+                  {`Image ${i + 1} (page ${[1, 2, 3, 3, 3][i]})${item.img ? ' ✓' : ''}`}
+                  <input type="file" accept="image/*" onChange={pick((img) => patch(i, { img }))} />
+                </label>
+                <label>
+                  Légende
+                  <input type="text" maxLength={24} value={item.caption} onChange={(e) => patch(i, { caption: e.target.value })} />
+                </label>
+              </div>
+            ))}
+            <label>Autre affiche<input type="file" accept="image/*" onChange={pick(setCustom)} /></label>
+          </>
         )}
-      />
-    </label>
-  </div>
-)}
         {tool === 'legende' && (
-          <div className="lab-legende">
-            <div className="lab-legende-head">
-              <label className="lab-note">
-                <span>{`Note / ${scale}`}</span>
-                <input type="text" inputMode="decimal" maxLength={4} value={note} onChange={(e) => setNote(e.target.value)} />
-              </label>
-              <label className="lab-phrase">
-                <span className="lab-caption-head">
-                  <span>Phrase du billet</span>
-                  <span>{`${phrase.length}/70`}</span>
-                </span>
-                <input type="text" maxLength={70} value={phrase} onChange={(e) => setPhrase(e.target.value)} />
-              </label>
+          <>
+            <label>{`Note sur ${scale}`}<input type="text" inputMode="decimal" maxLength={4} value={note} onChange={(e) => setNote(e.target.value)} /></label>
+            <label>Phrase du billet<input type="text" maxLength={70} value={phrase} onChange={(e) => setPhrase(e.target.value)} /></label>
+            <div className="seance-chips">
+              {TAGS.map((tag) => (
+                <button key={tag} type="button" className="seance-chip" aria-pressed={tags.includes(tag)} disabled={!tags.includes(tag) && tags.length >= 3} onClick={() => setTags((list) => (list.includes(tag) ? list.filter((t) => t !== tag) : [...list, tag]))}>{tag}</button>
+              ))}
             </div>
-            <div className="lab-tags">
-              <div className="lab-caption-head">
-                <span>Mentions</span>
-                <span>{`${tags.length}/3`}</span>
-              </div>
-              <div className="seance-chips">
-                {TAGS.map((tag) => (
-                  <button
-                    key={tag}
-                    type="button"
-                    className="seance-chip"
-                    aria-pressed={tags.includes(tag)}
-                    disabled={!tags.includes(tag) && tags.length >= 3}
-                    onClick={() => setTags((list) => (list.includes(tag) ? list.filter((t) => t !== tag) : [...list, tag]))}
-                  >
-                    {tag}
-                  </button>
-                ))}
-              </div>
-            </div>
-          </div>
+          </>
         )}
         {tool === 'crayon' && (
-          <label className="lab-crayon">
-            <span className="lab-caption-head">
-              <span>Mon avis</span>
-              <span>{`${comment.length}/400`}</span>
-            </span>
-            <textarea
-              rows={6}
-              maxLength={400}
-              value={comment}
-              onChange={(e) => setComment(e.target.value)}
-            />
+          <label>
+            {`Mon avis (${comment.length}/400)`}
+            <textarea rows={5} maxLength={400} value={comment} onChange={(e) => setComment(e.target.value)} />
           </label>
         )}
       </div>
