@@ -52,7 +52,7 @@
 /* Améliore le défilement horizontal de la bande de pages sur mobile. */
 .seance .avis-strip {
   overflow-x: auto;
-  scrollbar-width: none;
+  scrollbar-width: auto;
   -webkit-overflow-scrolling: touch;
 }
 
