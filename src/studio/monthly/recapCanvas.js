@@ -11,9 +11,25 @@ const PAPER = '#eeefe6';
 const MARGIN_X = 133;
 const FALLBACK = [74, 58, 48];
 
+const CAPUCINE_BORDEAUX = '#800020';
+export const CAPUCINE_LOGO_URL = 'https://i.imgur.com/lg1bkrO.png';
+
 const hand = (s) => `600 ${s}px Caveat, cursive`;
 const typed = (s, w = 400) => `${w} ${s}px "Courier Prime", Courier, monospace`;
+const pillTyped = (s, w = 800) => `${w} ${s}px Outfit, "Courier Prime", Courier, monospace`;
 const canvasOf = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
+
+/* Helper optionnel : charge le logo Capucines sans bloquer le rendu si CORS/Imgur échoue */
+export function loadCapucineLogo(url = CAPUCINE_LOGO_URL) {
+  return new Promise((resolve) => {
+    if (typeof Image === 'undefined') return resolve(null);
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = url;
+  });
+}
 
 /* ───────────────────────────────────────────────────────────────────────────
  * HELPERS STATS (alignés sur statsEngine.js, sans toucher au reste du layout)
@@ -315,6 +331,17 @@ function seededJitter(seed) {
   return (x - Math.floor(x)) * 2 - 1;
 }
 
+function drawVinylSheen(ctx, w, h, pad = 0) {
+  const sheen = ctx.createLinearGradient(-w * 0.4, -h * 0.6, w * 1.1, h * 1.2);
+  sheen.addColorStop(0.0, 'rgba(255, 255, 255, 0)');
+  sheen.addColorStop(0.36, 'rgba(255, 255, 255, 0.04)');
+  sheen.addColorStop(0.48, 'rgba(255, 255, 255, 0.28)');
+  sheen.addColorStop(0.56, 'rgba(255, 255, 255, 0.06)');
+  sheen.addColorStop(1.0, 'rgba(255, 255, 255, 0)');
+  ctx.fillStyle = sheen;
+  ctx.fillRect(-pad, -pad, w + pad * 2, h + pad * 2);
+}
+
 /* ───────────────────────────────────────────────────────────────────────────
  * ARCHÉTYPES & TEXTES (ton drôle, familier et bienveillant)
  * ─────────────────────────────────────────────────────────────────────────── */
@@ -495,46 +522,60 @@ function drawStatReceipt(ctx, x, y, w, h, deg, { label, value, sub, note, tint =
   tape(ctx, x + w / 2 - 42, y - 14, 84, deg * 0.6 - 2);
 }
 
+/* Médaillon rond Capucines (page bilan) — bordeaux #800020, collé à plat */
 function drawCapucinesSticker(ctx, cx, cy, r, logoImg) {
   ctx.save();
-  shadow(ctx, 14, 8, 0.25);
-  if (logoImg) {
-    ctx.beginPath();
-    ctx.arc(cx, cy, r, 0, Math.PI * 2);
-    ctx.fillStyle = '#fbf8f0';
-    ctx.fill();
-    ctx.clip();
-    ctx.drawImage(logoImg, cx - r * 0.92, cy - r * 0.92, r * 1.84, r * 1.84);
-    ctx.restore();
-    return;
-  }
+  ctx.translate(cx, cy);
+  ctx.rotate(-4 * (Math.PI / 180));
+
+  // Bordure die-cut blanche/crème (sans ombre)
   ctx.beginPath();
-  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.arc(0, 0, r + 6, 0, Math.PI * 2);
   ctx.fillStyle = '#fbf8f0';
   ctx.fill();
-  ctx.lineWidth = 5;
-  ctx.strokeStyle = '#d99a2b';
-  ctx.stroke();
-  ctx.shadowColor = 'transparent';
+
+  ctx.save();
   ctx.beginPath();
-  ctx.arc(cx, cy, r - 11, 0, Math.PI * 2);
-  ctx.lineWidth = 2;
-  ctx.strokeStyle = 'rgba(217,154,43,0.45)';
+  ctx.arc(0, 0, r, 0, Math.PI * 2);
+  ctx.fillStyle = '#ffffff';
+  ctx.fill();
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = CAPUCINE_BORDEAUX;
   ctx.stroke();
-  write(ctx, 'LES CAPUCINES', cx, cy - 16, typed(14, 700), {
-    color: '#8f4710',
-    align: 'center',
-    max: r * 1.65,
-  });
-  write(ctx, '✦', cx, cy + 12, serif(26), {
-    color: '#d96923',
-    align: 'center',
-  });
-  write(ctx, 'DU CINÉMA', cx, cy + 36, typed(13, 700), {
-    color: '#8f4710',
-    align: 'center',
-    max: r * 1.65,
-  });
+  ctx.clip();
+
+  if (logoImg && logoImg.complete && logoImg.naturalWidth > 0) {
+    ctx.drawImage(logoImg, -r * 0.52, -r * 0.72, r * 1.04, r * 0.78);
+    write(ctx, 'CAPUCINES', 0, r * 0.44, pillTyped(18, 900), {
+      color: CAPUCINE_BORDEAUX,
+      align: 'center',
+      max: r * 1.65,
+    });
+  } else {
+    write(ctx, 'LES CAPUCINES', 0, -16, pillTyped(14, 900), {
+      color: CAPUCINE_BORDEAUX,
+      align: 'center',
+      max: r * 1.65,
+    });
+    write(ctx, '✦', 0, 12, serif(26), {
+      color: CAPUCINE_BORDEAUX,
+      align: 'center',
+    });
+    write(ctx, 'DU CINÉMA', 0, 36, pillTyped(13, 900), {
+      color: CAPUCINE_BORDEAUX,
+      align: 'center',
+      max: r * 1.65,
+    });
+  }
+
+  drawVinylSheen(ctx, r * 2, r * 2, r);
+  ctx.restore();
+
+  ctx.beginPath();
+  ctx.arc(0, 0, r + 6, 0, Math.PI * 2);
+  ctx.strokeStyle = 'rgba(27, 25, 23, 0.16)';
+  ctx.lineWidth = 1.2;
+  ctx.stroke();
   ctx.restore();
 }
 
@@ -729,14 +770,7 @@ function drawStickerBadge(ctx, x, y, w, h, deg, seed, drawContent) {
     ctx.clip();
     ctx.translate(pad, pad);
     drawContent(w, h);
-    const sheen = ctx.createLinearGradient(-w * 0.4, -h * 0.6, w * 1.1, h * 1.2);
-    sheen.addColorStop(0.0, 'rgba(255, 255, 255, 0)');
-    sheen.addColorStop(0.36, 'rgba(255, 255, 255, 0.04)');
-    sheen.addColorStop(0.48, 'rgba(255, 255, 255, 0.28)');
-    sheen.addColorStop(0.56, 'rgba(255, 255, 255, 0.06)');
-    sheen.addColorStop(1.0, 'rgba(255, 255, 255, 0)');
-    ctx.fillStyle = sheen;
-    ctx.fillRect(-pad, -pad, totalW, totalH);
+    drawVinylSheen(ctx, w, h, pad);
     if (hasFold) {
       const fold = 18;
       ctx.beginPath();
@@ -764,7 +798,7 @@ function drawStickerBadge(ctx, x, y, w, h, deg, seed, drawContent) {
 }
 
 /* Tags sous forme de stickers collés à plat sur le carnet */
-function drawFilmTagsOnPaper(ctx, x, y, film = {}, seedBase = 0) {
+function drawFilmTagsOnPaper(ctx, x, y, film = {}, seedBase = 0, logoImg = null) {
   let cursorX = x;
   const isFavorite = Boolean(film.isFavorite || film.explicitHeart || film.coupDeCoeur || film.heart || film.favorite);
   const isCapucines = isTruthyTag(film.capucine ?? film.capucines ?? film.isCapucines);
@@ -785,27 +819,38 @@ function drawFilmTagsOnPaper(ctx, x, y, film = {}, seedBase = 0) {
     cursorX += w + 28;
   }
   if (isCapucines) {
-    const w = 176;
+    const w = 192;
     const h = 42;
-    drawStickerBadge(ctx, cursorX, y - 34, w, h, 3.2, seedBase + 2.7, (sw, sh) => {
-      ctx.fillStyle = '#f4e7cb';
+    drawStickerBadge(ctx, cursorX, y - 34, w, h, 2.8, seedBase + 2.7, (sw, sh) => {
+      ctx.fillStyle = '#ffffff';
       ctx.beginPath();
       ctx.roundRect(0, 0, sw, sh, 8);
       ctx.fill();
-      ctx.strokeStyle = 'rgba(143, 71, 16, 0.55)';
-      ctx.lineWidth = 2;
+      ctx.strokeStyle = 'rgba(128, 0, 32, 0.22)';
+      ctx.lineWidth = 1.5;
       ctx.stroke();
-      write(ctx, '✦ CAPUCINES', sw / 2, sh * 0.68, typed(18, 700), {
-        color: '#8f4710',
-        align: 'center',
-        max: sw - 16,
-      });
+
+      const hasLogo = logoImg && logoImg.complete && logoImg.naturalWidth > 0;
+      if (hasLogo) {
+        ctx.drawImage(logoImg, 12, 9, 24, 24);
+        write(ctx, 'CAPUCINES', 44, sh * 0.68, pillTyped(18, 900), {
+          color: CAPUCINE_BORDEAUX,
+          align: 'left',
+          max: sw - 54,
+        });
+      } else {
+        write(ctx, '✦ CAPUCINES', sw / 2, sh * 0.68, pillTyped(18, 900), {
+          color: CAPUCINE_BORDEAUX,
+          align: 'center',
+          max: sw - 16,
+        });
+      }
     });
   }
 }
 
 /* Billet posé au format 2:3 + texte directement sur les lignes du carnet */
-function drawFilmEntry(ctx, item, { x, y, baseStart, deg, compact, seedIndex = 0 }) {
+function drawFilmEntry(ctx, item, { x, y, baseStart, deg, compact, seedIndex = 0, capucinesLogo = null }) {
   const { img, film = {} } = item;
   const title = film.titre || film.title || 'Sans titre';
   const note = film.note ?? film.rating ?? null;
@@ -844,7 +889,7 @@ function drawFilmEntry(ctx, item, { x, y, baseStart, deg, compact, seedIndex = 0
   );
   let line = baseStart;
   if (hasTags) {
-    drawFilmTagsOnPaper(ctx, textX, base(line), film, seedIndex * 10);
+    drawFilmTagsOnPaper(ctx, textX, base(line), film, seedIndex * 10, item.capucinesLogo ?? capucinesLogo);
     line += 1;
   }
   fit(ctx, title, serif, compact ? 42 : 50, 28, textMaxW - 125);
@@ -900,7 +945,7 @@ function drawFilmEntry(ctx, item, { x, y, baseStart, deg, compact, seedIndex = 0
 }
 
 /* PAGE(S) CARNET — 1 à 2 billets 2:3 posés libres sur les lignes */
-function filmEntriesPage(entries, pageIndex, totalPages, side) {
+function filmEntriesPage(entries, pageIndex, totalPages, side, capucinesLogo = null) {
   const [canvas, ctx] = notebook(side);
   const galinoy = (s) => `600 ${s}px Galinoy, Caveat, cursive`;
   const leftX = side === 'left' ? 115 : 95;
@@ -919,6 +964,7 @@ function filmEntriesPage(entries, pageIndex, totalPages, side) {
       deg: -2.0 + seededJitter(pageIndex * 5.3 + 1) * 1.4,
       compact: false,
       seedIndex: pageIndex * 2 + 1,
+      capucinesLogo,
     });
   } else {
     drawFilmEntry(ctx, entries[0], {
@@ -928,6 +974,7 @@ function filmEntriesPage(entries, pageIndex, totalPages, side) {
       deg: -2.4 + seededJitter(pageIndex * 5.3 + 1) * 1.2,
       compact: true,
       seedIndex: pageIndex * 2 + 1,
+      capucinesLogo,
     });
     drawFilmEntry(ctx, entries[1], {
       x: leftX + 12,
@@ -936,6 +983,7 @@ function filmEntriesPage(entries, pageIndex, totalPages, side) {
       deg: 2.0 + seededJitter(pageIndex * 5.3 + 2) * 1.2,
       compact: true,
       seedIndex: pageIndex * 2 + 2,
+      capucinesLogo,
     });
   }
   return canvas;
@@ -1037,7 +1085,7 @@ function profileActionPage(data, side) {
  * ORCHESTRATEUR : resserre automatiquement si le mois est pauvre
  * ─────────────────────────────────────────────────────────────────────────── */
 export async function renderRecapCarousel(data) {
-  const galinoy = (s) => `600 ${s}px Galinoy, Caveat, cursive`;
+  const galinoy = (sz) => `600 ${sz}px Galinoy, Caveat, cursive`;
   await Promise.all([
     serif(80),
     sans(30, 400),
@@ -1045,10 +1093,11 @@ export async function renderRecapCarousel(data) {
     hand(52),
     typed(30),
     typed(30, 700),
+    pillTyped(18, 900),
     galinoy(44),
     galinoy(46),
   ].map((font) => document.fonts.load(font))).catch(() => {});
-  const { stats = {}, filmsWithImg = [] } = data;
+  const { stats = {}, filmsWithImg = [], capucinesLogo = null } = data;
   const s = resolveStats(data);
   const genreSource = stats.genreDistribution || stats.genres || {};
   const genreCount = Object.keys(genreSource).length;
@@ -1064,7 +1113,7 @@ export async function renderRecapCarousel(data) {
     filmChunks.push(filmsWithImg.slice(i, i + 2));
   }
   filmChunks.forEach((chunk, idx) => {
-    builders.push((side) => filmEntriesPage(chunk, idx, filmChunks.length, side));
+    builders.push((side) => filmEntriesPage(chunk, idx, filmChunks.length, side, capucinesLogo));
   });
   if (genreCount >= 3) builders.push((side) => genresPage(data, side));
   if (stats.bestMovie && stats.worstMovie && stats.bestMovie !== stats.worstMovie) {
