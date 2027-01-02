@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { parseCinemaDate, summarizeSessions } from '../../statsEngine';
 import { loadImage, loadPoster } from '../seance/storyBillet';
 import { renderRecapCarousel } from './recapCanvas';
@@ -66,6 +66,9 @@ export default function RecapHub({ historyData = [], ratingScale = 5 }) {
   const [output, setOutput] = useState(null);
   const [error, setError] = useState('');
 
+  const stripRef = useRef(null);
+  const thumbRefs = useRef([]);
+
   // Chargement des affiches du mois via loadPoster (blob / proxy anti-taint)
   useEffect(() => {
     if (!stats) return undefined;
@@ -129,6 +132,17 @@ export default function RecapHub({ historyData = [], ratingScale = 5 }) {
   const urls = output?.urls;
   useEffect(() => () => urls?.forEach((u) => URL.revokeObjectURL(u)), [urls]);
 
+  const ready = output && !output.stale;
+  const current = output ? Math.min(page, output.urls.length - 1) : 0;
+
+  useEffect(() => {
+    thumbRefs.current[current]?.scrollIntoView({
+      behavior: 'smooth',
+      inline: 'nearest',
+      block: 'nearest',
+    });
+  }, [current, urls?.length]);
+
   const pickBonus = async (event) => {
     const file = event.target.files?.[0];
     event.target.value = '';
@@ -156,9 +170,6 @@ export default function RecapHub({ historyData = [], ratingScale = 5 }) {
     return <div className="seance"><p>Ajoute quelques séances pour générer ton premier récap mensuel.</p></div>;
   }
 
-  const ready = output && !output.stale;
-  const current = output ? Math.min(page, output.urls.length - 1) : 0;
-
   return (
     <div className="seance">
       <select
@@ -181,9 +192,21 @@ export default function RecapHub({ historyData = [], ratingScale = 5 }) {
         {output && <img src={output.urls[current]} alt={`Page ${current + 1} du récap`} />}
       </div>
 
-      <div className="avis-strip">
+      <div
+        ref={stripRef}
+        className="avis-strip avis-strip--scroll"
+        role="group"
+        aria-label="Aperçu des pages"
+      >
         {output?.urls.map((url, i) => (
-          <button key={url} type="button" aria-label={`Page ${i + 1}`} aria-current={current === i} onClick={() => setPage(i)}>
+          <button
+            key={`${activeKey}-${i}`}
+            ref={(el) => { thumbRefs.current[i] = el; }}
+            type="button"
+            aria-label={`Page ${i + 1}`}
+            aria-current={current === i}
+            onClick={() => setPage(i)}
+          >
             <img src={url} alt="" />
           </button>
         ))}
