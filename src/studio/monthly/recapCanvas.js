@@ -31,6 +31,136 @@ export function loadCapucineLogo(url = CAPUCINE_LOGO_URL) {
   });
 }
 
+function drawFittedLogo(ctx, img, maxDiameter) {
+  const ratio = img.naturalWidth / img.naturalHeight || 1;
+  let drawW = maxDiameter;
+  let drawH = maxDiameter;
+
+  if (ratio > 1) {
+    drawH = maxDiameter / ratio;
+  } else {
+    drawW = maxDiameter * ratio;
+  }
+
+  ctx.drawImage(img, -drawW / 2, -drawH / 2, drawW, drawH);
+}
+
+/**
+ * Dessine un texte le long d'un arc centré sur (0, 0).
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {string} text
+ * @param {number} radius
+ * @param {number} startAngle radians (0 = droite, -PI/2 = haut)
+ * @param {number} sweepAngle radians (positif = sens horaire, négatif = anti-horaire)
+ * @param {boolean} flipUpsideDown true pour l'arc du bas (lecture à l'endroit)
+ */
+function drawArcText(ctx, text, radius, startAngle, sweepAngle, flipUpsideDown = false) {
+  const chars = [...text];
+  if (!chars.length) return;
+
+  const widths = chars.map((ch) => ctx.measureText(ch).width);
+  const totalWidth = widths.reduce((sum, w) => sum + w, 0);
+  const totalAngle = totalWidth / radius;
+  const dir = sweepAngle >= 0 ? 1 : -1;
+
+  // Centre l'arc sur startAngle
+  let angle = startAngle - (totalAngle / 2) * dir;
+
+  for (let i = 0; i < chars.length; i += 1) {
+    const ch = chars[i];
+    const w = widths[i];
+    const step = w / radius;
+    const charAngle = angle + (step / 2) * dir;
+
+    ctx.save();
+    ctx.rotate(charAngle + (flipUpsideDown ? -Math.PI / 2 : Math.PI / 2));
+    if (flipUpsideDown) {
+      ctx.rotate(Math.PI);
+    }
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(ch, 0, -radius);
+    ctx.restore();
+
+    angle += step * dir;
+  }
+}
+
+/* Médaillon rond Capucines (page bilan) — bordeaux #800020, collé à plat */
+function drawCapucinesSticker(ctx, cx, cy, r, logoImg, year = new Date().getFullYear()) {
+  const yearLabel = String(year ?? '').trim();
+  const topLabel = 'CAPUCINES DU CINÉMA FRANÇAIS';
+  const bottomLabel = yearLabel ? `• ${yearLabel} •` : '•';
+
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(-4 * (Math.PI / 180));
+
+  // Bordure die-cut blanche/crème (sans ombre)
+  ctx.beginPath();
+  ctx.arc(0, 0, r + 6, 0, Math.PI * 2);
+  ctx.fillStyle = '#fbf8f0';
+  ctx.fill();
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(0, 0, r, 0, Math.PI * 2);
+  ctx.fillStyle = '#ffffff';
+  ctx.fill();
+  ctx.lineWidth = Math.max(3, r * 0.045);
+  ctx.strokeStyle = CAPUCINE_BORDEAUX;
+  ctx.stroke();
+  ctx.clip();
+
+  // Anneau fin intérieur pour délimiter la piste du texte circulaire
+  const trackRadius = r * 0.78;
+  ctx.beginPath();
+  ctx.arc(0, 0, r * 0.62, 0, Math.PI * 2);
+  ctx.strokeStyle = 'rgba(128, 0, 32, 0.22)';
+  ctx.lineWidth = 1.25;
+  ctx.stroke();
+
+  // Texte circulaire autour du logo
+  ctx.fillStyle = CAPUCINE_BORDEAUX;
+  ctx.font = pillTyped(Math.max(10, Math.round(r * 0.125)), 800);
+  drawArcText(ctx, topLabel, trackRadius, -Math.PI / 2, Math.PI * 1.35, false);
+
+  ctx.font = typed(Math.max(10, Math.round(r * 0.12)), 700);
+  drawArcText(ctx, bottomLabel, trackRadius, Math.PI / 2, -Math.PI * 0.7, true);
+
+  // Logo centré (aspect-fit) ou repli typographique centré
+  const hasLogo = Boolean(logoImg && logoImg.complete && logoImg.naturalWidth > 0);
+  if (hasLogo) {
+    drawFittedLogo(ctx, logoImg, r * 0.92);
+  } else {
+    write(ctx, 'CAPUCINES', 0, -r * 0.12, pillTyped(Math.max(12, Math.round(r * 0.15)), 900), {
+      color: CAPUCINE_BORDEAUX,
+      align: 'center',
+      max: r * 1.05,
+    });
+    write(ctx, '✦', 0, r * 0.06, serif(Math.max(16, Math.round(r * 0.22))), {
+      color: CAPUCINE_BORDEAUX,
+      align: 'center',
+    });
+    write(ctx, yearLabel || 'CINÉMA', 0, r * 0.24, typed(Math.max(11, Math.round(r * 0.13)), 700), {
+      color: CAPUCINE_BORDEAUX,
+      align: 'center',
+      max: r * 0.95,
+    });
+  }
+
+  drawVinylSheen(ctx, r * 2, r * 2, r);
+  ctx.restore();
+
+  // Contour externe léger du die-cut
+  ctx.beginPath();
+  ctx.arc(0, 0, r + 6, 0, Math.PI * 2);
+  ctx.strokeStyle = 'rgba(27, 25, 23, 0.16)';
+  ctx.lineWidth = 1.2;
+  ctx.stroke();
+  ctx.restore();
+}
+
 /* ───────────────────────────────────────────────────────────────────────────
  * HELPERS STATS (alignés sur statsEngine.js, sans toucher au reste du layout)
  * ─────────────────────────────────────────────────────────────────────────── */
@@ -1100,6 +1230,8 @@ export async function renderRecapCarousel(data) {
   const { stats = {}, filmsWithImg = [], capucinesLogo = null } = data;
   const s = resolveStats(data);
   const genreSource = stats.genreDistribution || stats.genres || {};
+  const capucineLogo = await loadCapucineLogo(); // ou CAPUCINE_LOGO_URL par défaut
+drawCapucinesSticker(ctx, cx, cy, r, capucineLogo, year);
   const genreCount = Object.keys(genreSource).length;
   const totalFilms = s.totalFilms;
   const builders = [
