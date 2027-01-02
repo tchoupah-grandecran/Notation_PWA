@@ -410,52 +410,6 @@ function coverPage(data, side) {
   return canvas;
 }
 
-/* PAGE 2 — Liste des séances façon carnet (pastilles + coups de cœur) */
-function sessionsPage(data, side) {
-  const { stats, monthLabel } = data;
-  const [canvas, ctx] = notebook(side);
-  write(ctx, 'Au programme', 167, base(2.1), serif(112));
-  write(ctx, `${monthLabel} · ${stats.totalFilms} séances (${stats.uniqueFilmCount} films uniques)`, 167, base(3), typed(28, 700), { color: 'rgba(27,25,23,.6)' });
-
-  let x = 167;
-  let y = base(4.2);
-  const maxW = W - 167 - 70;
-  const pillH = 54;
-  const gap = 14;
-  const films = stats.films || [];
-
-  ctx.font = sans(28, 600);
-  for (const film of films) {
-    if (y > base(14.8)) break;
-    const isCDC = Boolean(film.coupDeCoeur);
-    const label = String(film.titre || '').slice(0, 34);
-    const pw = Math.min(ctx.measureText(label).width + 44, maxW);
-    if (x + pw > 167 + maxW && x > 167) {
-      x = 167;
-      y += pillH + gap;
-    }
-    ctx.save();
-    roundedRect(ctx, x, y - pillH + 14, pw, pillH, pillH / 2);
-    ctx.fillStyle = isCDC ? RED : INK;
-    ctx.fill();
-    write(ctx, label, x + 22, y - 4, sans(26, 600), { color: '#fbf9f4', max: pw - 44 });
-    ctx.restore();
-    x += pw + gap;
-  }
-
-  if (stats.rewatchSessionCount > 0) {
-    write(
-      ctx,
-      `Dont ${stats.rewatchSessionCount} revisionnage${stats.rewatchSessionCount > 1 ? 's' : ''} — quand on aime, on ne compte pas.`,
-      167,
-      base(15.6),
-      hand(52),
-      { color: RED, max: maxW },
-    );
-  }
-  return canvas;
-}
-
 /* Helper : mini-reçu / ticket papier déchiré légèrement incliné avec scotch */
 function drawStatReceipt(ctx, x, y, w, h, deg, { label, value, sub, note, tint = '#f7f4ec' }) {
   tilted(ctx, x, y, w, h, deg, () => {
@@ -769,6 +723,204 @@ function statsPage(data, side) {
 
   return canvas;
 }
+/* Helper : petits tampons / tags carnet (Coup de cœur, Capucines, VO) */
+function drawFilmTags(ctx, x, y, film = {}) {
+  let cursorX = x;
+  const isFavorite = Boolean(film.isFavorite || film.coupDeCoeur || film.favorite);
+  const isCapucines = Boolean(film.isCapucines || film.capucines);
+
+  if (isFavorite) {
+    const tagW = 190;
+    tilted(ctx, cursorX, y, tagW, 44, -4, () => {
+      ctx.fillStyle = RED;
+      ctx.fillRect(0, 0, tagW, 44);
+      write(ctx, '♥ COUP DE CŒUR', tagW / 2, 30, typed(19, 700), {
+        color: '#fbf8f0',
+        align: 'center',
+        max: tagW - 16,
+      });
+    });
+    cursorX += tagW + 18;
+  }
+
+  if (isCapucines) {
+    const tagW = 175;
+    tilted(ctx, cursorX, y, tagW, 44, 3.5, () => {
+      ctx.fillStyle = '#fbf8f0';
+      ctx.strokeStyle = '#d99a2b';
+      ctx.lineWidth = 3;
+      ctx.fillRect(0, 0, tagW, 44);
+      ctx.strokeRect(1.5, 1.5, tagW - 3, 41);
+      write(ctx, 'CAPUCINES', tagW / 2, 30, typed(19, 700), {
+        color: '#8f4710',
+        align: 'center',
+        max: tagW - 16,
+      });
+    });
+  }
+}
+
+/* Helper : bloc billet + note + commentaire + tags */
+function drawFilmEntry(ctx, item, { x, y, w, h, deg, compact }) {
+  const { img, film = {} } = item;
+  const title = film.titre || film.title || 'Sans titre';
+  const note = film.note ?? film.rating ?? null;
+  const comment = (film.comment || film.review || film.commentaire || '').trim();
+  const meta = [
+    film.cinema || film.salle,
+    film.seat || film.siege ? `siège ${film.seat || film.siege}` : null,
+    film.vo ? 'VO' : null,
+  ].filter(Boolean).join(' · ');
+
+  const ticketW = compact ? 225 : 290;
+  const ticketH = Math.round(ticketW * 1.24);
+
+  // Fond léger façon fiche collée sur le carnet
+  tilted(ctx, x, y, w, h, deg, () => {
+    shadow(ctx, 14, 8, 0.16);
+    ctx.fillStyle = 'rgba(251, 248, 240, 0.92)';
+    ctx.fillRect(0, 0, w, h);
+    ctx.shadowColor = 'transparent';
+    ctx.strokeStyle = 'rgba(27, 25, 23, 0.12)';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(0, 0, w, h);
+
+    // Billet / affiche
+    const ticket = posterTicket(img, ticketW, ticketH, title);
+    ctx.save();
+    ctx.translate(26, (h - ticketH) / 2);
+    ctx.rotate(-1.8 * Math.PI / 180);
+    ctx.drawImage(ticket, 0, 0);
+    ctx.restore();
+
+    // Colonne éditoriale à droite du billet
+    const textX = ticketW + 58;
+    const textMaxW = w - textX - 28;
+
+    // Tags au-dessus du titre
+    drawFilmTags(ctx, textX, 24, film);
+
+    const titleY = (film.isFavorite || film.isCapucines || film.coupDeCoeur || film.capucines) ? 104 : 62;
+    fit(ctx, title, serif, compact ? 40 : 48, 28, textMaxW);
+    write(ctx, title, textX, titleY, ctx.font, { color: INK, max: textMaxW });
+
+    if (meta) {
+      write(ctx, meta.toUpperCase(), textX, titleY + 38, typed(18, 700), {
+        color: 'rgba(27,25,23,0.6)',
+        max: textMaxW,
+      });
+    }
+
+    // Note entourée au stylo rouge
+    if (note != null && note !== '') {
+      const noteLabel = typeof note === 'number' ? `${note}/5` : String(note);
+      const badgeX = w - 92;
+      const badgeY = titleY + 12;
+      ctx.save();
+      ctx.strokeStyle = RED;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.ellipse(badgeX, badgeY, 56, 36, -0.1, 0.1, Math.PI * 2.05);
+      ctx.stroke();
+      write(ctx, noteLabel, badgeX, badgeY + 12, hand(38), {
+        color: RED,
+        align: 'center',
+      });
+      ctx.restore();
+    }
+
+    // Commentaire manuscrit (tronqué proprement selon la place)
+    if (comment) {
+      const quoteY = meta ? titleY + 86 : titleY + 58;
+      const maxLines = compact ? 4 : 7;
+      const lineH = compact ? 38 : 42;
+      const words = comment.split(/\s+/);
+      const lines = [];
+      let current = '';
+
+      ctx.font = hand(compact ? 32 : 36);
+      for (const word of words) {
+        const candidate = current ? `${current} ${word}` : word;
+        if (ctx.measureText(candidate).width <= textMaxW) {
+          current = candidate;
+        } else {
+          lines.push(current);
+          current = word;
+          if (lines.length >= maxLines) break;
+        }
+      }
+      if (current && lines.length < maxLines) lines.push(current);
+      if (lines.length === maxLines && words.length > 0 && current !== words[words.length - 1]) {
+        lines[maxLines - 1] = `${lines[maxLines - 1].replace(/[.,…]*$/, '')}…`;
+      }
+
+      lines.forEach((line, i) => {
+        write(ctx, line, textX, quoteY + i * lineH, hand(compact ? 32 : 36), {
+          color: INK,
+          max: textMaxW,
+        });
+      });
+    }
+  });
+
+  // Scotch en haut du bloc
+  tape(ctx, x + w * 0.45, y - 14, 110, deg * 0.5 - 3);
+}
+
+/* PAGE(S) CARNET — 1 à 2 billets par page selon le nombre de séances */
+function filmEntriesPage(entries, pageIndex, totalPages, side) {
+  const [canvas, ctx] = notebook(side);
+  const galinoy = (s) => `600 ${s}px Galinoy, Caveat, cursive`;
+
+  write(ctx, 'les séances du mois', 167, base(1), galinoy(44), { color: RED });
+  if (totalPages > 1) {
+    write(ctx, `${pageIndex + 1}/${totalPages}`, W - 130, base(1), typed(24, 700), {
+      color: 'rgba(27,25,23,0.55)',
+      align: 'right',
+    });
+  }
+
+  if (entries.length === 1) {
+    drawFilmEntry(ctx, entries[0], {
+      x: 135,
+      y: 230,
+      w: W - 210,
+      h: 760,
+      deg: -1.1,
+      compact: false,
+    });
+  } else {
+    drawFilmEntry(ctx, entries[0], {
+      x: 135,
+      y: 175,
+      w: W - 215,
+      h: 495,
+      deg: -1.4,
+      compact: true,
+    });
+    drawFilmEntry(ctx, entries[1], {
+      x: 155,
+      y: 735,
+      w: W - 215,
+      h: 495,
+      deg: 1.2,
+      compact: true,
+    });
+  }
+
+  return canvas;
+}
+
+/* Générateur de pages à brancher à la place de l'ancienne page "Au programme" */
+function buildFilmEntriesPages(filmsWithImg = [], side) {
+  const pages = [];
+  for (let i = 0; i < filmsWithImg.length; i += 2) {
+    pages.push(filmsWithImg.slice(i, i + 2));
+  }
+  return pages.map((chunk, idx) =>
+    filmEntriesPage(chunk, idx, pages.length, side)
+  );
+}
 
 /* PAGE 4 — Genres & langues (masquée si < 3 genres) */
 function genresPage(data, side) {
@@ -875,18 +1027,43 @@ function profileActionPage(data, side) {
  * ─────────────────────────────────────────────────────────────────────────── */
 
 export async function renderRecapCarousel(data) {
+  const galinoy = (s) => `600 ${s}px Galinoy, Caveat, cursive`;
+
   await Promise.all([
-    serif(80), sans(30, 400), sans(30, 600), hand(52), typed(30), typed(30, 700),
+    serif(80),
+    sans(30, 400),
+    sans(30, 600),
+    hand(52),
+    typed(30),
+    typed(30, 700),
+    galinoy(44),
+    galinoy(46),
   ].map((font) => document.fonts.load(font))).catch(() => {});
 
-  const { stats } = data;
+  const { stats, filmsWithImg = [] } = data;
   const genreCount = Object.keys(stats.genreDistribution || {}).length;
+  const totalFilms = stats.totalFilms || filmsWithImg.length || 0;
+
   const builders = [
+    // Page 1 : couverture sandwich
     (side) => coverPage(data, side),
   ];
 
-  if ((stats.totalFilms || 0) >= 3) builders.push((side) => sessionsPage(data, side));
-  if ((stats.ratedSessionCount || 0) >= 2) builders.push((side) => statsPage(data, side));
+  // Page 2 : bilan du mois (reçus + thermomètre + sticker Capucines, hors stat star de P1)
+  if (totalFilms >= 1 || (stats.ratedSessionCount || 0) >= 2) {
+    builders.push((side) => statsPage(data, side));
+  }
+
+  // Pages suivantes : billets des séances (1 à 2 par page) à la place de "Au programme"
+  const filmChunks = [];
+  for (let i = 0; i < filmsWithImg.length; i += 2) {
+    filmChunks.push(filmsWithImg.slice(i, i + 2));
+  }
+
+  filmChunks.forEach((chunk, idx) => {
+    builders.push((side) => filmEntriesPage(chunk, idx, filmChunks.length, side));
+  });
+
   if (genreCount >= 3) builders.push((side) => genresPage(data, side));
   if (stats.bestMovie && stats.worstMovie && stats.bestMovie !== stats.worstMovie) {
     builders.push((side) => topFlopPage(data, side));
