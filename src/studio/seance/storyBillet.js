@@ -3,7 +3,7 @@ export const W = 1080;
 export const H = 1920;
 
 const TW = 1026;           // billet : 95 % de la largeur
-const TH = 1730;
+const TH = 1672;
 const TOP = 34;            // laisse 10 % libres en bas (réponse Instagram)
 const POSTER_H = 1315;
 const RADIUS = 48;
@@ -129,6 +129,20 @@ function drawStub(ctx, { title, tags, phrase, meta }) {
   });
 }
 
+/* Jonction affiche / talon : deux demi-cercles et le crénelage rectangulaire. */
+export function junctionPath() {
+  const path = new Path2D();
+  [0, TW].forEach((x) => {
+    path.moveTo(x + 35, POSTER_H);
+    path.arc(x, POSTER_H, 35, 0, Math.PI * 2);
+  });
+  const step = TW * 0.052;
+  for (let x = 35 + step / 2; x < TW - 35 - step / 2; x += step) {
+    path.rect(x, POSTER_H - 12, step * 0.57, 24);
+  }
+  return path;
+}
+
 export function drawTicket(img, accent, content) {
   const canvas = Object.assign(document.createElement('canvas'), { width: TW, height: TH });
   const ctx = canvas.getContext('2d');
@@ -156,19 +170,8 @@ export function drawTicket(img, accent, content) {
 
   drawStub(ctx, content);
 
-  // Jonction : deux demi-cercles et le crénelage rectangulaire (comme dans l'app).
   ctx.globalCompositeOperation = 'destination-out';
-  const hole = (x, r) => {
-    ctx.beginPath();
-    ctx.arc(x, POSTER_H, r, 0, Math.PI * 2);
-    ctx.fill();
-  };
-  hole(0, 35);
-  hole(TW, 35);
-  const step = TW * 0.052;
-  for (let x = 35 + step / 2; x < TW - 35 - step / 2; x += step) {
-    ctx.fillRect(x, POSTER_H - 6, step * 0.57, 12);
-  }
+  ctx.fill(junctionPath());
   return canvas;
 }
 

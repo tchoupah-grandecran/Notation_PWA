@@ -1,5 +1,5 @@
 /* Carrousel « carnet de collectionneur » en 4:5. */
-import { accentOf, drawTicket, fit, sans, serif } from '../seance/storyBillet';
+import { accentOf, drawTicket, fit, junctionPath, sans, serif } from '../seance/storyBillet';
 
 export const W = 1080;
 export const H = 1350;
@@ -11,7 +11,7 @@ const hand = (s) => `600 ${s}px Caveat, cursive`;
 const typed = (s, w = 400) => `${w} ${s}px "Courier Prime", Courier, monospace`;
 const canvasOf = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
 
-function notebook({ holes = false } = {}) {
+function notebook(side) {
   const canvas = canvasOf(W, H);
   const ctx = canvas.getContext('2d');
   ctx.fillStyle = '#eeefe6';
@@ -20,13 +20,13 @@ function notebook({ holes = false } = {}) {
   for (let y = LINE; y < H; y += LINE) ctx.fillRect(0, y - 3, W, 3);
   ctx.fillStyle = '#dc9b92';
   ctx.fillRect(133, 0, 3, H);
-  if (holes) {
-    ctx.fillStyle = '#242220';
-    for (let y = 137; y < H; y += 240) {
-      ctx.beginPath();
-      ctx.arc(33, y, 17, 0, Math.PI * 2);
-      ctx.fill();
-    }
+  // Perforations côté reliure : à gauche puis à droite, comme un carnet ouvert.
+  ctx.fillStyle = '#242220';
+  const holeX = side === 'right' ? W - 33 : 33;
+  for (let y = 137; y < H; y += 240) {
+    ctx.beginPath();
+    ctx.arc(holeX, y, 17, 0, Math.PI * 2);
+    ctx.fill();
   }
   return [canvas, ctx];
 }
@@ -87,8 +87,9 @@ function polaroid(ctx, { img, caption }, x, y, w, deg) {
   });
 }
 
-function ticketPage({ posterImg, ticket, images, note, number }) {
-  const [canvas, ctx] = notebook({ holes: true });
+function ticketPage({ posterImg, ticket, images, note, number }, side) {
+  const [canvas, ctx] = notebook(side);
+  const [paper] = notebook(side); // papier vierge, sans ombre, vu à travers les découpes
   const source = drawTicket(posterImg, accentOf(posterImg), ticket);
   const w = 707;
   const h = (w * source.height) / source.width;
@@ -96,6 +97,22 @@ function ticketPage({ posterImg, ticket, images, note, number }) {
   tilted(ctx, 73, y, w, h, -1.2, () => {
     shadow(ctx, 28, 18, 0.4);
     ctx.drawImage(source, 0, 0, w, h);
+    ctx.shadowColor = 'transparent';
+
+    ctx.save();
+    ctx.scale(w / source.width, h / source.height);
+    const cuts = junctionPath();
+    ctx.clip(cuts);
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.drawImage(paper, 0, 0);
+    ctx.restore();
+    // Fine ombre portée par l'épaisseur du carton, au bord de chaque découpe.
+    shadow(ctx, 5, 4, 0.35);
+    ctx.strokeStyle = 'rgba(0,0,0,.28)';
+    ctx.lineWidth = 3;
+    ctx.stroke(cuts);
+    ctx.restore();
   });
   tape(ctx, 426, y, 190, -4);
   if (images[0]?.img) {
@@ -138,8 +155,8 @@ function flow(ctx, text, widthOf, first, last) {
   return { rows: rows.filter(([, line]) => line <= last), fits };
 }
 
-function opinionPage({ images, comment }) {
-  const [canvas, ctx] = notebook();
+function opinionPage({ images, comment }, side) {
+  const [canvas, ctx] = notebook(side);
   write(ctx, 'Mon avis', 167, base(2), serif(116));
   const picture = images[1]?.img ? images[1] : null;
   const box = { x: 590, y: 750, w: 440 };
@@ -165,12 +182,13 @@ const LAYOUTS = [
   [],
   [[230, 230, 700, -2]],
   [[170, 90, 540, -4], [480, 600, 540, 3]],
-  [[165, 60, 470, -4], [560, 150, 470, 4], [300, 650, 540, -2]],
+  [[165, 60, 470, -4], [535, 150, 470, 4], [300, 650, 540, -2]],
 ];
 
-function photosPage(filled) {
-  const [canvas, ctx] = notebook();
-  filled.forEach((item, i) => {
+function photosPage(filled, side) {
+  const [canvas, ctx] = notebook(side);
+  // Dessinées de la dernière à la première : aucune ne masque la légende de la précédente.
+  filled.map((item, i) => [item, i]).reverse().forEach(([item, i]) => {
     const [x, y, w, deg] = LAYOUTS[filled.length][i];
     polaroid(ctx, item, x, y, w, deg);
     tape(ctx, x + w / 2, y + 4, 180, i % 2 ? -5 : 3);
@@ -219,9 +237,9 @@ function wornPoster(img, w, h) {
   return canvas;
 }
 
-function sheetPage({ posterImg, ticket, synopsis, director, release, runtime, people }) {
-  const [canvas, ctx] = notebook();
-  tilted(ctx, 170, 100, 865, 1116, 1.4, () => {
+function sheetPage({ posterImg, ticket, synopsis, director, release, runtime, people }, side) {
+  const [canvas, ctx] = notebook(side);
+  tilted(ctx, 158, 100, 865, 1116, 1.4, () => {
     ctx.scale(0.93, 0.93);
     shadow(ctx);
     ctx.fillStyle = '#f3e9c9';
@@ -262,8 +280,8 @@ function sheetPage({ posterImg, ticket, synopsis, director, release, runtime, pe
     ctx.arc(760, 150, 88, 0.4, 5.6);
     ctx.stroke();
   });
-  tape(ctx, 195, 120, 170, -40);
-  tape(ctx, 1015, 130, 170, 38);
+  tape(ctx, 183, 120, 170, -40);
+  tape(ctx, 1000, 130, 170, 38);
   const flyer = wornPoster(posterImg, 272, 400);
   tilted(ctx, 770, 925, 272, 400, 8, () => {
     shadow(ctx, 26, 14, 0.4);
@@ -273,8 +291,8 @@ function sheetPage({ posterImg, ticket, synopsis, director, release, runtime, pe
   return canvas;
 }
 
-function actionPage({ posterImg, ticket, scale }) {
-  const [canvas, ctx] = notebook();
+function actionPage({ posterImg, ticket, scale }, side) {
+  const [canvas, ctx] = notebook(side);
   const cx = 608; // centre de la zone à droite de la marge
   write(ctx, 'Et toi, tu l’as vu ?', cx, base(3), serif(124), { align: 'center', max: 880 });
   write(ctx, 'Laisse ta trace dans mon carnet.', cx, base(4), sans(44, 400), { align: 'center', max: 880 });
@@ -297,11 +315,12 @@ export async function renderCarousel(data) {
   await Promise.all([serif(80), sans(30, 400), sans(30), hand(52), typed(30), typed(30, 700)]
     .map((font) => document.fonts.load(font))).catch(() => {});
   const filled = data.images.slice(2).filter((item) => item.img);
-  return [
-    ticketPage(data),
-    opinionPage(data),
-    ...(filled.length ? [photosPage(filled)] : []),
-    sheetPage(data),
-    actionPage(data),
+  const pages = [
+    (side) => ticketPage(data, side),
+    (side) => opinionPage(data, side),
+    ...(filled.length ? [(side) => photosPage(filled, side)] : []),
+    (side) => sheetPage(data, side),
+    (side) => actionPage(data, side),
   ];
+  return pages.map((build, i) => build(i % 2 ? 'right' : 'left'));
 }
