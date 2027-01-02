@@ -1,0 +1,66 @@
+/* Ajustements spécifiques au récap mensuel (complète StudioHome, SeanceStoryTool et ReviewsHub). */
+
+.recap-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+  font-size: 12px;
+  opacity: 0.72;
+}
+
+.recap-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(210, 74, 50, 0.14);
+  color: #d24a32;
+  font-weight: 600;
+}
+
+.recap-panel-note {
+  margin: 0 0 10px;
+  font-size: 12px;
+  line-height: 1.4;
+  opacity: 0.7;
+}
+
+.recap-actions-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.recap-secondary {
+  flex: 1;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.recap-secondary:active {
+  transform: scale(0.98);
+}
+
+/* Améliore le défilement horizontal de la bande de pages sur mobile. */
+.seance .avis-strip {
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.seance .avis-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.seance .avis-print[aria-busy='true'] img {
+  opacity: 0.65;
+  transition: opacity 0.2s ease;
+}

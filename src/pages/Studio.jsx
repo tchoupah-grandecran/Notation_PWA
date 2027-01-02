@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import AtelierShell from '../studio/AtelierShell';
 import SeanceStoryTool from '../studio/seance/SeanceStoryTool';
-import RecapTool from '../studio/monthly/MonthlyRecapTool';
+import RecapTool from '../studio/monthly/RecapHub';
 import YearlyRankingTool from '../studio/topdown/YearlyRankingTool';
 import ReviewsHub from '../studio/reviews/ReviewsHub';
 import '../Studio.css';
