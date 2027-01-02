@@ -94,6 +94,21 @@ function ticketPage({ posterImg, ticket, images, note, number }, side) {
   const w = 707;
   const h = (w * source.height) / source.width;
   const y = (H - h) / 2;
+
+  // 1. Ellipse rouge et note dessinées EN DESSOUS du ticket
+  if (note) {
+    tilted(ctx, 750, 860, 290, 200, -6, () => {
+      ctx.strokeStyle = RED;
+      ctx.lineWidth = 7;
+      ctx.beginPath();
+      ctx.ellipse(145, 100, 140, 96, 0, 0.15, Math.PI * 2.08);
+      ctx.stroke();
+      fit(ctx, note, hand, 136, 80, 240);
+      write(ctx, note, 145, 130, ctx.font, { color: RED, align: 'center' });
+    });
+  }
+
+  // 2. Ticket posé AU-DESSUS de l'ellipse
   tilted(ctx, 73, y, w, h, -1.2, () => {
     shadow(ctx, 28, 18, 0.4);
     ctx.drawImage(source, 0, 0, w, h);
@@ -119,21 +134,12 @@ function ticketPage({ posterImg, ticket, images, note, number }, side) {
       ctx.fillRect(x, top, width, 10);
     });
   });
+
+  // 3. Scotch et polaroid par-dessus le ticket
   tape(ctx, 426, y, 190, -4);
   if (images[0]?.img) {
     polaroid(ctx, images[0], 727, 307, 320, 4);
     tape(ctx, 890, 310, 170, -6);
-  }
-  if (note) {
-    tilted(ctx, 750, 860, 290, 200, -6, () => {
-      ctx.strokeStyle = RED;
-      ctx.lineWidth = 7;
-      ctx.beginPath();
-      ctx.ellipse(145, 100, 140, 96, 0, 0.15, Math.PI * 2.08);
-      ctx.stroke();
-      fit(ctx, note, hand, 136, 80, 240);
-      write(ctx, note, 145, 130, ctx.font, { color: RED, align: 'center' });
-    });
   }
   return canvas;
 }
