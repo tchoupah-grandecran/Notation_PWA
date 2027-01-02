@@ -89,7 +89,6 @@ function polaroid(ctx, { img, caption }, x, y, w, deg) {
 
 function ticketPage({ posterImg, ticket, images, note, number }, side) {
   const [canvas, ctx] = notebook(side);
-  const [paper] = notebook(side); // papier vierge, sans ombre, vu à travers les découpes
   const source = drawTicket(posterImg, accentOf(posterImg), ticket);
   const w = 707;
   const h = (w * source.height) / source.width;
@@ -108,34 +107,61 @@ function ticketPage({ posterImg, ticket, images, note, number }, side) {
     });
   }
 
-  // 2. Ticket posé AU-DESSUS de l'ellipse
-  tilted(ctx, 73, y, w, h, -1.2, () => {
-    shadow(ctx, 28, 18, 0.4);
-    ctx.drawImage(source, 0, 0, w, h);
-    ctx.shadowColor = 'transparent';
+  // 2. Préparer le ticket percé (vrai trou alpha, hors shadow du canvas principal)
+  const cut = document.createElement('canvas');
+  cut.width = w;
+  cut.height = h;
+  const cctx = cut.getContext('2d');
+  cctx.drawImage(source, 0, 0, w, h);
 
-    // Créneaux : papier net, sans le voile de l'ombre. Les encoches latérales restent naturelles.
-    ctx.scale(w / source.width, h / source.height);
-    const teeth = junctionTeeth();
-    ctx.save();
-    ctx.beginPath();
-    // 1,5 px de débord : aucun liseré gris au bord de la découpe.
-    teeth.forEach(([x, top, width, height]) => ctx.rect(x - 1.5, top - 1.5, width + 3, height + 3));
-    ctx.clip();
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    //ctx.drawImage(paper, 0, 0);
-    ctx.restore();
-    // Relief : un dégradé sous le bord haut seulement, sans contour.
-    teeth.forEach(([x, top, width]) => {
-      const shade = ctx.createLinearGradient(0, top, 0, top + 10);
-      shade.addColorStop(0, 'rgba(0,0,0,.2)');
-      shade.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.fillStyle = shade;
-      ctx.fillRect(x, top, width, 10);
+  const sx = w / source.width;
+  const sy = h / source.height;
+  const teeth = junctionTeeth().map(([tx, top, tw, th]) => [
+    tx * sx,
+    top * sy,
+    tw * sx,
+    th * sy,
+  ]);
+
+  cctx.save();
+  cctx.globalCompositeOperation = 'destination-out';
+  teeth.forEach(([tx, top, tw, th]) => {
+    cctx.fillRect(tx, top, tw, th);
+  });
+  cctx.restore();
+
+  // 3. Ombre portée externe du billet + dessin du billet percé
+  tilted(ctx, 73, y, w, h, -1.2, () => {
+    shadow(ctx, 28, 18, 0.35);
+    ctx.drawImage(cut, 0, 0);
+    ctx.shadowColor = 'transparent';
+    ctx.shadowBlur = 0;
+    ctx.shadowOffsetX = 0;
+    ctx.shadowOffsetY = 0;
+
+    // 4. Légère ombre interne uniquement sur les pourtours des créneaux
+    teeth.forEach(([tx, top, tw, th]) => {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(tx, top, tw, th);
+      ctx.clip();
+
+      // Dégradé subtil en haut du trou (épaisseur du bord)
+      const topShade = ctx.createLinearGradient(0, top, 0, top + Math.min(8, th));
+      topShade.addColorStop(0, 'rgba(27,25,23,0.22)');
+      topShade.addColorStop(1, 'rgba(27,25,23,0)');
+      ctx.fillStyle = topShade;
+      ctx.fillRect(tx, top, tw, th);
+
+      // Liseré interne très léger sur les 4 bords de la dent
+      ctx.strokeStyle = 'rgba(27,25,23,0.16)';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(tx, top, tw, th);
+      ctx.restore();
     });
   });
 
-  // 3. Scotch et polaroid par-dessus le ticket
+  // 5. Scotch et polaroid par-dessus le ticket
   tape(ctx, 426, y, 190, -4);
   if (images[0]?.img) {
     polaroid(ctx, images[0], 727, 307, 320, 4);
