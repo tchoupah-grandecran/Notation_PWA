@@ -293,7 +293,7 @@ function autoPunchline(data) {
  * ─────────────────────────────────────────────────────────────────────────── */
 
 /* PAGE 1 — Sandwich organique : stat + cercle rouge dessinés sous les billets,
- * qui mordent dans la marge gauche sans déborder à droite. */
+ * qui mordent dans la marge gauche sans déborder à droite et chevauchent l'ellipse. */
 function coverPage(data, side) {
   const { monthLabel, stats, heroType, heroNote, filmsWithImg } = data;
   const [canvas, ctx] = notebook(side);
@@ -322,7 +322,7 @@ function coverPage(data, side) {
   const botTh = Math.round(botTw * 1.26);
 
   const tilts = [-6, 5, -4, 6, -3, 7, -5, 4, -2, 5];
-  const yWave = [-18, 12, -12, 18, -8, 14, -16, 8, -10, 10];
+  const yWave = [-14, 10, -10, 14, -6, 12, -12, 6, -8, 8];
 
   const drawWaveRow = (items, yBase, tw, th, rowOffset, waveCycles, waveAmp) => {
     const n = items.length;
@@ -336,7 +336,7 @@ function coverPage(data, side) {
       const i = idx + rowOffset;
       const t = n > 1 ? idx / (n - 1) : 0.5;
       const waveY = Math.sin((t * waveCycles + rowOffset * 0.17) * Math.PI * 2) * waveAmp;
-      const jitterY = seededJitter(i * 3.1 + 1.7) * 26;
+      const jitterY = seededJitter(i * 3.1 + 1.7) * 20;
       const jitterX = seededJitter(i * 5.7 + 4.2) * 14;
       const deg = tilts[i % tilts.length] * 0.4 + seededJitter(i * 9.3 + 2.4) * 7.5;
 
@@ -351,7 +351,7 @@ function coverPage(data, side) {
   };
 
   // 1. Vague du haut (plus anciens, en dessous)
-  drawWaveRow(topItems, useSandwich ? 185 : 240, topTw, topTh, 0, useSandwich ? 1.35 : 1.15, 42);
+  drawWaveRow(topItems, useSandwich ? 255 : 260, topTw, topTh, 0, useSandwich ? 1.35 : 1.15, 36);
 
   // 2. Stat centrale + cercle rouge (sous la vague du bas)
   let label = '';
@@ -396,15 +396,14 @@ function coverPage(data, side) {
     write(ctx, noteText, capX, statY + 38, ctx.font, { color: RED, max: capMax });
   } else {
     write(ctx, sub, paperCenterX, statY + 114, hand(46), { color: INK, align: 'center', max: areaW });
+    fit(ctx, noteText, hand, 52, 34, W - MARGIN_X - 64);
+    write(ctx, noteText, 167, base(15.6), ctx.font, { color: RED, max: W - MARGIN_X - 64 });
   }
 
   // 3. Vague du bas (plus récents, au-dessus du cercle rouge)
   if (useSandwich && botItems.length > 0) {
-    drawWaveRow(botItems, 832, botTw, botTh, topItems.length, 1.55, 46);
+    drawWaveRow(botItems, 760, botTw, botTh, topItems.length, 1.55, 38);
   }
-
-  fit(ctx, noteText, hand, 52, 34, W - MARGIN_X - 64);
-  write(ctx, noteText, 167, base(15.4), ctx.font, { color: RED, max: W - MARGIN_X - 64 });
 
   write(ctx, 'GRANDÉCRAN_OFF · RÉCAP MENSUEL', 167, base(16.4), typed(24, 700), { color: 'rgba(27,25,23,.48)' });
   return canvas;
