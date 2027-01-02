@@ -152,15 +152,15 @@ function flow(ctx, text, widthOf, first, last) {
   return { rows: rows.filter(([, line]) => line <= last), fits };
 }
 
-/* Billet sans talon : coins supérieurs arrondis, quarts de cercle coupés en bas
- * et crénelage rectangulaire sur tout le bord inférieur. */
+/* Billet sans talon : ticket papier fin sans bordure ni biseau, quarts de cercle
+ * réduits de 40 % dans les coins inférieurs et crénelage bas réduit de 60 %. */
 function posterTicket(img, w, h, title = '') {
   const c = canvasOf(w, h);
   const ctx = c.getContext('2d');
-  const rTop = Math.max(10, Math.round(w * 0.08));
-  const cornerCut = Math.max(16, Math.round(w * 0.14));
-  const toothH = Math.max(7, Math.round(h * 0.032));
-  const step = Math.max(14, (w - cornerCut * 2) / 7);
+  const rTop = Math.max(8, Math.round(w * 0.06));
+  const cornerCut = Math.max(9, Math.round(w * 0.14 * 0.6));
+  const toothH = Math.max(3, Math.round(Math.max(7, Math.round(h * 0.032)) * 0.4));
+  const step = Math.max(12, (w - cornerCut * 2) / 9);
 
   ctx.save();
   ctx.beginPath();
@@ -181,34 +181,27 @@ function posterTicket(img, w, h, title = '') {
     fit(ctx, title || 'Film', (s) => serif(s), 26, 14, w - 20);
     write(ctx, title || 'Film', w / 2, h / 2, ctx.font, { color: '#fff', align: 'center', max: w - 20 });
   }
-
-  ctx.strokeStyle = 'rgba(255,255,255,0.45)';
-  ctx.lineWidth = 3;
-  ctx.strokeRect(1.5, 1.5, w - 3, h - 3);
   ctx.restore();
 
-  // Découpe talon : quarts de cercle dans les coins inférieurs + créneaux sur tout le bord bas.
+  // Découpe talon : quarts de cercle réduits en bas + créneaux discrets sur tout le bord bas.
   ctx.globalCompositeOperation = 'destination-out';
   ctx.fillStyle = '#000';
 
-  // Coin inférieur gauche : quart de cercle centré sur (0, h)
   ctx.beginPath();
   ctx.moveTo(0, h);
   ctx.arc(0, h, cornerCut, -Math.PI / 2, 0);
   ctx.closePath();
   ctx.fill();
 
-  // Coin inférieur droit : quart de cercle centré sur (w, h)
   ctx.beginPath();
   ctx.moveTo(w, h);
   ctx.arc(w, h, cornerCut, Math.PI, (Math.PI * 3) / 2);
   ctx.closePath();
   ctx.fill();
 
-  // Crénelage rectangulaire sur tout le bord inférieur
   for (let x = cornerCut; x < w - cornerCut - 2; x += step) {
     const tw = Math.min(step * 0.58, w - cornerCut - x);
-    ctx.fillRect(x, h - toothH, tw, toothH + 2);
+    ctx.fillRect(x, h - toothH, tw, toothH);
   }
 
   ctx.globalCompositeOperation = 'source-over';
@@ -260,7 +253,7 @@ function autoPunchline(data) {
  * PAGES DU CARROUSEL
  * ─────────────────────────────────────────────────────────────────────────── */
 
-/* PAGE 1 — Couverture avec billets empilés / superposés (sans scotch) */
+/* PAGE 1 — Couverture avec billets empilés du plus ancien (dessous) au plus récent (dessus). */
 function coverPage(data, side) {
   const { monthLabel, stats, heroType, heroNote, filmsWithImg } = data;
   const [canvas, ctx] = notebook(side);
@@ -268,32 +261,47 @@ function coverPage(data, side) {
   write(ctx, 'MON CARNET CINÉ', 167, base(1.6), typed(30, 700), { color: RED });
   stamp(ctx, monthLabel.toUpperCase(), W - 330, 56, 5);
 
-  const shown = filmsWithImg.slice(0, 10);
-  if (shown.length > 0) {
-    const count = shown.length;
-    const areaLeft = 166;
-    const areaRight = W - 76;
+  // Ordre chronologique : du plus ancien (en dessous) au plus récent (au-dessus).
+  const ordered = [...filmsWithImg.slice(0, 20)].reverse();
+  const count = ordered.length;
+
+  if (count > 0) {
+    const areaLeft = 162;
+    const areaRight = W - 70;
     const areaW = areaRight - areaLeft;
-    const tw = count <= 2 ? 320 : count <= 5 ? 255 : 225;
+    const twoRows = count > 11;
+    const tw = twoRows ? 168 : count <= 3 ? 285 : count <= 6 ? 228 : 184;
     const th = Math.round(tw * 1.44);
-    const stackY = 235;
+    const tilts = [-7, 5, -4, 6, -3, 7, -6, 4, -2, 5, -5, 3];
+    const yWave = [-36, 14, -22, 28, -12, 20, -30, 10];
 
-    // Chaque billet est décalé horizontalement et légèrement en hauteur pour rester visible.
-    const stepX = count > 1 ? Math.min(tw * 0.62, (areaW - tw) / (count - 1)) : 0;
-    const totalSpan = tw + stepX * (count - 1);
-    const startX = areaLeft + Math.max(0, (areaW - totalSpan) / 2);
-    const tilts = [-6, 4, -3, 7, -5, 2, -4, 6, -2, 5];
+    const placeRow = (items, yBase, rowOffset) => {
+      const n = items.length;
+      const stepX = n > 1 ? Math.min(tw * 0.78, (areaW - tw) / (n - 1)) : 0;
+      const span = tw + stepX * (n - 1);
+      const startX = areaLeft + Math.max(0, (areaW - span) / 2);
 
-    shown.forEach((item, i) => {
-      const x = startX + i * stepX;
-      const y = stackY + ((i % 3) - 1) * 18;
-      const deg = tilts[i % tilts.length];
-      const ticket = posterTicket(item.img, tw, th, item.film.titre);
-      tilted(ctx, x, y, tw, th, deg, () => {
-        shadow(ctx, 22, 10, 0.3);
-        ctx.drawImage(ticket, 0, 0);
+      items.forEach((item, idx) => {
+        const globalIdx = idx + rowOffset;
+        const x = startX + idx * stepX;
+        const y = yBase + yWave[globalIdx % yWave.length];
+        const deg = tilts[globalIdx % tilts.length];
+        const ticket = posterTicket(item.img, tw, th, item.film.titre);
+        tilted(ctx, x, y, tw, th, deg, () => {
+          shadow(ctx, 18, 9, 0.25);
+          ctx.drawImage(ticket, 0, 0);
+        });
       });
-    });
+    };
+
+    if (!twoRows) {
+      placeRow(ordered, 275, 0);
+    } else {
+      const split = Math.ceil(count / 2);
+      // Rangée du fond (plus anciens) puis rangée avant (plus récents).
+      placeRow(ordered.slice(0, split), 205, 0);
+      placeRow(ordered.slice(split), 365, split);
+    }
   }
 
   let big = '';
@@ -313,7 +321,7 @@ function coverPage(data, side) {
     sub = 'passées dans le noir (et sans scroller)';
   }
 
-  const numY = base(11.4);
+  const numY = count > 11 ? base(12.2) : base(11.6);
   write(ctx, big, 167, numY, serif(230), { color: INK });
   ctx.font = serif(230);
   const bw = ctx.measureText(big).width;
@@ -322,7 +330,7 @@ function coverPage(data, side) {
 
   const noteText = heroNote || autoPunchline(stats);
   fit(ctx, noteText, hand, 64, 38, W - 240);
-  write(ctx, noteText, 167, base(14.7), ctx.font, { color: RED, max: W - 220 });
+  write(ctx, noteText, 167, base(14.8), ctx.font, { color: RED, max: W - 220 });
 
   write(ctx, 'GRANDÉCRAN_OFF · RÉCAP MENSUEL', 167, base(16.2), typed(24, 700), { color: 'rgba(27,25,23,.48)' });
   return canvas;
