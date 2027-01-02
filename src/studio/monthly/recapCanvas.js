@@ -241,6 +241,12 @@ function posterTicket(img, w, h, title = '') {
   return c;
 }
 
+/* Jitter déterministe dans [-1, 1] pour garder un rendu naturel et stable. */
+function seededJitter(seed) {
+  const x = Math.sin(seed * 12.9898 + 78.233) * 43758.5453;
+  return (x - Math.floor(x)) * 2 - 1;
+}
+
 /* ───────────────────────────────────────────────────────────────────────────
  * ARCHÉTYPES & TEXTES (ton drôle, familier et bienveillant)
  * ─────────────────────────────────────────────────────────────────────────── */
@@ -286,8 +292,8 @@ function autoPunchline(data) {
  * PAGES DU CARROUSEL
  * ─────────────────────────────────────────────────────────────────────────── */
 
-/* PAGE 1 — Sandwich chronologique : billets au-dessus, stat centrée entourée
- * au stylo rouge, billets en dessous (plus ancien dessous, plus récent dessus). */
+/* PAGE 1 — Sandwich organique : 2 vagues de billets agrandis (+50 %) autour
+ * de la stat centrale entourée au stylo rouge (plus ancien dessous, plus récent dessus). */
 function coverPage(data, side) {
   const { monthLabel, stats, heroType, heroNote, filmsWithImg } = data;
   const [canvas, ctx] = notebook(side);
@@ -297,8 +303,8 @@ function coverPage(data, side) {
 
   const ordered = [...filmsWithImg.slice(0, 20)].reverse();
   const count = ordered.length;
-  const areaLeft = 164;
-  const areaRight = W - 64;
+  const areaLeft = 158;
+  const areaRight = W - 52;
   const areaW = areaRight - areaLeft;
   const paperCenterX = (MARGIN_X + W) / 2;
 
@@ -306,34 +312,44 @@ function coverPage(data, side) {
   const topItems = useSandwich ? ordered.slice(0, Math.ceil(count / 2)) : ordered;
   const botItems = useSandwich ? ordered.slice(Math.ceil(count / 2)) : [];
 
-  const tilts = [-6, 5, -4, 6, -3, 7, -5, 4, -2, 5];
-  const yWave = [-18, 12, -12, 18, -8, 14, -16, 8, -10, 10];
+  // +50 % par rapport aux dimensions précédentes, avec chevauchement assumé.
+  const topTw = useSandwich
+    ? (topItems.length <= 4 ? 292 : topItems.length <= 7 ? 245 : 215)
+    : (count <= 3 ? 375 : 308);
+  const topTh = Math.round(topTw * 1.26);
 
-  const drawTicketRow = (items, yBase, tw, th, rowOffset) => {
+  const botTw = botItems.length <= 4 ? 292 : botItems.length <= 7 ? 245 : 215;
+  const botTh = Math.round(botTw * 1.26);
+
+  const drawWaveRow = (items, yBase, tw, th, rowOffset, waveCycles, waveAmp) => {
     const n = items.length;
     if (!n) return;
-    const stepX = n > 1 ? Math.min(tw * 0.74, (areaW - tw) / (n - 1)) : 0;
+    // Chevauchement généreux pour absorber l'agrandissement sans sortir de la page.
+    const maxStep = tw * 0.56;
+    const stepX = n > 1 ? Math.min(maxStep, (areaW - tw * 0.72) / (n - 1)) : 0;
     const span = tw + stepX * (n - 1);
     const startX = areaLeft + Math.max(0, (areaW - span) / 2);
 
     items.forEach((item, idx) => {
       const i = idx + rowOffset;
-      const x = startX + idx * stepX;
-      const y = yBase + yWave[i % yWave.length];
-      const deg = tilts[i % tilts.length];
+      const t = n > 1 ? idx / (n - 1) : 0.5;
+      const waveY = Math.sin((t * waveCycles + rowOffset * 0.17) * Math.PI * 2) * waveAmp;
+      const jitterY = seededJitter(i * 3.1 + 1.7) * 26;
+      const jitterX = seededJitter(i * 5.7 + 4.2) * 14;
+      const deg = seededJitter(i * 9.3 + 2.4) * 11;
+
+      const x = startX + idx * stepX + jitterX;
+      const y = yBase + waveY + jitterY;
       const ticket = posterTicket(item.img, tw, th, item.film.titre);
       tilted(ctx, x, y, tw, th, deg, () => {
-        shadow(ctx, 18, 9, 0.25);
+        shadow(ctx, 22, 11, 0.28);
         ctx.drawImage(ticket, 0, 0);
       });
     });
   };
 
-  const topTw = useSandwich
-    ? (topItems.length <= 4 ? 195 : topItems.length <= 7 ? 162 : 142)
-    : (count <= 3 ? 250 : 205);
-  const topTh = Math.round(topTw * 1.24);
-  drawTicketRow(topItems, useSandwich ? 205 : 235, topTw, topTh, 0);
+  // Vague du haut (plus anciens, en dessous)
+  drawWaveRow(topItems, useSandwich ? 185 : 240, topTw, topTh, 0, useSandwich ? 1.35 : 1.15, 42);
 
   // Stat centrale entourée au stylo rouge
   let label = '';
@@ -342,15 +358,15 @@ function coverPage(data, side) {
     label = String(stats.totalFilms || 0);
     sub = 'séances ce mois-ci';
   } else if (heroType === 'vo') {
-    label = stats.voPercentage == null ? '—' : `${stats.voPercentage}% VO`;
+    label = stats.voPercentage == null ? '—' : `${stats.voPercentage}%`;
     sub = 'en version originale';
   } else {
     label = `${Math.round((stats.totalDuration || 0) / 60)}h`;
     sub = 'dans le noir';
   }
 
-  const statY = useSandwich ? 678 : 740;
-  const statFont = serif(164);
+  const statY = useSandwich ? 698 : 795;
+  const statFont = serif(168);
   ctx.font = statFont;
   const rawW = ctx.measureText(label).width;
   const maxStatW = 460;
@@ -361,9 +377,9 @@ function coverPage(data, side) {
   penCircle(
     ctx,
     statX + statW / 2,
-    statY - 54,
-    Math.max(135, statW * 0.64),
-    102,
+    statY - 56,
+    Math.max(138, statW * 0.65),
+    104,
     -5,
   );
   write(ctx, label, statX, statY, statFont, { color: INK, max: maxStatW });
@@ -380,19 +396,13 @@ function coverPage(data, side) {
     write(ctx, sub, paperCenterX, statY + 114, hand(46), { color: INK, align: 'center', max: areaW });
   }
 
+  // Vague du bas (plus récents, au-dessus de la pile)
   if (useSandwich && botItems.length > 0) {
-    const botTw = botItems.length <= 4 ? 195 : botItems.length <= 7 ? 162 : 142;
-    const botTh = Math.round(botTw * 1.24);
-    drawTicketRow(botItems, 825, botTw, botTh, topItems.length);
+    drawWaveRow(botItems, 832, botTw, botTh, topItems.length, 1.55, 46);
   }
 
-  if (!compactSide) {
-    fit(ctx, noteText, hand, 52, 34, areaW);
-    write(ctx, noteText, 167, base(15.2), ctx.font, { color: RED, max: areaW });
-  } else {
-    fit(ctx, noteText, hand, 52, 34, areaW);
-    write(ctx, noteText, 167, base(15.4), ctx.font, { color: RED, max: areaW });
-  }
+  fit(ctx, noteText, hand, 52, 34, areaW);
+  write(ctx, noteText, 167, base(15.4), ctx.font, { color: RED, max: areaW });
 
   write(ctx, 'GRANDÉCRAN_OFF · RÉCAP MENSUEL', 167, base(16.4), typed(24, 700), { color: 'rgba(27,25,23,.48)' });
   return canvas;
