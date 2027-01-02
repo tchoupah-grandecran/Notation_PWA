@@ -841,7 +841,7 @@ function statsPage(data, side) {
   const weekly = stats.weeklyCounts?.length >= 4 ? stats.weeklyCounts.slice(0, 4) : weeks;
   const peak = Math.max(...weekly);
   const rhythmY = 880 + shift * 1.6 - (hasRoom ? 0 : 250);
-  write(ctx, 'mon rythme', 167, rhythmY + 50, hand(52));
+  write(ctx, 'mon rythme', 167, rhythmY + 50, base (11), hand(52));
   weekly.forEach((n, i) => {
     const x = 175 + i * 215;
     tally(ctx, x, rhythmY + 75, n, n === peak && n > 0 ? RED : INK);
